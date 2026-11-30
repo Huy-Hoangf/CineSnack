@@ -349,17 +349,27 @@ function taoMayChu() {
         loi(403, "Thiếu hoặc sai token CSRF.");
       let body;
       if (["POST", "PUT"].includes(req.method)) {
-        let noiDung = "";
+        const chunks = [];
+        let size = 0;
         for await (const chunk of req) {
-          noiDung += chunk;
-          if (Buffer.byteLength(noiDung) > 16384) loi(413, "Dữ liệu quá lớn.");
+          size += chunk.length;
+          if (size > 16384) loi(413, "Dữ liệu quá lớn.");
+          chunks.push(chunk);
         }
+        const buffer = Buffer.concat(chunks);
+        const type = req.headers["content-type"] || "";
         try {
-          body = req.headers["content-type"]?.startsWith(
-            "application/x-www-form-urlencoded",
-          )
-            ? Object.fromEntries(new URLSearchParams(noiDung))
-            : JSON.parse(noiDung || "{}");
+          if (type.startsWith("multipart/form-data")) {
+            const form = await new Response(buffer, { headers: { "Content-Type": type } }).formData();
+            const movie = form.get("movie");
+            if (!(movie instanceof Blob)) loi(400, "Thiếu dữ liệu phim.");
+            body = JSON.parse(await movie.text());
+          } else {
+            const text = buffer.toString("utf8");
+            body = type.startsWith("application/x-www-form-urlencoded")
+              ? Object.fromEntries(new URLSearchParams(text))
+              : JSON.parse(text || "{}");
+          }
         } catch {
           loi(400, "Dữ liệu không hợp lệ.");
         }

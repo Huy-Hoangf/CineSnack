@@ -60,6 +60,16 @@ public class InvoiceRepository {
             java.math.BigDecimal.class,
             donHang.maSo()
         );
+        // Phân bổ số thực thu theo tỷ lệ giá gốc. Phần lẻ còn lại thuộc hóa đơn bắp nước.
+        if (tienVe == null) {
+            if (tienBap != null) tienBap = donHang.tongTien();
+        } else if (tienBap == null) {
+            tienVe = donHang.tongTien();
+        } else if (tienVe.add(tienBap).compareTo(donHang.tongTien()) > 0) {
+            tienVe = donHang.tongTien().multiply(tienVe)
+                .divide(tienVe.add(tienBap), 2, java.math.RoundingMode.HALF_UP);
+            tienBap = donHang.tongTien().subtract(tienVe);
+        }
         if (tienVe != null) {
             truyVan.update(
                 "INSERT INTO HOA_DON_VE(don_hang_id,ma_hoa_don,tong_tien,trang_thai,email_nhan,tao_luc,phat_hanh_luc) VALUES(?,?,?,'DA_THANH_TOAN',?,?,?)",
@@ -160,6 +170,10 @@ public class InvoiceRepository {
                         ),
                     h.maSo()
                 );
+                var gross = dong.stream().map(line -> line.donGia().multiply(
+                    java.math.BigDecimal.valueOf(line.soLuong()))).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+                if (gross.compareTo(h.tongTien()) > 0)
+                    dong.add(new Invoice.Line("GIAM_GIA", "Giảm giá", 1, h.tongTien().subtract(gross)));
                 ds.add(
                     new Invoice(
                         h.maSo(),

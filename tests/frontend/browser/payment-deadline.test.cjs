@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chuanBi } = require('./helpers.cjs');
 
-async function checkout(t, delayed = false) {
+async function checkout(t, delayed = false, autoConfirm = false) {
   const app=await chuanBi(t), page=await app.trangMoi();
   const now=Date.now();
   await page.clock.install({time:new Date(now)});
@@ -18,7 +18,7 @@ async function checkout(t, delayed = false) {
   const pending=new Promise(r=>requested=r);
   await page.route('**/api/guest/orders/DHTIMER/payment-qr',async r=>{
     requested(); if(delayed)await gate;
-    await r.fulfill({json:{amount:30000,content:order.code,accountNo:'12345678',bankName:'Demo',accountName:'CineSnack',
+    await r.fulfill({json:{autoConfirm,amount:30000,content:order.code,accountNo:'12345678',bankName:'Demo',accountName:'CineSnack',
       imageUrl:'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="20" height="20"%3E%3Crect width="20" height="20"/%3E%3C/svg%3E',serverTime:order.createdAt,expiresAt:order.expiresAt}});
   });
   await app.mo(page,'checkout.html');
@@ -26,6 +26,19 @@ async function checkout(t, delayed = false) {
   await page.locator('#mau-dong-y').check();
   return {app,page,pending,release,order};
 }
+test('checkout removes QR and shows paid order after SePay confirmation', async t => {
+  const { app, page, order } = await checkout(t, false, true);
+  await page.route('**/api/guest/orders/DHTIMER', r => r.fulfill({json:{
+    order:{...order,status:'DA_THANH_TOAN'},tickets:[],snacks:[],
+  }}));
+  await page.locator('#thanh-toan-bieu-mau button[type=submit]').click();
+  await page.locator('#checkout-qr-image img').waitFor();
+  await page.clock.fastForward(3100);
+  await page.getByText('Thanh toán thành công.', {exact:true}).waitFor();
+  assert.equal(await page.locator('#checkout-qr-image img').count(), 0);
+  assert.match(await page.locator('#checkout-order-link').getAttribute('href'), /DHTIMER/);
+  assert.deepEqual(app.loi, []);
+});
 test('checkout counts down and removes QR, download and copy actions at expiry',async t=>{
   const {app,page}=await checkout(t);
   await page.locator('#thanh-toan-bieu-mau button[type=submit]').click();

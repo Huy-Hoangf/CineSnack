@@ -55,9 +55,10 @@ class SqlServerAdminSnackIT {
 
     @Test
     void createsAndDeletesOnRealSqlServerThenRollsBack() {
-        assertEquals(
-            "CineSnack",
-            db.queryForObject("SELECT DB_NAME()", String.class)
+        String database = db.queryForObject("SELECT DB_NAME()", String.class);
+        assertTrue(
+            database != null && database.matches("(?i)CineSnack_Test_[a-z0-9_]+"),
+            "Chỉ chạy kiểm thử trên database có tiền tố CineSnack_Test_"
         );
         var product = snacks.create(
             true,

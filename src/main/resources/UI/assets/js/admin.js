@@ -11,6 +11,7 @@
   };
   let user,
     section = "don",
+    reconciling = false,
     page = 0,
     moviePage = 0,
     showPage = 0,
@@ -81,6 +82,13 @@
     const generation = ++listGeneration;
     const q = layPhanTu("quan-tri-don-tim").value.trim(),
       status = layPhanTu("don-trang-thai").value;
+    if (reconciling) {
+      const rows = await CineSnackApi.goi(
+        "/api/admin/orders/sepay-review?" + new URLSearchParams({ page, size: 20, q }),
+      );
+      if (generation === listGeneration) renderSepayReview(rows);
+      return;
+    }
     const ds = await CineSnackApi.goi(
       `/api/admin/orders?page=${page}&size=20&q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`,
     );
@@ -125,6 +133,44 @@
       `Trang ${page + 1} · ${ds.length} đơn · ${pending} chờ thanh toán · ${paid} đã thanh toán`;
     layPhanTu("admin-truoc").disabled = page === 0;
     layPhanTu("admin-sau").disabled = ds.length < 20;
+  }
+  function renderSepayReview(rows) {
+    const reasons = {
+      KHONG_TIM_THAY_DON: "Không tìm thấy đơn",
+      DON_DA_THANH_TOAN: "Đơn đã thanh toán",
+      HET_HAN: "Hết hạn giữ chỗ",
+      DON_KHONG_CHO_THANH_TOAN: "Đơn không còn chờ thanh toán",
+      SAI_SO_TIEN: "Sai số tiền",
+      CHI_TIET_KHONG_KHOP: "Chi tiết đơn không khớp",
+    };
+    const body = layPhanTu("doi-soat-list");
+    const focused = body.contains(document.activeElement) ? document.activeElement.dataset.review : null;
+    body.replaceChildren();
+    if (!rows.length) {
+      const row = taoPhanTu("tr");
+      cell(row, "Không có giao dịch cần đối soát trên trang này.").colSpan = 5;
+      body.append(row);
+    }
+    for (const item of rows) {
+      const row = taoPhanTu("tr");
+      cell(row).append(taoPhanTu("strong", item.orderCode), taoPhanTu("small", "SePay #" + item.transactionId));
+      cell(row, CineSnack.dinhDangSuat(item.receivedAt));
+      cell(row).append(taoPhanTu("strong", CineSnack.dinhDangTien(item.amount)),
+        taoPhanTu("small", item.expectedAmount == null ? "—" : CineSnack.dinhDangTien(item.expectedAmount)));
+      cell(row, reasons[item.reason] || "Cần kiểm tra giao dịch");
+      const actions = cell(row);
+      if (item.reason !== "KHONG_TIM_THAY_DON") {
+        actions.append(button("Xem đơn", () => showOrder(item.orderCode), { review: item.transactionId }));
+      }
+      body.append(row);
+    }
+    if (focused) {
+      (body.querySelector(`[data-review="${CSS.escape(focused)}"]`) ?? layPhanTu("don-doi-soat"))
+        .focus({ preventScroll: true });
+    }
+    layPhanTu("don-so").textContent = `Trang ${page + 1} · ${rows.length} giao dịch cần đối soát`;
+    layPhanTu("admin-truoc").disabled = page === 0;
+    layPhanTu("admin-sau").disabled = rows.length < 20;
   }
   async function loadMovies() {
     movies = await CineSnackApi.goi(
@@ -475,6 +521,81 @@
     else if (focusedCode) (pickupList.querySelector(`[data-pickup="${CSS.escape(focusedCode)}"]`) || layPhanTu("giao-refresh")).focus();
   }
   const loadReport = () => CineSnackReport.load();
+  const discountForm = layPhanTu("discount-create");
+  const discountFields = discountForm.elements;
+  function updateDiscountType() {
+    const percent = discountFields.type.value === "PHAN_TRAM";
+    layPhanTu("discount-value-label").textContent = percent ? "Mức giảm (%)" : "Mức giảm (đồng)";
+    discountFields.value.step = percent ? "0.01" : "1";
+    discountFields.value.min = percent ? "0.01" : "1";
+    if (percent) discountFields.value.max = "100";
+    else discountFields.value.removeAttribute("max");
+    discountFields.cap.disabled = !percent;
+  }
+  discountFields.type.addEventListener("change", updateDiscountType);
+  for (const input of [discountFields.startsAt, discountFields.endsAt]) {
+    input.addEventListener("input", () => discountFields.endsAt.setCustomValidity(""));
+  }
+  discountForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!isAdmin()) return;
+    const submit = discountForm.querySelector('[type="submit"]');
+    if (submit.disabled) return;
+    if (discountFields.endsAt.value <= discountFields.startsAt.value) {
+      discountFields.endsAt.setCustomValidity("Thời điểm kết thúc phải sau thời điểm bắt đầu.");
+      discountFields.endsAt.reportValidity();
+      return;
+    }
+    submit.disabled = true;
+    try {
+      const code = discountFields.code.value.trim().toUpperCase();
+      await CineSnackApi.goi("/api/admin/discounts", {
+        method: "POST",
+        body: {
+          code, type: discountFields.type.value, value: discountFields.value.valueAsNumber,
+          minimum: discountFields.minimum.valueAsNumber,
+          cap: discountFields.cap.disabled || !discountFields.cap.value ? null : discountFields.cap.valueAsNumber,
+          startsAt: discountFields.startsAt.value, endsAt: discountFields.endsAt.value,
+          usageLimit: discountFields.usageLimit.valueAsNumber,
+        },
+      });
+      notice("Đã tạo mã " + code + ".");
+      discountForm.reset();
+      updateDiscountType();
+      await loadDiscounts();
+    } catch (err) {
+      error(err);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  async function loadDiscounts() {
+    const data = await CineSnackApi.goi("/api/admin/discounts");
+    const list = layPhanTu("discount-list");
+    list.replaceChildren();
+    if (!data.length) list.append(taoPhanTu("p", "Chưa có mã giảm giá."));
+    const money = CineSnack.dinhDangTien;
+    for (const item of data) {
+      const row = taoPhanTu("article", undefined, "ops-person");
+      const details = taoPhanTu("div");
+      const amount = item.type === "PHAN_TRAM" ? item.value + "%" : money(item.value);
+      const limit = item.cap == null ? "" : ", tối đa " + money(item.cap);
+      const start = CineSnack.dinhDangSuat(item.startsAt + "+07:00");
+      const end = CineSnack.dinhDangSuat(item.endsAt + "+07:00");
+      details.append(taoPhanTu("strong", item.code),
+        taoPhanTu("small", "Giảm " + amount + limit + " · Đơn từ " + money(item.minimum)),
+        taoPhanTu("small", start + " – " + end));
+      row.append(details, taoPhanTu("span", "Đã dùng " + item.used + "/" + item.usageLimit),
+        badge(item.active ? "Đã bật" : "Đã tạm dừng", item.active ? "paid" : "closed"));
+      if (item.active) row.append(button("Tạm dừng", async () => {
+        if (!confirm("Tạm dừng mã " + item.code + "?")) return;
+        await CineSnackApi.goi(`/api/admin/discounts/${encodeURIComponent(item.code)}/pause`, { method: "POST" });
+        notice("Đã tạm dừng mã " + item.code + ".");
+        await loadDiscounts();
+      }));
+      list.append(row);
+    }
+  }
   async function loadStaff() {
     const data = await CineSnackApi.goi("/api/admin/staff");
     const list = layPhanTu("nhanvien-list");
@@ -534,6 +655,12 @@
       description: "Quản lý giá và tình trạng bán.",
       adminOnly: true,
       load: loadSnacks,
+    },
+    giamgia: {
+      title: "Mã giảm giá",
+      description: "Quản lý mức giảm, thời hạn và lượt sử dụng mã.",
+      adminOnly: true,
+      load: loadDiscounts,
     },
     baocao: {
       title: "Báo cáo theo ngày",
@@ -859,12 +986,35 @@
     document.querySelectorAll("[data-loc-don]").forEach((button) => {
       button.setAttribute(
         "aria-pressed",
-        String(button.dataset.locDon === layPhanTu("don-trang-thai").value),
+        String(!reconciling && button.dataset.locDon === layPhanTu("don-trang-thai").value),
       );
     });
   }
+  function showSepayReview(enabled) {
+    if (enabled !== reconciling) {
+      clearTimeout(searchTimer);
+      layPhanTu("quan-tri-don-tim").value = "";
+      layPhanTu("don-so").textContent = "";
+    }
+    reconciling = enabled;
+    const label = enabled ? "Tìm mã đơn hoặc mã giao dịch SePay" : "Tìm mã đơn hoặc email toàn rạp";
+    layPhanTu("don-search-label").textContent = label;
+    layPhanTu("quan-tri-don-tim").placeholder = label;
+    layPhanTu("don-trang-thai-label").hidden = enabled;
+    layPhanTu("don-trang-thai").hidden = enabled;
+    layPhanTu("don-table").hidden = enabled;
+    layPhanTu("doi-soat-table").hidden = !enabled;
+    layPhanTu("don-doi-soat").setAttribute("aria-pressed", String(enabled));
+  }
+  layPhanTu("don-doi-soat").addEventListener("click", () => {
+    showSepayReview(true);
+    page = 0;
+    capNhatBoLocNhanh();
+    loadOrders().catch(error);
+  });
   document.querySelectorAll("[data-loc-don]").forEach((button) => {
     button.addEventListener("click", () => {
+      showSepayReview(false);
       layPhanTu("don-trang-thai").value = button.dataset.locDon;
       page = 0;
       capNhatBoLocNhanh();
@@ -877,7 +1027,6 @@
   setInterval(() => {
     if (
       section === "don" &&
-      layPhanTu("don-trang-thai").value === "CHO_THANH_TOAN" &&
       !document.hidden &&
       user
     )
@@ -955,4 +1104,8 @@
   } catch (err) {
     error(err);
   }
-})();
+})().catch(err => {
+  const message = document.getElementById("admin-loi");
+  message.textContent = "Không mở được giao diện quản trị. " + err.message;
+  message.focus();
+});

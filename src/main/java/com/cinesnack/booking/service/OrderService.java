@@ -2,6 +2,7 @@ package com.cinesnack.booking.service;
 
 import com.cinesnack.account.entity.User;
 import com.cinesnack.account.service.UserService;
+import com.cinesnack.discount.DiscountRepository;
 import com.cinesnack.booking.dto.CreateOrderRequest;
 import com.cinesnack.booking.entity.*;
 import com.cinesnack.booking.repository.OrderRepository;
@@ -37,17 +38,20 @@ public class OrderService {
     private final BookingCatalogRepository danhMucDatVe;
     private final UserService dichVuNguoiDung;
     private final Clock dongHo;
+    private final DiscountRepository discounts;
 
     public OrderService(
         OrderRepository khoDonHang,
         BookingCatalogRepository danhMucDatVe,
         UserService dichVuNguoiDung,
-        Clock dongHo
+        Clock dongHo,
+        DiscountRepository discounts
     ) {
         this.khoDonHang = khoDonHang;
         this.danhMucDatVe = danhMucDatVe;
         this.dichVuNguoiDung = dichVuNguoiDung;
         this.dongHo = dongHo;
+        this.discounts = discounts;
     }
 
     @Transactional
@@ -102,6 +106,77 @@ public class OrderService {
         String emailNhanVe,
         boolean laDonOnline
     ) {
+        if (!laDonOnline && yeuCau.maGiamGia() != null)
+            throw loiDuLieu("Mã giảm giá chỉ áp dụng cho đơn online.");
+        var cart = priceCart(yeuCau);
+        var quote = quote(yeuCau, cart, true);
+        var tongTien = quote.total();
+        if (laDonOnline && tongTien.compareTo(BigDecimal.ONE) < 0) {
+            throw loiDuLieu("Tổng tiền đơn online phải lớn hơn 0 đồng.");
+        }
+        var giaTheoGhe = cart.seats();
+        var dsMatHang = cart.food();
+        var hienTai = cart.now();
+        var hetHan = cart.expiresAt();
+        String maDonHang = Codes.taoMa("DH");
+        long maSo = khoDonHang.taoDonHang(
+            maNguoiDung,
+            maDonHang,
+            emailNhanVe,
+            tongTien,
+            hetHan,
+            hienTai
+        );
+        if (yeuCau.maGiamGia() != null)
+            khoDonHang.luuGiamGia(maSo, yeuCau.maGiamGia().toUpperCase(Locale.ROOT), quote.discount());
+        for (long maGhe : yeuCau.dsMaGhe())
+            khoDonHang.themVe(
+                maSo,
+                yeuCau.maSuatChieu(),
+                maGhe,
+                giaTheoGhe.get(maGhe)
+            );
+        for (var dongChiTiet : dsMatHang)
+            khoDonHang.themBapNuoc(
+                maSo,
+                dongChiTiet.maSanPham(),
+                dongChiTiet.maCombo(),
+                dongChiTiet.matHang().ten(),
+                dongChiTiet.soLuong(),
+                dongChiTiet.matHang().gia()
+            );
+        return new Order(
+            maSo,
+            maNguoiDung,
+            maDonHang,
+            emailNhanVe,
+            tongTien,
+            "CHO_THANH_TOAN",
+            hetHan,
+            hienTai,
+            yeuCau.maGiamGia() == null ? null : yeuCau.maGiamGia().toUpperCase(Locale.ROOT),
+            quote.discount()
+        );
+    }
+
+    public record Quote(BigDecimal subtotal, BigDecimal discount, BigDecimal total) {}
+
+    private record PricedCart(Map<Long, BigDecimal> seats, List<FoodLine> food,
+        LocalDateTime now, LocalDateTime expiresAt, BigDecimal subtotal) {}
+
+    @Transactional
+    public Quote preview(CreateOrderRequest request) {
+        if (request.maGiamGia() == null) throw loiDuLieu("Vui lòng nhập mã giảm giá.");
+        return quote(request, priceCart(request), false);
+    }
+
+    private Quote quote(CreateOrderRequest request, PricedCart cart, boolean reserve) {
+        BigDecimal discount = request.maGiamGia() == null ? BigDecimal.ZERO :
+            discounts.calculate(request.maGiamGia().toUpperCase(Locale.ROOT), cart.subtotal(), cart.now(), reserve);
+        return new Quote(cart.subtotal(), discount, cart.subtotal().subtract(discount));
+    }
+
+    private PricedCart priceCart(CreateOrderRequest yeuCau) {
         kiemTraLuaChon(yeuCau);
         var suatChieu = yeuCau.dsMaGhe().isEmpty()
             ? null
@@ -184,45 +259,7 @@ public class OrderService {
             tongTien.compareTo(new BigDecimal("9999999999.99")) > 0
         ) throw loiDuLieu("Tổng tiền vượt giới hạn");
 
-        if (laDonOnline && tongTien.signum() == 0) {
-            throw loiDuLieu("Tổng tiền đơn online phải lớn hơn 0 đồng.");
-        }
-
-        String maDonHang = Codes.taoMa("DH");
-        long maSo = khoDonHang.taoDonHang(
-            maNguoiDung,
-            maDonHang,
-            emailNhanVe,
-            tongTien,
-            hetHan,
-            hienTai
-        );
-        for (long maGhe : yeuCau.dsMaGhe())
-            khoDonHang.themVe(
-                maSo,
-                yeuCau.maSuatChieu(),
-                maGhe,
-                giaTheoGhe.get(maGhe)
-            );
-        for (var dongChiTiet : dsMatHang)
-            khoDonHang.themBapNuoc(
-                maSo,
-                dongChiTiet.maSanPham(),
-                dongChiTiet.maCombo(),
-                dongChiTiet.matHang().ten(),
-                dongChiTiet.soLuong(),
-                dongChiTiet.matHang().gia()
-            );
-        return new Order(
-            maSo,
-            maNguoiDung,
-            maDonHang,
-            emailNhanVe,
-            tongTien,
-            "CHO_THANH_TOAN",
-            hetHan,
-            hienTai
-        );
+        return new PricedCart(giaTheoGhe, dsMatHang, hienTai, hetHan, tongTien);
     }
 
     @Transactional(readOnly = true)
@@ -398,7 +435,9 @@ public class OrderService {
             donHang.tongTien(),
             "HUY",
             donHang.hetHanLuc(),
-            donHang.taoLuc()
+            donHang.taoLuc(),
+            donHang.maGiamGia(),
+            donHang.tienGiam()
         );
     }
 

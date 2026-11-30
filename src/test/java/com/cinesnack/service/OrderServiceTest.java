@@ -63,7 +63,7 @@ class OrderServiceTest {
             khoDonHang,
             danhMucDatVe,
             dichVuNguoiDung,
-            dongHo
+            dongHo, mock(com.cinesnack.discount.DiscountRepository.class)
         );
         when(
             dichVuNguoiDung.layTaiKhoanHoatDong("customer@example.com")

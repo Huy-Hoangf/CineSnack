@@ -8,16 +8,22 @@ import com.cinesnack.account.entity.User;
 import com.cinesnack.account.service.UserService;
 import com.cinesnack.booking.entity.Order;
 import com.cinesnack.booking.repository.OrderRepository;
+import com.cinesnack.booking.security.GuestOrderTokenService;
 import com.cinesnack.booking.service.OrderService;
 import com.cinesnack.invoice.repository.InvoiceRepository;
+import com.cinesnack.invoice.entity.Invoice;
 import com.cinesnack.invoice.service.InvoiceService;
 import com.cinesnack.payment.entity.Payment;
 import com.cinesnack.payment.repository.PaymentRepository;
 import com.cinesnack.payment.service.GmailEmailClient;
+import com.cinesnack.payment.service.InvoiceEmailDelivery;
 import com.cinesnack.payment.service.PaymentConfirmationEmailListener;
+import com.cinesnack.payment.service.PaymentEmailDetailsService;
+import com.cinesnack.payment.service.PaymentInvoicePdf;
 import com.cinesnack.payment.service.PaymentService;
 import java.math.BigDecimal;
 import java.time.*;
+import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +40,7 @@ class PaymentTransactionTest {
 
     @Configuration
     @EnableTransactionManagement
+    @Import(InvoiceEmailDelivery.class)
     static class Config {
 
         @Bean
@@ -86,10 +93,25 @@ class PaymentTransactionTest {
         }
 
         @Bean
+        PaymentEmailDetailsService paymentEmailDetailsService(OrderRepository orders, InvoiceRepository invoices) {
+            return new PaymentEmailDetailsService(orders, invoices);
+        }
+
+        @Bean
+        GuestOrderTokenService guestTokens() {
+            return mock(GuestOrderTokenService.class);
+        }
+
+        @Bean
         PaymentConfirmationEmailListener paymentConfirmationEmailListener(
-            GmailEmailClient client
+            InvoiceEmailDelivery delivery
         ) {
-            return new PaymentConfirmationEmailListener(client);
+            return new PaymentConfirmationEmailListener(delivery);
+        }
+
+        @Bean
+        PaymentInvoicePdf paymentInvoicePdf() {
+            return new PaymentInvoicePdf();
         }
 
         @Bean
@@ -167,6 +189,8 @@ class PaymentTransactionTest {
         truyVan.update("DELETE FROM TX_ORDER");
         truyVan.update("INSERT INTO TX_ORDER VALUES (1, 'CHO_THANH_TOAN')");
         LocalDateTime hienTai = LocalDateTime.now(dongHo);
+        when(khoThanhToan.batDauGuiHoaDon("DH01", hienTai)).thenReturn(1L);
+        when(emailClient.send(any(), any(), any())).thenReturn(GmailEmailClient.Result.SENT);
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new User(2, "staff", "hash", "NHAN_VIEN", "HOAT_DONG")
         );
@@ -183,6 +207,15 @@ class PaymentTransactionTest {
             )
         );
         when(khoDonHang.coTheThanhToan(1, hienTai)).thenReturn(true);
+        when(khoDonHang.timTheoMa("DH01")).thenAnswer(call -> new Order(
+            1, 1L, "DH01", "email@example.com", BigDecimal.TEN,
+            truyVan.queryForObject("SELECT state FROM TX_ORDER WHERE id=1", String.class),
+            hienTai.plusMinutes(15), hienTai
+        ));
+        when(khoHoaDon.timTheoDonHang(1)).thenAnswer(call ->
+            truyVan.queryForObject("SELECT COUNT(*) FROM TX_INVOICE", Integer.class) == 1
+                ? List.of(new Invoice(1, 1, "HDV01", "VE", "email@example.com", BigDecimal.TEN,
+                    hienTai, List.of())) : List.of());
         when(khoDonHang.tinhTongChiTiet(1)).thenReturn(BigDecimal.TEN);
         when(khoThanhToan.taoThanhToanTienMat(eq(1L), any(), any())).thenAnswer(
             lanGoi -> {
@@ -275,11 +308,25 @@ class PaymentTransactionTest {
             )
         );
         verify(emailClient).send(
-            new com.cinesnack.payment.service.PaymentConfirmed(
+            eq(new com.cinesnack.payment.service.PaymentConfirmed(
                 "DH01",
                 "email@example.com",
                 BigDecimal.TEN
-            )
+            )),
+            argThat(details -> details.invoices().get(0).ma().equals("HDV01")),
+            any(byte[].class)
         );
+    }
+
+    @Test
+    void sepayReplaySendsOnlyOneEmailAfterCommit() {
+        when(khoDonHang.timVaKhoa("DH01")).thenAnswer(call -> khoDonHang.timTheoMa("DH01"));
+        when(khoThanhToan.daNhanSePay(45L)).thenAnswer(call ->
+            truyVan.queryForObject("SELECT COUNT(*) FROM TX_PAYMENT", Integer.class) == 1);
+        doAnswer(call -> truyVan.update("INSERT INTO TX_PAYMENT VALUES (1)"))
+            .when(khoThanhToan).taoThanhToanSePay(1L, BigDecimal.TEN, 45L, LocalDateTime.now(dongHo));
+        assertTrue(dichVu.xacNhanSePay("DH01", 45L, BigDecimal.TEN));
+        assertTrue(dichVu.xacNhanSePay("DH01", 45L, BigDecimal.TEN));
+        verify(emailClient, times(1)).send(any(), any(), any(byte[].class));
     }
 }

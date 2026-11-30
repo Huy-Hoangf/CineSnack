@@ -23,14 +23,15 @@
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
     <script src="../assets/js/payment-deadline.js" defer></script>
     <script src="../assets/js/order-payment-qr.js" defer></script>
-    <script src="../assets/js/orders.js?v=6" defer></script>
+    <script src="../assets/js/orders.js?v=10" defer></script>
+    <script src="../assets/js/invoice-email.js?v=1" defer></script>
     <script src="../assets/js/showtime-timeline.js" defer></script>
     <script src="../assets/js/show-pricing.js" defer></script>
-    <script src="../assets/js/report.js" defer></script>
-    <script src="../assets/js/admin.js?v=5" defer></script>
+    <script src="../assets/js/report.js?v=3" defer></script>
+    <script src="../assets/js/admin.js?v=9" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
-    <link rel="stylesheet" href="../assets/css/report.css" />
+    <link rel="stylesheet" href="../assets/css/report.css?v=2" />
   </head>
   <body class="ung-dung-trang quan-tri-trang ops">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
@@ -128,6 +129,8 @@
             >
               Bắp nước
             </button>
+            <button type="button" class="workspace-nav" data-muc="giamgia" data-admin-only
+              aria-controls="muc-giamgia" aria-pressed="false" hidden>Mã giảm giá</button>
             <button
               type="button"
               class="workspace-nav"
@@ -232,6 +235,39 @@
             </details>
             <div id="bap-list" class="workspace-card"></div>
           </section>
+          <section id="muc-giamgia" class="quan-tri-muc" hidden>
+            <details class="ops-add"><summary>Tạo mã giảm giá</summary>
+              <form id="discount-create" class="workspace-form workspace-card">
+                <div class="workspace-form-row">
+                  <label>Mã giảm giá<input name="code" required maxlength="32" pattern="[A-Za-z0-9_\-]+"
+                    title="Tối đa 32 ký tự gồm chữ không dấu, số, gạch ngang hoặc gạch dưới."
+                    autocomplete="off" spellcheck="false" /></label>
+                  <label>Loại giảm giá<select name="type">
+                    <option value="PHAN_TRAM">Theo phần trăm</option>
+                    <option value="SO_TIEN">Theo số tiền</option>
+                  </select></label>
+                </div>
+                <div class="workspace-form-row">
+                  <label><span id="discount-value-label">Mức giảm (%)</span>
+                    <input name="value" type="number" min="0.01" max="100" step="0.01" required /></label>
+                  <label>Mức giảm tối đa (đồng, tùy chọn)
+                    <input name="cap" type="number" min="1" step="1" /></label>
+                </div>
+                <div class="workspace-form-row">
+                  <label>Giá trị đơn tối thiểu (đồng)
+                    <input name="minimum" type="number" min="0" step="1" value="0" required /></label>
+                  <label>Giới hạn lượt dùng
+                    <input name="usageLimit" type="number" min="1" step="1" required /></label>
+                </div>
+                <div class="workspace-form-row">
+                  <label>Bắt đầu (giờ Việt Nam)<input name="startsAt" type="datetime-local" required /></label>
+                  <label>Kết thúc (giờ Việt Nam)<input name="endsAt" type="datetime-local" required /></label>
+                </div>
+                <button class="nut" type="submit">Tạo mã</button>
+              </form>
+            </details>
+            <div id="discount-list" class="workspace-card" aria-label="Danh sách mã giảm giá"></div>
+          </section>
           <section id="muc-baocao" class="quan-tri-muc" hidden>
             <form id="baocao-form" class="workspace-form workspace-card">
               <label>Từ ngày<input name="from" type="date" required /></label>
@@ -279,7 +315,7 @@
             <section class="workspace-card">
               <div class="workspace-toolbar">
                 <form id="don-search-form" class="workspace-search">
-                  <label class="doc-rieng" for="quan-tri-don-tim"
+                  <label id="don-search-label" class="doc-rieng" for="quan-tri-don-tim"
                     >Tìm mã đơn hoặc email</label
                   ><input
                     id="quan-tri-don-tim"
@@ -290,7 +326,7 @@
                     Tìm kiếm
                   </button>
                 </form>
-                <label class="doc-rieng" for="don-trang-thai"
+                <label id="don-trang-thai-label" class="doc-rieng" for="don-trang-thai"
                   >Trạng thái đơn</label
                 ><select id="don-trang-thai">
                   <option value="">Tất cả trạng thái</option>
@@ -320,9 +356,13 @@
                 >
                   Đã thanh toán / Hóa đơn
                 </button>
+                <button type="button" id="don-doi-soat" aria-pressed="false">
+                  Cần đối soát
+                </button>
               </div>
               <p id="don-so" class="workspace-hint"></p>
               <div
+                id="don-table"
                 class="bang-cuon"
                 tabindex="0"
                 role="region"
@@ -339,6 +379,17 @@
                     </tr>
                   </thead>
                   <tbody id="quan-tri-don"></tbody>
+                </table>
+              </div>
+              <div id="doi-soat-table" class="bang-cuon" tabindex="0" role="region"
+                aria-label="Giao dịch SePay cần đối soát" hidden>
+                <table class="workspace-table">
+                  <thead>
+                    <tr><th scope="col">Giao dịch / Mã đơn</th><th scope="col">Nhận lúc</th>
+                      <th scope="col">Đã nhận / Phải trả</th><th scope="col">Lý do</th>
+                      <th scope="col">Thao tác</th></tr>
+                  </thead>
+                  <tbody id="doi-soat-list"></tbody>
                 </table>
               </div>
               <div class="phan-trang">

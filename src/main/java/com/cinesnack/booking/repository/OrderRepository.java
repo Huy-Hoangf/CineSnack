@@ -122,6 +122,10 @@ public class OrderRepository {
         );
     }
 
+    public void luuGiamGia(long id, String code, BigDecimal amount) {
+        truyVan.update("UPDATE DON_HANG SET ma_giam_gia=?,tien_giam=? WHERE don_hang_id=?", code, amount, id);
+    }
+
     public boolean gheDaDuocDat(long maSuat, long maGhe) {
         Integer n = truyVan.queryForObject(
             "SELECT COUNT(*) FROM VE WHERE suat_chieu_id=? AND ghe_id=? AND trang_thai IN ('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')",
@@ -225,8 +229,10 @@ public class OrderRepository {
             """
             SELECT COALESCE((SELECT SUM(v.don_gia) FROM VE v WHERE v.don_hang_id=?),0)
                  + COALESCE((SELECT SUM(c.so_luong*c.don_gia) FROM CHI_TIET_HOA_DON_BONG_NUOC c WHERE c.don_hang_id=?),0)
+                 - (SELECT tien_giam FROM DON_HANG WHERE don_hang_id=?)
             """,
             BigDecimal.class,
+            maDon,
             maDon,
             maDon
         );
@@ -373,7 +379,9 @@ public class OrderRepository {
             d.getBigDecimal("tong_tien"),
             d.getString("trang_thai"),
             Sql.docThoiGian(d, "het_han_luc"),
-            Sql.docThoiGian(d, "tao_luc")
+            Sql.docThoiGian(d, "tao_luc"),
+            d.getString("ma_giam_gia"),
+            d.getBigDecimal("tien_giam")
         );
     }
 }

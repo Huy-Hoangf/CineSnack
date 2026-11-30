@@ -34,7 +34,10 @@
   let currentQr = null;
   let currentQrPngUrl = null;
   let deadline = null;
-  function expireQr() {
+  let stopWatchingPayment, paidOrderUrl;
+  function removeQr() {
+    stopWatchingPayment?.();
+    deadline?.stop();
     currentQr = null;
     openQr.disabled = true;
     for (const id of ["account", "content"])
@@ -44,6 +47,9 @@
     if (currentQrPngUrl) URL.revokeObjectURL(currentQrPngUrl);
     currentQrPngUrl = null;
     document.querySelector("#checkout-qr-image").replaceChildren();
+  }
+  function expireQr() {
+    removeQr();
     const text = "Đã hết thời gian giữ chỗ. Không chuyển tiền cho đơn này. Mở đơn để kiểm tra trạng thái.";
     document.querySelector("#checkout-qr-error").textContent = text;
     loi.textContent = text;
@@ -59,6 +65,7 @@
     if (!document.hidden) deadline?.refresh();
   });
   window.addEventListener("pagehide", () => {
+    stopWatchingPayment?.();
     deadline?.stop();
     currentQr = null;
     document.querySelector("#checkout-qr-image").replaceChildren();
@@ -76,6 +83,87 @@
     gui = false,
     maDaTao,
     khongRo = false;
+  const voucher = document.querySelector("#checkout-discount"),
+    codeInput = document.querySelector("#discount-code"),
+    apply = document.querySelector("#discount-apply"),
+    remove = document.querySelector("#discount-remove"),
+    status = document.querySelector("#discount-status");
+  let appliedCode = "", previewVersion = 0, previewing = false;
+  function orderBody(code) {
+    const body = CineSnack.taoYeuCau(g, email.value.trim());
+    if (code) body.discountCode = code;
+    return body;
+  }
+  function renderDiscount(code, quote) {
+    appliedCode = code;
+    codeInput.readOnly = Boolean(code);
+    apply.hidden = Boolean(code);
+    remove.hidden = !code;
+    document.querySelector("#subtotal-row").hidden = !quote;
+    document.querySelector("#discount-row").hidden = !quote;
+    if (quote) {
+      document.querySelector("#discount-subtotal").textContent = CineSnack.dinhDangTien(quote.subtotal);
+      document.querySelector("#discount-amount").textContent = "−" + CineSnack.dinhDangTien(quote.discount);
+    }
+    const total = CineSnack.dinhDangTien(quote?.total ?? CineSnack.tinhTien(g).tong);
+    document.querySelector("#tom-tat-tong").textContent = total;
+    document.querySelector("#xac-nhan-tong").textContent = total;
+  }
+  function resetDiscount(message) {
+    previewVersion++;
+    previewing = false;
+    apply.disabled = false;
+    nut.disabled = false;
+    renderDiscount("", null);
+    status.textContent = message;
+  }
+  codeInput.addEventListener("input", () => resetDiscount(""));
+  email.addEventListener("input", () => {
+    if (previewing || appliedCode) resetDiscount("Email đã thay đổi. Hãy áp dụng lại mã.");
+  });
+  remove.addEventListener("click", () => {
+    codeInput.value = "";
+    resetDiscount("Đã gỡ mã giảm giá.");
+    codeInput.focus();
+  });
+  apply.addEventListener("click", async () => {
+    const code = codeInput.value.trim();
+    if (!code) {
+      status.textContent = "Vui lòng nhập mã giảm giá.";
+      codeInput.focus();
+      return;
+    }
+    if (!email.reportValidity()) return;
+    const version = ++previewVersion;
+    previewing = true;
+    apply.disabled = true;
+    nut.disabled = true;
+    status.textContent = "Đang kiểm tra mã…";
+    try {
+      const quote = await CineSnackApi.goi("/api/discounts/preview", {
+        method: "POST", body: orderBody(code),
+      });
+      if (version !== previewVersion) return;
+      codeInput.value = code;
+      renderDiscount(code, quote);
+      status.textContent = "Đã áp dụng mã " + code + ".";
+      remove.focus();
+    } catch (error) {
+      if (version === previewVersion) status.textContent = error.message;
+    } finally {
+      if (version === previewVersion) {
+        previewing = false;
+        apply.disabled = false;
+        nut.disabled = false;
+      }
+    }
+  });
+  codeInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !appliedCode) {
+      event.preventDefault();
+      apply.click();
+    }
+  });
   nut.disabled = true;
   try {
     user = await CineSnackApi.taiKhoan();
@@ -109,13 +197,15 @@
         "Bạn đang đặt với tư cách khách. Nhập email để tiếp tục, không cần đăng nhập.";
       document.querySelector("#checkout-login").hidden = false;
     }
+    voucher.hidden = user?.role === "NHAN_VIEN";
     nut.disabled = false;
   } catch (e) {
     loi.textContent = e.message;
     nut.disabled = true;
   }
   openQr.addEventListener("click", () => {
-    if (deadline?.isActive()) qrDialog.showModal();
+    if (paidOrderUrl) location.href = paidOrderUrl;
+    else if (deadline?.isActive()) qrDialog.showModal();
   });
   async function copyQr(value) {
     if (!value) return;
@@ -200,6 +290,27 @@
         content: qr.content,
       }))
         document.querySelector("#checkout-" + id).textContent = value || "—";
+      if (qr.autoConfirm) {
+        const note = document.querySelector("#checkout-qr-note");
+        note.textContent = "Chuyển đúng số tiền và nội dung. CineSnack sẽ tự cập nhật khi nhận được giao dịch.";
+        stopWatchingPayment = CineSnackDeadline.watchOrder(
+          `${prefix}/${encodeURIComponent(ma)}`,
+          (status) => {
+            if (status === "HUY") {
+              removeQr();
+              qrError.textContent = loi.textContent = "Đơn đã hủy. Không chuyển tiền cho đơn này.";
+              return;
+            }
+            removeQr();
+            paidOrderUrl = orderUrl;
+            openQr.disabled = false;
+            openQr.textContent = "Xem đơn đã thanh toán";
+            document.querySelector("#checkout-order-link").textContent = "Xem đơn đã thanh toán";
+            note.hidden = true;
+            qrStatus.textContent = "Thanh toán thành công.";
+          },
+        );
+      }
     } catch (error) {
       if (!deadline.isActive()) return;
       qrError.textContent =
@@ -208,7 +319,7 @@
   }
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (gui) return;
+    if (gui || previewing || khongRo || nut.disabled) return;
     if (maDaTao) {
       location.href =
         "orders.html?code=" +
@@ -221,7 +332,14 @@
         "Suất chiếu đã bắt đầu hoặc giỏ không hợp lệ. Vui lòng chọn lại.";
       return;
     }
+    if (!voucher.hidden && codeInput.value.trim() && !appliedCode) {
+      status.textContent = "Hãy áp dụng mã hoặc xóa mã để tiếp tục thanh toán.";
+      codeInput.focus();
+      return;
+    }
     gui = true;
+    voucher.disabled = true;
+    email.readOnly = true;
     nut.disabled = true;
     nut.setAttribute("aria-busy", "true");
     loi.textContent = "Đang tạo đơn…";
@@ -236,7 +354,7 @@
             : "/api/guest/orders",
         {
           method: "POST",
-          body: CineSnack.taoYeuCau(g, email.value.trim()),
+          body: orderBody(staff ? "" : appliedCode),
         },
       );
       maDaTao = d.code;
@@ -252,6 +370,7 @@
         location.href = orderUrl;
         return;
       }
+      history.replaceState(null, "", orderUrl);
       nut.hidden = true;
       openQr.hidden = false;
       email.readOnly = true;
@@ -264,6 +383,8 @@
         error.message + " Bạn có thể kiểm tra Đơn của tôi trước khi thử lại.";
     } finally {
       gui = false;
+      voucher.disabled = Boolean(maDaTao) || khongRo;
+      email.readOnly = Boolean(maDaTao) || khongRo;
       nut.disabled = khongRo;
       nut.removeAttribute("aria-busy");
     }

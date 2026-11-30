@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,8 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class GmailEmailClient {
+
+    public enum Result { SENT, FAILED, UNKNOWN }
 
     private static final Logger log = LoggerFactory.getLogger(
         GmailEmailClient.class
@@ -100,7 +103,7 @@ public class GmailEmailClient {
         this.http = http;
     }
 
-    public void send(PaymentConfirmed payment) {
+    public Result send(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
         if (
             clientId.isBlank() ||
             clientSecret.isBlank() ||
@@ -111,45 +114,45 @@ public class GmailEmailClient {
                 "Gmail chưa được cấu hình; không thể gửi email cho đơn {}",
                 payment.orderCode()
             );
-            return;
+            return Result.FAILED;
         }
+        HttpRequest request;
         try {
             String accessToken = accessToken();
-            HttpRequest request = HttpRequest.newBuilder(SEND_API)
+            request = HttpRequest.newBuilder(SEND_API)
                 .timeout(Duration.ofSeconds(8))
                 .header("Authorization", "Bearer " + accessToken)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(messageJson(payment)))
+                .POST(HttpRequest.BodyPublishers.ofString(messageJson(payment, details, pdf)))
                 .build();
+        } catch (JacksonException | IOException | IllegalArgumentException e) {
+            log.error("Không chuẩn bị được yêu cầu Gmail cho đơn {}", payment.orderCode());
+            return Result.FAILED;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Result.FAILED;
+        }
+        try {
             HttpResponse<String> response = http.send(
                 request,
                 HttpResponse.BodyHandlers.ofString()
             );
-            if (response.statusCode() != 200) {
-                log.error(
-                    "Gmail từ chối email cho đơn {} (HTTP {})",
-                    payment.orderCode(),
-                    response.statusCode()
-                );
-            } else {
+            int status = response.statusCode();
+            if (status == 200) {
                 log.info(
                     "Gmail đã nhận email xác nhận đơn {}",
                     payment.orderCode()
                 );
+                return Result.SENT;
             }
-        } catch (JacksonException | IOException | IllegalArgumentException e) {
-            log.error(
-                "Không gửi được email cho đơn {}: {}",
-                payment.orderCode(),
-                e.getMessage()
-            );
+            log.warn("Gmail trả HTTP {} cho đơn {}", status, payment.orderCode());
+            return status >= 400 && status < 500 && status != 408 ? Result.FAILED : Result.UNKNOWN;
+        } catch (IOException e) {
+            log.warn("Chưa xác định được Gmail đã nhận email cho đơn {}", payment.orderCode());
+            return Result.UNKNOWN;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error(
-                "Gửi email cho đơn {} bị gián đoạn",
-                payment.orderCode(),
-                e
-            );
+            return Result.UNKNOWN;
         }
     }
 
@@ -186,26 +189,38 @@ public class GmailEmailClient {
         return token;
     }
 
-    String messageJson(PaymentConfirmed payment) {
+    String messageJson(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
         String recipient = safeAddress(payment.recipient());
         String sender = safeAddress(senderEmail);
         String subject = "Xác nhận thanh toán đơn " + payment.orderCode();
-        String content =
+        var content = new StringBuilder(
             "CineSnack xác nhận đơn " +
             payment.orderCode() +
             " đã thanh toán thành công. Tổng tiền: " +
             payment.total().toPlainString() +
-            " VND.";
+            " VND.\nHóa đơn đã thanh toán được đính kèm dưới dạng PDF.\n"
+        );
+        for (var ticket : details.tickets()) {
+            content.append("\nMã in vé ghế ").append(ticket.nhanGhe()).append(" — ").append(ticket.ma());
+        }
+        for (var invoice : details.invoices()) {
+            if ("BONG_NUOC".equals(invoice.loai())) {
+                content.append("\nMã nhận bắp nước — ").append(invoice.ma());
+            }
+        }
+        String orderUrl = publicBaseUrl + "/html/orders.html?code=" + encode(payment.orderCode());
         if (payment.guestAccessToken() != null) {
-            content +=
-                "\nXem lại vé và hóa đơn: " +
-                publicBaseUrl +
-                "/html/orders.html?code=" +
-                encode(payment.orderCode()) +
+            content.append("\n\nXem lại vé và hóa đơn: " + orderUrl +
                 "&guest=1#access=" +
                 payment.guestAccessToken() +
-                "\nKhông chia sẻ liên kết này; liên kết có hiệu lực 90 ngày.";
+                "\nKhông chia sẻ liên kết này; liên kết có hiệu lực 90 ngày.");
+        } else if (details.accountOrder()) {
+            content.append("\n\nXem lại vé và hóa đơn: ").append(orderUrl)
+                .append("\nNếu được yêu cầu, hãy đăng nhập bằng tài khoản đã đặt đơn.");
         }
+        String boundary = "CineSnack-" + UUID.randomUUID();
+        String filename = "CineSnack-HoaDon-" + payment.orderCode().replaceAll("[^A-Za-z0-9_-]", "") + ".pdf";
+        var base64 = Base64.getMimeEncoder(76, "\r\n".getBytes(StandardCharsets.US_ASCII));
         String mime =
             "From: CineSnack <" +
             sender +
@@ -219,12 +234,17 @@ public class GmailEmailClient {
             ) +
             "?=\r\n" +
             "MIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/mixed; boundary=\"" + boundary + "\"\r\n\r\n" +
+            "--" + boundary + "\r\n" +
             "Content-Type: text/plain; charset=UTF-8\r\n" +
             "Content-Transfer-Encoding: base64\r\n\r\n" +
-            Base64.getMimeEncoder(
-                76,
-                "\r\n".getBytes(StandardCharsets.US_ASCII)
-            ).encodeToString(content.getBytes(StandardCharsets.UTF_8));
+            base64.encodeToString(content.toString().getBytes(StandardCharsets.UTF_8)) + "\r\n" +
+            "--" + boundary + "\r\n" +
+            "Content-Type: application/pdf; name=\"" + filename + "\"\r\n" +
+            "Content-Disposition: attachment; filename=\"" + filename + "\"\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\n" +
+            base64.encodeToString(pdf) + "\r\n" +
+            "--" + boundary + "--\r\n";
         String raw = Base64.getUrlEncoder()
             .withoutPadding()
             .encodeToString(mime.getBytes(StandardCharsets.UTF_8));
