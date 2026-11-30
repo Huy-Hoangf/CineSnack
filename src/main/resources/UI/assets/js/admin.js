@@ -84,7 +84,8 @@
       status = layPhanTu("don-trang-thai").value;
     if (reconciling) {
       const rows = await CineSnackApi.goi(
-        "/api/admin/orders/sepay-review?" + new URLSearchParams({ page, size: 20, q }),
+        "/api/admin/orders/sepay-review?" +
+          new URLSearchParams({ page, size: 20, q }),
       );
       if (generation === listGeneration) renderSepayReview(rows);
       return;
@@ -114,7 +115,14 @@
       cell(row, CineSnack.dinhDangSuat(d.createdAt));
       cell(row, CineSnack.dinhDangTien(d.total));
       cell(row).append(
-        badge(nhan[d.status] || d.status, d.status === "DA_THANH_TOAN" ? "paid" : d.status === "CHO_THANH_TOAN" ? "pending" : "closed"),
+        badge(
+          nhan[d.status] || d.status,
+          d.status === "DA_THANH_TOAN"
+            ? "paid"
+            : d.status === "CHO_THANH_TOAN"
+              ? "pending"
+              : "closed",
+        ),
       );
       cell(row).append(
         button("Xem đơn", () => showOrder(d.code), {
@@ -124,11 +132,17 @@
       tbody.append(row);
     }
     if (focusedCode) {
-      const sameOrder = tbody.querySelector(`[data-don="${CSS.escape(focusedCode)}"]`);
-      (sameOrder ?? layPhanTu("quan-tri-don-tim")).focus({ preventScroll: true });
+      const sameOrder = tbody.querySelector(
+        `[data-don="${CSS.escape(focusedCode)}"]`,
+      );
+      (sameOrder ?? layPhanTu("quan-tri-don-tim")).focus({
+        preventScroll: true,
+      });
     }
-    const pending = ds.filter(order => order.status === "CHO_THANH_TOAN").length;
-    const paid = ds.filter(order => order.status === "DA_THANH_TOAN").length;
+    const pending = ds.filter(
+      (order) => order.status === "CHO_THANH_TOAN",
+    ).length;
+    const paid = ds.filter((order) => order.status === "DA_THANH_TOAN").length;
     layPhanTu("don-so").textContent =
       `Trang ${page + 1} · ${ds.length} đơn · ${pending} chờ thanh toán · ${paid} đã thanh toán`;
     layPhanTu("admin-truoc").disabled = page === 0;
@@ -144,7 +158,9 @@
       CHI_TIET_KHONG_KHOP: "Chi tiết đơn không khớp",
     };
     const body = layPhanTu("doi-soat-list");
-    const focused = body.contains(document.activeElement) ? document.activeElement.dataset.review : null;
+    const focused = body.contains(document.activeElement)
+      ? document.activeElement.dataset.review
+      : null;
     body.replaceChildren();
     if (!rows.length) {
       const row = taoPhanTu("tr");
@@ -153,22 +169,39 @@
     }
     for (const item of rows) {
       const row = taoPhanTu("tr");
-      cell(row).append(taoPhanTu("strong", item.orderCode), taoPhanTu("small", "SePay #" + item.transactionId));
+      cell(row).append(
+        taoPhanTu("strong", item.orderCode),
+        taoPhanTu("small", "SePay #" + item.transactionId),
+      );
       cell(row, CineSnack.dinhDangSuat(item.receivedAt));
-      cell(row).append(taoPhanTu("strong", CineSnack.dinhDangTien(item.amount)),
-        taoPhanTu("small", item.expectedAmount == null ? "—" : CineSnack.dinhDangTien(item.expectedAmount)));
+      cell(row).append(
+        taoPhanTu("strong", CineSnack.dinhDangTien(item.amount)),
+        taoPhanTu(
+          "small",
+          item.expectedAmount == null
+            ? "—"
+            : CineSnack.dinhDangTien(item.expectedAmount),
+        ),
+      );
       cell(row, reasons[item.reason] || "Cần kiểm tra giao dịch");
       const actions = cell(row);
       if (item.reason !== "KHONG_TIM_THAY_DON") {
-        actions.append(button("Xem đơn", () => showOrder(item.orderCode), { review: item.transactionId }));
+        actions.append(
+          button("Xem đơn", () => showOrder(item.orderCode), {
+            review: item.transactionId,
+          }),
+        );
       }
       body.append(row);
     }
     if (focused) {
-      (body.querySelector(`[data-review="${CSS.escape(focused)}"]`) ?? layPhanTu("don-doi-soat"))
-        .focus({ preventScroll: true });
+      (
+        body.querySelector(`[data-review="${CSS.escape(focused)}"]`) ??
+        layPhanTu("don-doi-soat")
+      ).focus({ preventScroll: true });
     }
-    layPhanTu("don-so").textContent = `Trang ${page + 1} · ${rows.length} giao dịch cần đối soát`;
+    layPhanTu("don-so").textContent =
+      `Trang ${page + 1} · ${rows.length} giao dịch cần đối soát`;
     layPhanTu("admin-truoc").disabled = page === 0;
     layPhanTu("admin-sau").disabled = rows.length < 20;
   }
@@ -184,7 +217,10 @@
       cell(row, p.duration + " phút");
       cell(row, p.ageRating);
       cell(row).append(
-        badge(nhan[p.status] || p.status, p.status === "DANG_CHIEU" ? "paid" : "neutral"),
+        badge(
+          nhan[p.status] || p.status,
+          p.status === "DANG_CHIEU" ? "paid" : "neutral",
+        ),
       );
       const actions = taoPhanTu("div", undefined, "workspace-row-actions");
       actions.append(
@@ -236,7 +272,12 @@
           " / " +
           CineSnack.dinhDangTien(Number(s.price) + Number(s.vipSurcharge || 0)),
       );
-      cell(row).append(badge(nhan[s.status] || s.status, s.status === "HUY" ? "closed" : "neutral"));
+      cell(row).append(
+        badge(
+          nhan[s.status] || s.status,
+          s.status === "HUY" ? "closed" : "neutral",
+        ),
+      );
       const actions = taoPhanTu("div", undefined, "workspace-row-actions");
       actions.append(
         button("Sửa", () => editShow(s), { editShow: s.id }),
@@ -315,10 +356,22 @@
       save.type = "submit";
       const details = taoPhanTu("details", undefined, "ops-snack");
       const summary = taoPhanTu("summary");
-      summary.append(title, taoPhanTu("span", CineSnack.dinhDangTien(item.price)),
-        taoPhanTu("small", status.selectedOptions[0]?.textContent || item.status), taoPhanTu("span", "Sửa"));
+      summary.append(
+        title,
+        taoPhanTu("span", CineSnack.dinhDangTien(item.price)),
+        taoPhanTu(
+          "small",
+          status.selectedOptions[0]?.textContent || item.status,
+        ),
+        taoPhanTu("span", "Sửa"),
+      );
       details.append(summary, form);
-      for (const [label, input] of [["Tên món", name], ["Loại món", type], ["Giá bán (đồng)", price], ["Tình trạng", status]]) {
+      for (const [label, input] of [
+        ["Tên món", name],
+        ["Loại món", type],
+        ["Giá bán (đồng)", price],
+        ["Tình trạng", status],
+      ]) {
         if (input === type && item.kind !== "PRODUCT") continue;
         const fieldLabel = taoPhanTu("label", label);
         fieldLabel.append(input);
@@ -402,9 +455,13 @@
     const result = layPhanTu("giao-scan-result");
     result.textContent = "";
     try {
-      const response = await CineSnackApi.goi("/api/admin/orders/snack-pickups/scan", {
-        method: "POST", body: { code: layPhanTu("giao-scan-code").value.trim() },
-      });
+      const response = await CineSnackApi.goi(
+        "/api/admin/orders/snack-pickups/scan",
+        {
+          method: "POST",
+          body: { code: layPhanTu("giao-scan-code").value.trim() },
+        },
+      );
       result.textContent = `Đã giao ${response.deliveredLines} dòng món còn chờ của hóa đơn.`;
       layPhanTu("giao-scan-code").value = "";
       await loadPickups();
@@ -419,7 +476,9 @@
   const pickupDialog = layPhanTu("pickup-dialog");
   const pickupSlip = document.querySelector(".pickup-slip");
   const narrowCounter = matchMedia("(max-width: 700px)");
-  let pickupOrders = new Map(), selectedPickup = null, pickupGeneration = 0;
+  let pickupOrders = new Map(),
+    selectedPickup = null,
+    pickupGeneration = 0;
 
   pickupDialog.addEventListener("close", () => {
     layPhanTu("pickup-slip-slot").append(pickupSlip);
@@ -460,7 +519,9 @@
         try {
           await loadPickups();
         } catch (err) {
-          const remaining = (pickupOrders.get(item.orderCode) || []).filter(line => line.itemId !== item.itemId);
+          const remaining = (pickupOrders.get(item.orderCode) || []).filter(
+            (line) => line.itemId !== item.itemId,
+          );
           if (remaining.length) pickupOrders.set(item.orderCode, remaining);
           else pickupOrders.delete(item.orderCode);
           renderPickupCounter();
@@ -468,10 +529,18 @@
           notice(result);
         }
         if (pickupDialog.open && selectedPickup === item.orderCode)
-          layPhanTu("giao-phieu").querySelector('[role="status"]').textContent = result;
+          layPhanTu("giao-phieu").querySelector('[role="status"]').textContent =
+            result;
       });
-      deliver.setAttribute("aria-label", `Giao món này ${item.quantity} × ${item.name}, đơn ${item.orderCode}`);
-      row.append(taoPhanTu("strong", item.quantity + " ×", "pickup-quantity"), taoPhanTu("span", item.name), deliver);
+      deliver.setAttribute(
+        "aria-label",
+        `Giao món này ${item.quantity} × ${item.name}, đơn ${item.orderCode}`,
+      );
+      row.append(
+        taoPhanTu("strong", item.quantity + " ×", "pickup-quantity"),
+        taoPhanTu("span", item.name),
+        deliver,
+      );
       slip.append(row);
     }
     slip.append(feedback);
@@ -483,14 +552,16 @@
     if (generation !== pickupGeneration) return;
     pickupOrders = new Map();
     for (const item of data) {
-      if (!pickupOrders.has(item.orderCode)) pickupOrders.set(item.orderCode, []);
+      if (!pickupOrders.has(item.orderCode))
+        pickupOrders.set(item.orderCode, []);
       pickupOrders.get(item.orderCode).push(item);
     }
     renderPickupCounter();
   }
 
   function renderPickupCounter() {
-    const wasUsingSlip = pickupSlip.contains(document.activeElement) || pickupDialog.open;
+    const wasUsingSlip =
+      pickupSlip.contains(document.activeElement) || pickupDialog.open;
     const focusedCode = document.activeElement.dataset.pickup;
     if (!pickupOrders.has(selectedPickup)) selectedPickup = null;
     pickupList.replaceChildren();
@@ -500,9 +571,14 @@
       choose.dataset.pickup = code;
       choose.setAttribute("aria-pressed", String(code === selectedPickup));
       choose.setAttribute("aria-controls", "giao-phieu");
-      choose.append(taoPhanTu("strong", code), taoPhanTu("span", `${items.length} dòng món · Chờ nhận`));
+      choose.append(
+        taoPhanTu("strong", code),
+        taoPhanTu("span", `${items.length} dòng món · Chờ nhận`),
+      );
       choose.addEventListener("click", () => {
-        pickupList.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+        pickupList
+          .querySelector('[aria-pressed="true"]')
+          ?.setAttribute("aria-pressed", "false");
         selectedPickup = code;
         choose.setAttribute("aria-pressed", "true");
         renderPickupSlip();
@@ -514,18 +590,30 @@
       });
       pickupList.append(choose);
     }
-    if (!pickupOrders.size) pickupList.append(taoPhanTu("p", "Không có món đang chờ nhận."));
+    if (!pickupOrders.size)
+      pickupList.append(taoPhanTu("p", "Không có món đang chờ nhận."));
     renderPickupSlip();
     if (!selectedPickup && pickupDialog.open) pickupDialog.close();
-    else if (wasUsingSlip) (selectedPickup ? layPhanTu("pickup-slip-title") : layPhanTu("giao-refresh")).focus();
-    else if (focusedCode) (pickupList.querySelector(`[data-pickup="${CSS.escape(focusedCode)}"]`) || layPhanTu("giao-refresh")).focus();
+    else if (wasUsingSlip)
+      (selectedPickup
+        ? layPhanTu("pickup-slip-title")
+        : layPhanTu("giao-refresh")
+      ).focus();
+    else if (focusedCode)
+      (
+        pickupList.querySelector(
+          `[data-pickup="${CSS.escape(focusedCode)}"]`,
+        ) || layPhanTu("giao-refresh")
+      ).focus();
   }
   const loadReport = () => CineSnackReport.load();
   const discountForm = layPhanTu("discount-create");
   const discountFields = discountForm.elements;
   function updateDiscountType() {
     const percent = discountFields.type.value === "PHAN_TRAM";
-    layPhanTu("discount-value-label").textContent = percent ? "Mức giảm (%)" : "Mức giảm (đồng)";
+    layPhanTu("discount-value-label").textContent = percent
+      ? "Mức giảm (%)"
+      : "Mức giảm (đồng)";
     discountFields.value.step = percent ? "0.01" : "1";
     discountFields.value.min = percent ? "0.01" : "1";
     if (percent) discountFields.value.max = "100";
@@ -534,15 +622,19 @@
   }
   discountFields.type.addEventListener("change", updateDiscountType);
   for (const input of [discountFields.startsAt, discountFields.endsAt]) {
-    input.addEventListener("input", () => discountFields.endsAt.setCustomValidity(""));
+    input.addEventListener("input", () =>
+      discountFields.endsAt.setCustomValidity(""),
+    );
   }
-  discountForm.addEventListener("submit", async event => {
+  discountForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!isAdmin()) return;
     const submit = discountForm.querySelector('[type="submit"]');
     if (submit.disabled) return;
     if (discountFields.endsAt.value <= discountFields.startsAt.value) {
-      discountFields.endsAt.setCustomValidity("Thời điểm kết thúc phải sau thời điểm bắt đầu.");
+      discountFields.endsAt.setCustomValidity(
+        "Thời điểm kết thúc phải sau thời điểm bắt đầu.",
+      );
       discountFields.endsAt.reportValidity();
       return;
     }
@@ -552,10 +644,16 @@
       await CineSnackApi.goi("/api/admin/discounts", {
         method: "POST",
         body: {
-          code, type: discountFields.type.value, value: discountFields.value.valueAsNumber,
+          code,
+          type: discountFields.type.value,
+          value: discountFields.value.valueAsNumber,
           minimum: discountFields.minimum.valueAsNumber,
-          cap: discountFields.cap.disabled || !discountFields.cap.value ? null : discountFields.cap.valueAsNumber,
-          startsAt: discountFields.startsAt.value, endsAt: discountFields.endsAt.value,
+          cap:
+            discountFields.cap.disabled || !discountFields.cap.value
+              ? null
+              : discountFields.cap.valueAsNumber,
+          startsAt: discountFields.startsAt.value,
+          endsAt: discountFields.endsAt.value,
           usageLimit: discountFields.usageLimit.valueAsNumber,
         },
       });
@@ -578,21 +676,39 @@
     for (const item of data) {
       const row = taoPhanTu("article", undefined, "ops-person");
       const details = taoPhanTu("div");
-      const amount = item.type === "PHAN_TRAM" ? item.value + "%" : money(item.value);
+      const amount =
+        item.type === "PHAN_TRAM" ? item.value + "%" : money(item.value);
       const limit = item.cap == null ? "" : ", tối đa " + money(item.cap);
       const start = CineSnack.dinhDangSuat(item.startsAt + "+07:00");
       const end = CineSnack.dinhDangSuat(item.endsAt + "+07:00");
-      details.append(taoPhanTu("strong", item.code),
-        taoPhanTu("small", "Giảm " + amount + limit + " · Đơn từ " + money(item.minimum)),
-        taoPhanTu("small", start + " – " + end));
-      row.append(details, taoPhanTu("span", "Đã dùng " + item.used + "/" + item.usageLimit),
-        badge(item.active ? "Đã bật" : "Đã tạm dừng", item.active ? "paid" : "closed"));
-      if (item.active) row.append(button("Tạm dừng", async () => {
-        if (!confirm("Tạm dừng mã " + item.code + "?")) return;
-        await CineSnackApi.goi(`/api/admin/discounts/${encodeURIComponent(item.code)}/pause`, { method: "POST" });
-        notice("Đã tạm dừng mã " + item.code + ".");
-        await loadDiscounts();
-      }));
+      details.append(
+        taoPhanTu("strong", item.code),
+        taoPhanTu(
+          "small",
+          "Giảm " + amount + limit + " · Đơn từ " + money(item.minimum),
+        ),
+        taoPhanTu("small", start + " – " + end),
+      );
+      row.append(
+        details,
+        taoPhanTu("span", "Đã dùng " + item.used + "/" + item.usageLimit),
+        badge(
+          item.active ? "Đã bật" : "Đã tạm dừng",
+          item.active ? "paid" : "closed",
+        ),
+      );
+      if (item.active)
+        row.append(
+          button("Tạm dừng", async () => {
+            if (!confirm("Tạm dừng mã " + item.code + "?")) return;
+            await CineSnackApi.goi(
+              `/api/admin/discounts/${encodeURIComponent(item.code)}/pause`,
+              { method: "POST" },
+            );
+            notice("Đã tạm dừng mã " + item.code + ".");
+            await loadDiscounts();
+          }),
+        );
       list.append(row);
     }
   }
@@ -604,16 +720,27 @@
     for (const staff of data) {
       const row = taoPhanTu("article", undefined, "ops-person");
       const identity = taoPhanTu("div");
-      identity.append(taoPhanTu("strong", staff.name), taoPhanTu("small", staff.email));
+      identity.append(
+        taoPhanTu("strong", staff.name),
+        taoPhanTu("small", staff.email),
+      );
       const active = staff.status === "HOAT_DONG";
-      row.append(identity, taoPhanTu("span", staff.role === "QUAN_TRI" ? "Quản trị" : "Nhân viên"),
-        taoPhanTu("span", active ? "Đang hoạt động" : "Đã khóa", "workspace-badge " + (active ? "paid" : "closed")));
+      row.append(
+        identity,
+        taoPhanTu("span", staff.role === "QUAN_TRI" ? "Quản trị" : "Nhân viên"),
+        taoPhanTu(
+          "span",
+          active ? "Đang hoạt động" : "Đã khóa",
+          "workspace-badge " + (active ? "paid" : "closed"),
+        ),
+      );
       if (staff.role === "NHAN_VIEN")
         row.append(
           button(
             active ? "Khóa tài khoản" : "Mở khóa",
             async () => {
-              if (active && !confirm("Khóa tài khoản của " + staff.name + "?")) return;
+              if (active && !confirm("Khóa tài khoản của " + staff.name + "?"))
+                return;
               await CineSnackApi.goi(`/api/admin/staff/${staff.id}/status`, {
                 method: "PUT",
                 body: {
@@ -624,7 +751,8 @@
                 },
               });
               await loadStaff();
-            }, { destructive: active },
+            },
+            { destructive: active },
           ),
         );
       list.append(row);
@@ -689,7 +817,9 @@
     section = id;
     layPhanTu("quan-tri-tieu-de").textContent = muc.title;
     const menu = layPhanTu("ops-menu");
-    const hadMenuFocus = layPhanTu("ops-navigation").contains(document.activeElement);
+    const hadMenuFocus = layPhanTu("ops-navigation").contains(
+      document.activeElement,
+    );
     menu.textContent = layPhanTu("admin-role").textContent + " · " + muc.title;
     menu.setAttribute("aria-expanded", "false");
     if (hadMenuFocus && menu.offsetWidth) menu.focus();
@@ -705,9 +835,12 @@
   function field(form, name) {
     return form.elements.namedItem(name);
   }
-  layPhanTu("ops-menu").addEventListener("click", event => {
+  layPhanTu("ops-menu").addEventListener("click", (event) => {
     const menu = event.currentTarget;
-    menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
+    menu.setAttribute(
+      "aria-expanded",
+      String(menu.getAttribute("aria-expanded") !== "true"),
+    );
   });
   let posterPreviewUrl = null;
   function xoaPreviewTam() {
@@ -859,9 +992,16 @@
     try {
       const id = field(form, "id").value;
       const body = Object.fromEntries(
-        ["name", "genre", "description", "actors", "director", "trailerUrl", "ageRating", "status"].map(
-          (name) => [name, field(form, name).value.trim()],
-        ),
+        [
+          "name",
+          "genre",
+          "description",
+          "actors",
+          "director",
+          "trailerUrl",
+          "ageRating",
+          "status",
+        ].map((name) => [name, field(form, name).value.trim()]),
       );
       body.duration = Number(field(form, "duration").value);
       body.posterUrl = form.dataset.posterUrl || null;
@@ -986,7 +1126,10 @@
     document.querySelectorAll("[data-loc-don]").forEach((button) => {
       button.setAttribute(
         "aria-pressed",
-        String(!reconciling && button.dataset.locDon === layPhanTu("don-trang-thai").value),
+        String(
+          !reconciling &&
+            button.dataset.locDon === layPhanTu("don-trang-thai").value,
+        ),
       );
     });
   }
@@ -997,7 +1140,9 @@
       layPhanTu("don-so").textContent = "";
     }
     reconciling = enabled;
-    const label = enabled ? "Tìm mã đơn hoặc mã giao dịch SePay" : "Tìm mã đơn hoặc email toàn rạp";
+    const label = enabled
+      ? "Tìm mã đơn hoặc mã giao dịch SePay"
+      : "Tìm mã đơn hoặc email toàn rạp";
     layPhanTu("don-search-label").textContent = label;
     layPhanTu("quan-tri-don-tim").placeholder = label;
     layPhanTu("don-trang-thai-label").hidden = enabled;
@@ -1025,11 +1170,7 @@
     loadOrders().catch(error),
   );
   setInterval(() => {
-    if (
-      section === "don" &&
-      !document.hidden &&
-      user
-    )
+    if (section === "don" && !document.hidden && user)
       loadOrders().catch(error);
   }, 10000);
   for (const [id, delta] of [
@@ -1104,7 +1245,7 @@
   } catch (err) {
     error(err);
   }
-})().catch(err => {
+})().catch((err) => {
   const message = document.getElementById("admin-loi");
   message.textContent = "Không mở được giao diện quản trị. " + err.message;
   message.focus();

@@ -17,7 +17,11 @@
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
     <script src="../assets/js/authentication.js?v=2" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
+    <link
+      rel="stylesheet"
+      href="../assets/css/shared-theme.css?v=1"
+      media="screen"
+    />
   </head>
   <body class="ung-dung-trang account-enabled checkout-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
@@ -117,7 +121,9 @@
       </div>
       <div class="bao dat-ve-bo-cuc" id="thanh-toan-noi-dung" hidden>
         <form class="dat-ve-noi-dung" id="thanh-toan-bieu-mau">
-          <p id="counter-total" class="ops-total" hidden>Tổng tiền cần thu <strong></strong></p>
+          <p id="counter-total" class="ops-total" hidden
+            >Tổng tiền cần thu <strong></strong
+          ></p>
           <section class="khung">
             <h2>Thông tin đơn hàng</h2>
             <label class="o-nhan" id="khach-email-label" for="khach-email"
@@ -158,13 +164,26 @@
               >
             </fieldset>
           </section>
-          <fieldset class="khung checkout-discount" id="checkout-discount" hidden>
+          <fieldset
+            class="khung checkout-discount"
+            id="checkout-discount"
+            hidden
+          >
             <legend>Mã giảm giá</legend>
             <label class="o-nhan" for="discount-code">Nhập mã ưu đãi</label>
             <div class="discount-controls">
-              <input id="discount-code" type="text" autocomplete="off" spellcheck="false" />
-              <button type="button" id="discount-apply" class="nut phu">Áp dụng</button>
-              <button type="button" id="discount-remove" class="nut phu" hidden>Gỡ mã</button>
+              <input
+                id="discount-code"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="discount-apply" class="nut phu"
+                >Áp dụng</button
+              >
+              <button type="button" id="discount-remove" class="nut phu" hidden
+                >Gỡ mã</button
+              >
             </div>
             <p id="discount-status" role="status"></p>
           </fieldset>
@@ -248,8 +267,12 @@
               <dt>Bắp & nước</dt>
               <dd id="tom-tat-tienBap">0 ₫</dd>
             </div>
-            <div id="subtotal-row" hidden><dt>Tạm tính</dt><dd id="discount-subtotal"></dd></div>
-            <div id="discount-row" hidden><dt>Giảm giá</dt><dd id="discount-amount"></dd></div>
+            <div id="subtotal-row" hidden
+              ><dt>Tạm tính</dt><dd id="discount-subtotal"></dd
+            ></div>
+            <div id="discount-row" hidden
+              ><dt>Giảm giá</dt><dd id="discount-amount"></dd
+            ></div>
           </dl>
           <div class="tom-tat-tong">
             <span>Tổng cộng</span
@@ -286,7 +309,10 @@
       </form>
       <h2 id="checkout-qr-title">Chuyển khoản thanh toán</h2>
       <p>Mã đơn: <strong id="checkout-qr-code"></strong></p>
-      <p>Thời gian giữ chỗ còn lại: <output id="checkout-countdown" role="timer">--:--</output></p>
+      <p
+        >Thời gian giữ chỗ còn lại:
+        <output id="checkout-countdown" role="timer">--:--</output></p
+      >
       <div id="checkout-qr-image"></div>
       <div class="checkout-transfer-total">
         <span>Số tiền cần thanh toán</span>
@@ -301,8 +327,13 @@
           <dt>Số tài khoản</dt>
           <dd class="checkout-copy-value">
             <span id="checkout-account"></span>
-            <button type="button" id="checkout-copy-account" class="checkout-copy-button"
-              aria-label="Sao chép số tài khoản">Sao chép</button>
+            <button
+              type="button"
+              id="checkout-copy-account"
+              class="checkout-copy-button"
+              aria-label="Sao chép số tài khoản"
+              >Sao chép</button
+            >
           </dd>
         </div>
         <div>
@@ -313,8 +344,13 @@
           <dt>Nội dung chuyển khoản</dt>
           <dd class="checkout-copy-value">
             <span id="checkout-content"></span>
-            <button type="button" id="checkout-copy-content" class="checkout-copy-button"
-              aria-label="Sao chép nội dung chuyển khoản">Sao chép</button>
+            <button
+              type="button"
+              id="checkout-copy-content"
+              class="checkout-copy-button"
+              aria-label="Sao chép nội dung chuyển khoản"
+              >Sao chép</button
+            >
           </dd>
         </div>
       </dl>
@@ -325,7 +361,12 @@
         đối chiếu giao dịch.
       </p>
       <div class="checkout-qr-actions">
-        <a id="checkout-order-link" class="nut checkout-order-action" href="orders.html">Xem trạng thái đơn</a>
+        <a
+          id="checkout-order-link"
+          class="nut checkout-order-action"
+          href="orders.html"
+          >Xem trạng thái đơn</a
+        >
         <a id="checkout-download-qr" class="nut phu" hidden>Tải ảnh QR</a>
       </div>
     </dialog>

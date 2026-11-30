@@ -1,4 +1,6 @@
 /target/
+/.review/ui/
+/review_main/
 /.codex/hooks.json
 /uploads/
 /graphify-out/
