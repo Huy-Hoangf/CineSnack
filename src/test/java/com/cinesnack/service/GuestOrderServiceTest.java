@@ -62,7 +62,7 @@ class GuestOrderServiceTest {
             orders,
             mock(BookingCatalogRepository.class),
             users,
-            clock
+            clock, mock(com.cinesnack.discount.DiscountRepository.class)
         );
 
         assertEquals(

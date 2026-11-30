@@ -48,7 +48,7 @@ class OrderClockRegressionTest {
         when(danhMuc.timGhe(1L)).thenReturn(
             new BookingCatalogRepository.Seat(1, 2, "HOAT_DONG")
         );
-        var dichVu = new OrderService(khoDon, danhMuc, nguoiDung, dongHo);
+        var dichVu = new OrderService(khoDon, danhMuc, nguoiDung, dongHo, mock(com.cinesnack.discount.DiscountRepository.class));
         var yeuCau = new CreateOrderRequest(
             "customer@example.com",
             1L,

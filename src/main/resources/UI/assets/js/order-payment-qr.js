@@ -1,6 +1,6 @@
 "use strict";
 window.CineSnackOrderQr = (() => {
-  function create(order, prefix, onExpire = () => {}) {
+  function create(order, prefix, onExpire = () => {}, onStatus) {
     const element = (tag, text) => {
       const node = document.createElement(tag);
       if (text !== undefined) node.textContent = text;
@@ -14,10 +14,11 @@ window.CineSnackOrderQr = (() => {
     time.append(countdown);
     const content = element("div");
     node.append(element("h3", "QR chuyển khoản đúng tổng tiền"), time, content);
-    let deadline, disposed = false, pngUrl = null;
+    let deadline, disposed = false, pngUrl = null, stopWatchingPayment;
     function dispose() {
       disposed = true;
       deadline?.stop();
+      stopWatchingPayment?.();
       content.replaceChildren();
       if (pngUrl) URL.revokeObjectURL(pngUrl);
       pngUrl = null;
@@ -35,6 +36,7 @@ window.CineSnackOrderQr = (() => {
           if (!node.isConnected) dispose();
         },
         onExpire() {
+          stopWatchingPayment?.();
           if (pngUrl) URL.revokeObjectURL(pngUrl);
           pngUrl = null;
           content.replaceChildren(element("p", "Đã hết thời gian giữ chỗ. Không chuyển tiền cho đơn này. Cập nhật đơn để xem trạng thái."));
@@ -81,7 +83,15 @@ window.CineSnackOrderQr = (() => {
         content.replaceChildren(image,
           element("p", `${qr.bankName || "Ngân hàng"} · ${qr.accountNo} · ${qr.accountName || ""}`),
           element("p", `Số tiền: ${CineSnack.dinhDangTien(qr.amount)} · Nội dung: ${qr.content}`),
-          element("p", "Sau khi chuyển tiền, chờ nhân viên đối chiếu và xác nhận. Quét QR không tự hoàn tất đơn."), download);
+          element("p", qr.autoConfirm
+            ? "CineSnack sẽ tự cập nhật khi nhận được giao dịch."
+            : "Sau khi chuyển tiền, chờ nhân viên đối chiếu và xác nhận."), download);
+        if (qr.autoConfirm && onStatus) {
+          stopWatchingPayment = CineSnackDeadline.watchOrder(
+            `${prefix}/${encodeURIComponent(order.code)}`,
+            onStatus,
+          );
+        }
       } catch (error) {
         if (disposed || !node.isConnected) return;
         if (!deadline) {

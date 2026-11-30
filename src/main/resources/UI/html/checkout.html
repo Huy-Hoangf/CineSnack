@@ -11,9 +11,9 @@
     <script src="../assets/js/cinema.js" defer></script>
     <script src="../assets/js/booking-summary.js" defer></script>
     <script src="../assets/js/payment-deadline.js" defer></script>
-    <script src="../assets/js/checkout.js?v=2" defer></script>
+    <script src="../assets/js/checkout.js?v=4" defer></script>
     <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/checkout.css" />
+    <link rel="stylesheet" href="../assets/css/checkout.css?v=2" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
     <script src="../assets/js/authentication.js?v=2" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
@@ -158,6 +158,16 @@
               >
             </fieldset>
           </section>
+          <fieldset class="khung checkout-discount" id="checkout-discount" hidden>
+            <legend>Mã giảm giá</legend>
+            <label class="o-nhan" for="discount-code">Nhập mã ưu đãi</label>
+            <div class="discount-controls">
+              <input id="discount-code" type="text" autocomplete="off" spellcheck="false" />
+              <button type="button" id="discount-apply" class="nut phu">Áp dụng</button>
+              <button type="button" id="discount-remove" class="nut phu" hidden>Gỡ mã</button>
+            </div>
+            <p id="discount-status" role="status"></p>
+          </fieldset>
           <section class="khung xac-nhan-khung">
             <section
               class="xac-nhan-tom-tat"
@@ -238,6 +248,8 @@
               <dt>Bắp & nước</dt>
               <dd id="tom-tat-tienBap">0 ₫</dd>
             </div>
+            <div id="subtotal-row" hidden><dt>Tạm tính</dt><dd id="discount-subtotal"></dd></div>
+            <div id="discount-row" hidden><dt>Giảm giá</dt><dd id="discount-amount"></dd></div>
           </dl>
           <div class="tom-tat-tong">
             <span>Tổng cộng</span
@@ -276,6 +288,10 @@
       <p>Mã đơn: <strong id="checkout-qr-code"></strong></p>
       <p>Thời gian giữ chỗ còn lại: <output id="checkout-countdown" role="timer">--:--</output></p>
       <div id="checkout-qr-image"></div>
+      <div class="checkout-transfer-total">
+        <span>Số tiền cần thanh toán</span>
+        <strong id="checkout-amount"></strong>
+      </div>
       <dl class="checkout-transfer-details">
         <div>
           <dt>Ngân hàng</dt>
@@ -283,39 +299,35 @@
         </div>
         <div>
           <dt>Số tài khoản</dt>
-          <dd id="checkout-account"></dd>
+          <dd class="checkout-copy-value">
+            <span id="checkout-account"></span>
+            <button type="button" id="checkout-copy-account" class="checkout-copy-button"
+              aria-label="Sao chép số tài khoản">Sao chép</button>
+          </dd>
         </div>
         <div>
           <dt>Chủ tài khoản</dt>
           <dd id="checkout-account-name"></dd>
         </div>
-        <div>
-          <dt>Số tiền</dt>
-          <dd id="checkout-amount"></dd>
-        </div>
-        <div>
+        <div class="checkout-content-row">
           <dt>Nội dung chuyển khoản</dt>
-          <dd id="checkout-content"></dd>
+          <dd class="checkout-copy-value">
+            <span id="checkout-content"></span>
+            <button type="button" id="checkout-copy-content" class="checkout-copy-button"
+              aria-label="Sao chép nội dung chuyển khoản">Sao chép</button>
+          </dd>
         </div>
       </dl>
-      <div class="checkout-qr-actions">
-        <button type="button" id="checkout-copy-account" class="nut phu">
-          Sao chép số tài khoản
-        </button>
-        <button type="button" id="checkout-copy-content" class="nut phu">
-          Sao chép nội dung
-        </button>
-        <a id="checkout-download-qr" class="nut phu" hidden>Tải ảnh QR (PNG)</a>
-      </div>
       <p id="checkout-qr-action-status" role="status"></p>
       <p id="checkout-qr-error" class="loi" role="alert"></p>
-      <p>
+      <p id="checkout-qr-note">
         Chuyển đúng số tiền và nội dung trước khi hết hạn giữ chỗ. Nhân viên sẽ
         đối chiếu giao dịch.
       </p>
-      <a id="checkout-order-link" class="nut phu" href="orders.html"
-        >Xem trạng thái đơn</a
-      >
+      <div class="checkout-qr-actions">
+        <a id="checkout-order-link" class="nut checkout-order-action" href="orders.html">Xem trạng thái đơn</a>
+        <a id="checkout-download-qr" class="nut phu" hidden>Tải ảnh QR</a>
+      </div>
     </dialog>
     <dialog
       id="lua-chon-tai-khoan"

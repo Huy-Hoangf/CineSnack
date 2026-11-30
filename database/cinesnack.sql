@@ -1164,6 +1164,59 @@ WHERE
             email = x.email
     );
 ');
+IF OBJECT_ID(N'dbo.MA_GIAM_GIA', N'U') IS NULL
+CREATE TABLE dbo.MA_GIAM_GIA (
+    ma VARCHAR(32) PRIMARY KEY,
+    loai VARCHAR(12) NOT NULL CHECK (loai IN ('SO_TIEN','PHAN_TRAM')),
+    gia_tri DECIMAL(12,2) NOT NULL CHECK (gia_tri > 0),
+    don_toi_thieu DECIMAL(12,2) NOT NULL CHECK (don_toi_thieu >= 0),
+    giam_toi_da DECIMAL(12,2) NULL,
+    bat_dau DATETIME2 NOT NULL,
+    ket_thuc DATETIME2 NOT NULL,
+    gioi_han_luot INT NOT NULL CHECK (gioi_han_luot > 0),
+    dang_hoat_dong BIT NOT NULL DEFAULT 1,
+    CHECK (ket_thuc > bat_dau),
+    CHECK (loai <> 'PHAN_TRAM' OR gia_tri <= 100),
+    CHECK (giam_toi_da IS NULL OR (loai='PHAN_TRAM' AND giam_toi_da > 0))
+);
+IF COL_LENGTH('dbo.DON_HANG','ma_giam_gia') IS NULL
+    ALTER TABLE dbo.DON_HANG ADD ma_giam_gia VARCHAR(32) NULL REFERENCES dbo.MA_GIAM_GIA(ma);
+IF COL_LENGTH('dbo.DON_HANG','tien_giam') IS NULL
+    ALTER TABLE dbo.DON_HANG ADD tien_giam DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (tien_giam >= 0);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DON_HANG') AND name='IX_DON_HANG_MA_GIAM')
+    EXEC(N'CREATE INDEX IX_DON_HANG_MA_GIAM ON dbo.DON_HANG(ma_giam_gia,trang_thai,het_han_luc) WHERE ma_giam_gia IS NOT NULL');
+
+IF OBJECT_ID(N'dbo.SEPAY_DOI_SOAT', N'U') IS NULL
+CREATE TABLE dbo.SEPAY_DOI_SOAT (
+    sepay_id BIGINT PRIMARY KEY CHECK (sepay_id > 0),
+    ma_don_hang VARCHAR(30) NOT NULL,
+    so_tien_nhan DECIMAL(19, 0) NOT NULL CHECK (so_tien_nhan > 0),
+    tong_tien_don DECIMAL(12, 2) NULL,
+    ly_do VARCHAR(30) NOT NULL CHECK (ly_do IN (
+        'KHONG_TIM_THAY_DON', 'DON_DA_THANH_TOAN', 'HET_HAN',
+        'DON_KHONG_CHO_THANH_TOAN', 'SAI_SO_TIEN', 'CHI_TIET_KHONG_KHOP'
+    )),
+    nhan_luc DATETIME2(0) NOT NULL
+);
+
+IF OBJECT_ID(N'dbo.LICH_SU_GUI_HOA_DON', N'U') IS NULL
+CREATE TABLE dbo.LICH_SU_GUI_HOA_DON (
+    lan_gui_id BIGINT IDENTITY PRIMARY KEY,
+    don_hang_id BIGINT NOT NULL REFERENCES dbo.DON_HANG(don_hang_id),
+    nhan_vien_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+    trang_thai VARCHAR(10) NOT NULL CHECK (trang_thai IN (
+        'PENDING', 'SENDING', 'SENT', 'FAILED', 'UNKNOWN'
+    )),
+    tao_luc DATETIME2(0) NOT NULL,
+    cap_nhat_luc DATETIME2(0) NOT NULL
+);
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.LICH_SU_GUI_HOA_DON')
+        AND name = 'IX_LICH_SU_GUI_HOA_DON'
+)
+    CREATE INDEX IX_LICH_SU_GUI_HOA_DON ON dbo.LICH_SU_GUI_HOA_DON(don_hang_id, lan_gui_id DESC);
+
     COMMIT;
 END TRY
 BEGIN CATCH

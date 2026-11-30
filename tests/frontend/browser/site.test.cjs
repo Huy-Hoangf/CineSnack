@@ -7,6 +7,7 @@ thu("Chỉnh sửa giỏ giữ ID và số lượng, lấy lại giá mới từ
   const m = await chuanBi(t),
     p = await m.trangMoi();
   await m.dangNhap(p, "khach@example.test", "booking.html?phim=1");
+  await p.locator('#chon-gio label:has(input[value="101"])').click();
   await p.locator('[data-ghe-id="11"]').click();
   await p.locator('[data-ghe-id="12"]').click();
   await p.locator('[data-combo="21"][data-doi="1"]').click();
@@ -85,6 +86,7 @@ thu(
       khach = await m.trangMoi(),
       nv = await m.trangMoi();
     await m.dangNhap(khach, "khach@example.test", "booking.html?phim=1");
+    await khach.locator('#chon-gio label:has(input[value="101"])').click();
     await khach.locator('[data-ghe-id="11"]').click();
     await khach.locator('[data-ghe-id="12"]').click();
     await khach.locator('[data-combo="21"][data-doi="1"]').click();
@@ -105,6 +107,7 @@ thu(
       }
     });
     await khach.locator("#thanh-toan-bieu-mau button[type=submit]").dblclick();
+    await khach.locator("#checkout-order-link").click();
     await khach.waitForURL("**/orders.html?code=*");
     await khach
       .locator("#trang-thai-don")
@@ -181,6 +184,7 @@ thu("FE thật: xung đột ghế 409 giữ giỏ và không báo thành công",
   const m = await chuanBi(t),
     page = await m.trangMoi();
   await m.dangNhap(page, "khach@example.test", "booking.html?phim=1");
+  await page.locator('#chon-gio label:has(input[value="101"])').click();
   await page.locator('[data-ghe-id="11"]').click();
   await page.locator("#tiep-dat-ve").click();
   await page.waitForURL("**/checkout.html");

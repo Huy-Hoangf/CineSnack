@@ -21,6 +21,7 @@ public class AdminReportRepository {
         long snacks,
         BigDecimal ticketRevenue,
         BigDecimal snackRevenue,
+        BigDecimal discountTotal,
         BigDecimal totalRevenue
     ) {}
 
@@ -28,7 +29,7 @@ public class AdminReportRepository {
         var rows = db.query(
             """
             WITH paid AS (
-              SELECT d.don_hang_id, CAST(t.paid_at AS date) report_date
+              SELECT d.don_hang_id, d.tien_giam, d.tong_tien, CAST(t.paid_at AS date) report_date
               FROM DON_HANG d JOIN (
                 SELECT don_hang_id, MIN(thanh_toan_luc) paid_at FROM THANH_TOAN
                 WHERE trang_thai='THANH_CONG' GROUP BY don_hang_id
@@ -38,7 +39,8 @@ public class AdminReportRepository {
             SELECT p.report_date, COUNT(*) orders, SUM(COALESCE(v.quantity,0)) tickets,
               SUM(COALESCE(s.quantity,0)) snacks,
               SUM(COALESCE(v.revenue,0)) ticket_revenue,
-              SUM(COALESCE(s.revenue,0)) snack_revenue
+              SUM(COALESCE(s.revenue,0)) snack_revenue,
+              SUM(COALESCE(p.tien_giam,0)) discount_total, SUM(p.tong_tien) total_revenue
             FROM paid p LEFT JOIN (
               SELECT don_hang_id, COUNT(*) quantity, SUM(don_gia) revenue FROM VE
               WHERE trang_thai IN ('DA_THANH_TOAN','DA_SOAT') GROUP BY don_hang_id
@@ -53,12 +55,13 @@ public class AdminReportRepository {
                 BigDecimal ticket = r.getBigDecimal("ticket_revenue");
                 BigDecimal snack = r.getBigDecimal("snack_revenue");
                 return new Daily(r.getDate("report_date").toLocalDate(), r.getLong("orders"),
-                    r.getLong("tickets"), r.getLong("snacks"), ticket, snack, ticket.add(snack));
+                    r.getLong("tickets"), r.getLong("snacks"), ticket, snack,
+                    r.getBigDecimal("discount_total"), r.getBigDecimal("total_revenue"));
             }, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
         var byDate = new java.util.HashMap<LocalDate, Daily>();
         rows.forEach(row -> byDate.put(row.date(), row));
         return from.datesUntil(to.plusDays(1)).map(date -> byDate.getOrDefault(date,
-            new Daily(date, 0, 0, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO))).toList();
+            new Daily(date, 0, 0, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO))).toList();
     }
 
     public Daily daily(LocalDate date) {

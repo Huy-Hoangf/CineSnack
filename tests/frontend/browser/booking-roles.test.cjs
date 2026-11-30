@@ -28,6 +28,7 @@ test("admin and staff browse schedules and available seats without starting onli
       await page.waitForURL("**/checkout.html?mode=counter");
       await page.locator("#checkout-payment-title").filter({ hasText: "Tạo đơn tại quầy" }).waitFor();
       assert.equal(await page.locator("#khach-email").getAttribute("required"), null);
+      assert.equal(await page.locator("#checkout-discount").isVisible(), false);
     } else {
       await app.mo(page, "booking.html?mode=counter&phim=1");
       await page.locator("#booking-view-note").waitFor();
@@ -49,6 +50,7 @@ test("customers and guests can select seats in the online booking flow", async (
     await page.locator("#tiep-dat-ve").click();
     await page.waitForURL("**/checkout.html");
     await page.locator("#thanh-toan-bieu-mau button[type=submit]:enabled").waitFor();
+    assert.equal(await page.locator("#checkout-discount").isVisible(), true);
   }
   assert.deepEqual(app.loi, []);
 });

@@ -19,8 +19,14 @@ public record CreateOrderRequest(
     @JsonProperty("combos")
     @NotNull
     @Size(max = 20)
-    List<@NotNull @Valid ComboChoice> dsCombo
+    List<@NotNull @Valid ComboChoice> dsCombo,
+    @JsonProperty("discountCode") @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String maGiamGia
 ) {
+    public CreateOrderRequest(String email, Long show, List<Long> seats,
+        List<SnackChoice> snacks, List<ComboChoice> combos) {
+        this(email, show, seats, snacks, combos, null);
+    }
+
     public record SnackChoice(
         @JsonProperty("productId") @NotNull @Positive Long maSanPham,
         @JsonProperty("quantity") @Min(1) @Max(10) int soLuong

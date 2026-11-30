@@ -20,11 +20,11 @@ window.CineSnackReport = (() => {
     form.elements.from.value = start.toISOString().slice(0, 10);
   }
   function render(days) {
-    const total = { orders: 0, tickets: 0, snacks: 0, ticketRevenue: 0, snackRevenue: 0, totalRevenue: 0 };
+    const total = { orders: 0, tickets: 0, snacks: 0, ticketRevenue: 0, snackRevenue: 0, discountTotal: 0, totalRevenue: 0 };
     for (const day of days) for (const key of Object.keys(total)) total[key] += Number(day[key]);
     const summary = node("div", null, "report-summary");
     const metrics = [
-      ["Tổng doanh thu", money(total.totalRevenue)],
+      ["Tổng doanh thu sau giảm", money(total.totalRevenue)], ["Tổng tiền giảm", money(total.discountTotal)],
       ["Đơn đã thanh toán", total.orders], ["Vé bán", total.tickets], ["Món bắp nước", total.snacks],
     ];
     if (total.orders) metrics.push(["Trung bình mỗi đơn", money(total.totalRevenue / total.orders)]);
@@ -40,16 +40,18 @@ window.CineSnackReport = (() => {
     const panel = node("section", null, "workspace-card report-panel");
     const legend = node("p", null, "report-legend");
     legend.append(node("span", "■ Vé", "tickets"), node("span", "■ Bắp nước", "snacks"));
-    panel.append(node("h2", "Doanh thu theo ngày"),
+    panel.append(node("h2", "Doanh thu trước giảm theo ngày"),
       node("p", "Tính theo ngày thanh toán tại Việt Nam. Chọn một cột để xem chi tiết.", "workspace-hint"), legend);
     const detail = node("p", "", "report-day-detail");
     detail.setAttribute("role", "status");
     const selectDay = day => {
       detail.textContent = dateLabel(day.date) + " · Vé " + money(day.ticketRevenue) +
-        " · Bắp nước " + money(day.snackRevenue) + " · Tổng " + money(day.totalRevenue) +
+        " · Bắp nước " + money(day.snackRevenue) + " · Tiền giảm " + money(day.discountTotal) +
+        " · Thực thu " + money(day.totalRevenue) +
         " · " + day.orders + " đơn · " + day.tickets + " vé · " + day.snacks + " món";
     };
-    const peak = Math.max(0, ...days.map(day => Number(day.totalRevenue)));
+    const gross = day => Number(day.ticketRevenue) + Number(day.snackRevenue);
+    const peak = Math.max(0, ...days.map(gross));
     panel.append(node("p", "Mốc cao nhất " + money(peak), "workspace-hint"));
     const scroll = node("div", null, "report-chart-scroll");
     scroll.tabIndex = 0;
@@ -60,7 +62,7 @@ window.CineSnackReport = (() => {
       const item = node("div", null, "report-chart-day");
       const button = node("button", null, "report-column");
       button.type = "button";
-      button.setAttribute("aria-label", dateLabel(day.date) + ", tổng " + money(day.totalRevenue));
+      button.setAttribute("aria-label", dateLabel(day.date) + ", trước giảm " + money(gross(day)) + ", thực thu " + money(day.totalRevenue));
       button.title = button.getAttribute("aria-label");
       for (const [type, value] of [["tickets", day.ticketRevenue], ["snacks", day.snackRevenue]]) {
         const segment = node("span", null, "report-segment " + type);
@@ -81,9 +83,10 @@ window.CineSnackReport = (() => {
     if (days.length) selectDay(days[days.length - 1]);
     result.append(panel);
     const composition = node("section", null, "workspace-card");
-    composition.append(node("h2", "Cơ cấu doanh thu"));
-    if (total.totalRevenue > 0) {
-      const share = 100 * total.ticketRevenue / total.totalRevenue;
+    composition.append(node("h2", "Cơ cấu doanh thu trước giảm"));
+    const grossTotal = gross(total);
+    if (grossTotal > 0) {
+      const share = 100 * total.ticketRevenue / grossTotal;
       const bar = node("div", null, "report-composition");
       const ticket = node("span", null, "tickets");
       ticket.style.width = share + "%";
@@ -98,13 +101,13 @@ window.CineSnackReport = (() => {
     const table = node("table", null, "workspace-table report-table");
     table.append(node("caption", "Doanh thu và số lượng theo ngày thanh toán"));
     const header = node("tr");
-    const labels = ["Ngày", "Đơn", "Vé", "Món", "Doanh thu vé", "Doanh thu bắp nước", "Tổng thu"];
+    const labels = ["Ngày", "Đơn", "Vé", "Món", "Vé trước giảm", "Bắp nước trước giảm", "Tiền giảm", "Thực thu"];
     for (const label of labels) { const th = node("th", label); th.scope = "col"; header.append(th); }
     const head = node("thead"); head.append(header); table.append(head);
     const body = node("tbody");
     for (const day of days) {
       const row = node("tr");
-      [dateLabel(day.date), day.orders, day.tickets, day.snacks, money(day.ticketRevenue), money(day.snackRevenue), money(day.totalRevenue)]
+      [dateLabel(day.date), day.orders, day.tickets, day.snacks, money(day.ticketRevenue), money(day.snackRevenue), money(day.discountTotal), money(day.totalRevenue)]
         .forEach((value, index) => { const cell = node("td", String(value)); cell.dataset.label = labels[index]; row.append(cell); });
       body.append(row);
     }

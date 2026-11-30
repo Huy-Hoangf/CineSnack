@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 public class ApiSecurityConfig {
@@ -60,14 +61,19 @@ public class ApiSecurityConfig {
     @Bean
     public SecurityFilterChain baoMatApi(HttpSecurity baoMatHttp)
         throws Exception {
+        var webhookSePay = PathPatternRequestMatcher.withDefaults()
+            .matcher(HttpMethod.POST, "/api/webhooks/sepay");
         return (
             baoMatHttp
                 .securityMatcher("/api/**")
+                .csrf(csrf -> csrf.ignoringRequestMatchers(webhookSePay))
                 .authorizeHttpRequests(quyTac ->
                     quyTac
+                        .requestMatchers(webhookSePay)
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders")
                         .hasRole("KHACH_HANG")
-                        .requestMatchers(HttpMethod.POST, "/api/guest/orders")
+                        .requestMatchers(HttpMethod.POST, "/api/guest/orders", "/api/discounts/preview")
                         .access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager(
                             "!hasAnyRole('NHAN_VIEN','QUAN_TRI')"
                         ))
@@ -95,6 +101,7 @@ public class ApiSecurityConfig {
                             "/api/admin/snacks",
                             "/api/admin/snacks/**",
                             "/api/admin/reports/**",
+                            "/api/admin/discounts", "/api/admin/discounts/**",
                             "/api/admin/staff",
                             "/api/admin/staff/**"
                         )

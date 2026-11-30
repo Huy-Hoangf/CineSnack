@@ -10,8 +10,11 @@ async function loginDefault(m, p, email, next) {
   await p.locator("#email").fill(email);
   await p.locator("#mat-khau").fill("MoPhong123!");
   await p.locator("#gui-tai-khoan").click();
-  await p.waitForURL((url) => !url.pathname.endsWith("authentication.html"), {
-    timeout: 5000,
+  const target = next ??
+    (email === "khach@example.test" ? "orders.html" : "admin.html");
+  await p.waitForURL(new URL(target, m.goc).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 15_000,
   });
 }
 async function csrf(m, p) {
@@ -140,6 +143,7 @@ test("Guest checkout requires email; own-session orders/invoices, cross-session 
     other = await m.trangMoi(),
     staff = await m.trangMoi();
   await m.mo(guest, "booking.html?phim=1");
+  await guest.locator('#chon-gio label:has(input[value="101"])').click();
   await guest.locator('[data-ghe-id="11"]').click();
   await guest.locator("#tiep-dat-ve").click();
   await guest.waitForURL("**/checkout.html");
@@ -160,6 +164,7 @@ test("Guest checkout requires email; own-session orders/invoices, cross-session 
       sent = r.postDataJSON();
   });
   await guest.locator("#thanh-toan-bieu-mau button[type=submit]").click();
+  await guest.locator("#checkout-order-link").click();
   await guest.waitForURL("**/orders.html?code=*", { timeout: 5000 });
   await guest.locator("#ma-don").waitFor({ timeout: 5000 });
   const code = await guest.locator("#ma-don").textContent();
@@ -193,11 +198,8 @@ test("Guest checkout requires email; own-session orders/invoices, cross-session 
   await m.dangNhap(other, "khach@example.test");
   const userOrder = await taoDon(m, other, "/api/orders", 12);
   await loginDefault(m, staff, "nhanvien@example.test");
-  assert.equal((await staff.locator(`[data-don="${code}"]`).count()) > 0, true);
-  assert.equal(
-    (await staff.locator(`[data-don="${userOrder.code}"]`).count()) > 0,
-    true,
-  );
+  await staff.locator(`[data-don="${code}"]`).first().waitFor();
+  await staff.locator(`[data-don="${userOrder.code}"]`).first().waitFor();
   await staff.locator(`[data-don="${code}"]`).first().click();
   await staff.locator("#tien-khach-dua").fill("100000");
   await staff.locator("#nhan-tien").click();

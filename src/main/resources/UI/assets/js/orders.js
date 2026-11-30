@@ -52,6 +52,10 @@ window.CineSnackOrders = (() => {
     for (const [key, value, id] of [
       ["Mã đơn", donHang.code, "ma-don"],
       ["Trạng thái", nhan[donHang.status] || donHang.status, "trang-thai-don"],
+      ...(donHang.discountCode ? [
+        ["Tạm tính", CineSnack.dinhDangTien(Number(donHang.total) + Number(donHang.discount))],
+        ["Giảm giá · " + donHang.discountCode, "−" + CineSnack.dinhDangTien(donHang.discount)],
+      ] : []),
       ["Tổng tiền", CineSnack.dinhDangTien(donHang.total), "tong-tien-don"],
       ["Email", donHang.email],
       [
@@ -407,6 +411,14 @@ window.CineSnackOrders = (() => {
       ? CineSnackOrderQr.create(donHang, prefix, () => {
           paymentExpired = true;
           root.querySelectorAll('.cash-form button[type="submit"]').forEach((b) => b.disabled = true);
+        }, async () => {
+          if (!hopLe() || lanTaiChiTiet.get(box) !== lan) return;
+          try {
+            await hienChiTiet(box, code, user, thayDoi, hopLe, guestMode, guestToken);
+            await thayDoi();
+          } catch (error) {
+            message.textContent = error.message;
+          }
         })
       : null;
     if (paymentQr) root.append(paymentQr.node);
@@ -419,15 +431,21 @@ window.CineSnackOrders = (() => {
       user,
       run,
     );
+    const emailDelivery = donHang.status === "DA_THANH_TOAN"
+      && ["NHAN_VIEN", "QUAN_TRI"].includes(user?.role) && window.CineSnackInvoiceEmail
+      ? CineSnackInvoiceEmail.create(donHang, () => hopLe() && lanTaiChiTiet.get(box) === lan)
+      : null;
+    if (emailDelivery) root.append(emailDelivery.root);
     if (hopLe() && lanTaiChiTiet.get(box) === lan) {
       activePaymentQr.get(box)?.dispose();
       box.replaceChildren(root);
+      emailDelivery?.load();
       if (paymentQr) {
         activePaymentQr.set(box, paymentQr);
         paymentQr.activate();
       } else activePaymentQr.delete(box);
     } else paymentQr?.dispose();
-    return donHang;
+    return prefix === "/api/guest/orders" ? "guest" : "account";
   }
   return { nhan, taoPhanTu, hienChiTiet };
 })();
@@ -450,7 +468,7 @@ window.CineSnackOrders = (() => {
   async function chiTiet(code) {
     const n = ++lan;
     try {
-      await CineSnackOrders.hienChiTiet(
+      const resolvedScope = await CineSnackOrders.hienChiTiet(
         layPhanTu("chi-tiet-don"),
         code,
         user,
@@ -460,6 +478,14 @@ window.CineSnackOrders = (() => {
         code === linkedCode ? guestToken : null,
       );
       if (n !== lan) return;
+      if (resolvedScope && scope !== resolvedScope) {
+        scope = resolvedScope;
+        trang = 0;
+        layPhanTu("orders-scope").value = scope;
+        layPhanTu("guest-order-note").hidden = scope !== "guest";
+        await taiDanhSach();
+        if (n !== lan) return;
+      }
       layPhanTu("don-chi-tiet-khung").hidden = false;
       if (n === lan)
         history.replaceState(
@@ -553,10 +579,6 @@ window.CineSnackOrders = (() => {
     taiDanhSach().catch(loi),
   );
   layPhanTu("orders-scope").addEventListener("change", async () => {
-    if (user?.role === "KHACH_HANG") {
-      layPhanTu("orders-scope").value = "account";
-      return;
-    }
     scope = layPhanTu("orders-scope").value;
     trang = 0;
     lan++;
@@ -577,17 +599,10 @@ window.CineSnackOrders = (() => {
   });
   try {
     user = await CineSnackApi.taiKhoan();
-    scope =
-      guestToken && linkedCode
-        ? "guest"
-        : user?.role === "KHACH_HANG"
-          ? "account"
-          : !user || new URLSearchParams(location.search).get("guest") === "1"
-            ? "guest"
-            : "account";
+    scope = !user || (guestToken && linkedCode) || params.get("guest") === "1"
+      ? "guest" : "account";
     layPhanTu("orders-scope").value = scope;
-    layPhanTu("orders-scope-label").hidden =
-      !user || user.role === "KHACH_HANG";
+    layPhanTu("orders-scope-label").hidden = !user;
     layPhanTu("guest-order-note").hidden = scope !== "guest";
     if (!user) {
       layPhanTu("orders-login").hidden = false;

@@ -70,6 +70,40 @@ class PaymentServiceTest {
     }
 
     @Test
+    void sePayXacNhanVaPhatHanhHoaDon() {
+        var soTien = new BigDecimal("229000");
+        assertTrue(dichVu.xacNhanSePay("DH01", 123L, soTien));
+        verify(khoThanhToan).taoThanhToanSePay(1L, soTien, 123L, hienTai);
+        verify(khoDonHang).xacNhanChiTietDaThanhToan(1L);
+        verify(dichVuHoaDon).phatHanh(any(Order.class), eq(hienTai));
+        verify(events).publishEvent(any(PaymentConfirmed.class));
+    }
+
+    @Test
+    void sePayGhiDoiSoatSaiSoTienVaDonHetHan() {
+        assertFalse(dichVu.xacNhanSePay("DH01", 123L, new BigDecimal("230000")));
+        when(khoDonHang.timVaKhoa("DH01")).thenReturn(
+            donHang("CHO_THANH_TOAN", hienTai)
+        );
+        assertFalse(dichVu.xacNhanSePay("DH01", 124L, new BigDecimal("229000")));
+        verify(khoThanhToan).luuDoiSoatSePay(123L, "DH01", new BigDecimal("230000"),
+            new BigDecimal("229000.00"), "SAI_SO_TIEN", hienTai);
+        verify(khoThanhToan).luuDoiSoatSePay(124L, "DH01", new BigDecimal("229000"),
+            new BigDecimal("229000.00"), "HET_HAN", hienTai);
+        verify(khoThanhToan, never()).taoThanhToanSePay(anyLong(), any(), anyLong(), any());
+        verifyNoInteractions(dichVuHoaDon, events);
+    }
+
+    @Test
+    void sePayGuiLaiKhongPhatHanhThemHoaDon() {
+        var soTien = new BigDecimal("229000");
+        when(khoThanhToan.daNhanSePay(123L)).thenReturn(true);
+        assertTrue(dichVu.xacNhanSePay("DH01", 123L, soTien));
+        verify(khoThanhToan, never()).taoThanhToanSePay(anyLong(), any(), anyLong(), any());
+        verifyNoInteractions(dichVuHoaDon, events);
+    }
+
+    @Test
     void thuDungTongTienVaTraTienThua() {
         var ketQua = dichVu.thanhToanTaiQuay(
             "DH01",

@@ -247,6 +247,36 @@ public class PaymentService {
         return giaoDich;
     }
 
+    @Transactional
+    public boolean xacNhanSePay(String maDon, long idSePay, BigDecimal soTienNhan) {
+        Order don = khoDonHang.timVaKhoa(maDon);
+        LocalDateTime luc = LocalDateTime.now(dongHo).truncatedTo(ChronoUnit.SECONDS);
+        if (khoThanhToan.daNhanSePay(idSePay)) return true;
+        String lyDo = lyDoDoiSoat(don, soTienNhan, luc);
+        if (lyDo != null) {
+            khoThanhToan.luuDoiSoatSePay(idSePay, maDon, soTienNhan, don == null ? null : don.tongTien(), lyDo, luc);
+            return false;
+        }
+
+        khoThanhToan.taoThanhToanSePay(don.maSo(), soTienNhan, idSePay, luc);
+        khoThanhToan.xoaDoiSoatSePay(idSePay, maDon);
+        hoanTatThanhToan(don, luc);
+        return true;
+    }
+
+    private String lyDoDoiSoat(Order don, BigDecimal received, LocalDateTime now) {
+        if (don == null) return "KHONG_TIM_THAY_DON";
+        if ("DA_THANH_TOAN".equals(don.trangThai())) return "DON_DA_THANH_TOAN";
+        if (don.hetHanLuc() != null && !don.hetHanLuc().isAfter(now)) return "HET_HAN";
+        if (!"CHO_THANH_TOAN".equals(don.trangThai())) return "DON_KHONG_CHO_THANH_TOAN";
+        if (received.compareTo(don.tongTien()) != 0) return "SAI_SO_TIEN";
+        if (!khoDonHang.coTheThanhToan(don.maSo(), now)
+            || khoDonHang.tinhTongChiTiet(don.maSo()).compareTo(don.tongTien()) != 0) {
+            return "CHI_TIET_KHONG_KHOP";
+        }
+        return null;
+    }
+
     private void hoanTatThanhToan(Order donHang, LocalDateTime hienTai) {
         if (
             khoDonHang.doiTrangThai(
@@ -264,7 +294,18 @@ public class PaymentService {
         dichVuHoaDon.phatHanh(donHang, hienTai);
         if (
             donHang.thuDienTu() != null && !donHang.thuDienTu().isBlank()
-        ) events.publishEvent(emailEvent(donHang));
+        ) {
+            khoThanhToan.choGuiHoaDon(donHang.maSo(), hienTai);
+            events.publishEvent(emailEvent(donHang));
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentRepository.SepayReview> layDoiSoat(int page, int size, String search, String email) {
+        if (!dichVuNguoiDung.layTaiKhoanHoatDong(email).laNhanVien()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return khoThanhToan.layDoiSoatSePay(page, size, search.trim());
     }
 
     @Transactional(readOnly = true)

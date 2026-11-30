@@ -25,7 +25,17 @@ import com.cinesnack.common.controller.CsrfController;
 import com.cinesnack.invoice.controller.InvoiceController;
 import com.cinesnack.invoice.service.InvoiceService;
 import com.cinesnack.payment.controller.PaymentController;
+import com.cinesnack.payment.controller.SepayWebhookController;
 import com.cinesnack.payment.service.PaymentService;
+import com.cinesnack.payment.service.SepayWebhookService;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HexFormat;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,10 +48,14 @@ import org.springframework.test.context.web.WebAppConfiguration;
 import org.springframework.test.web.servlet.*;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringJUnitConfig(ApiSecurityTest.Config.class)
 @WebAppConfiguration
 class ApiSecurityTest {
+
+    private static final String SEPAY_TEST_SECRET = "CineSnack-test-only";
+    private static final Instant SEPAY_TEST_TIME = Instant.parse("2026-11-26T09:00:00Z");
 
     @Configuration
     @EnableWebMvc
@@ -50,6 +64,7 @@ class ApiSecurityTest {
         ApiSecurityConfig.class,
         OrderController.class,
         PaymentController.class,
+        SepayWebhookController.class,
         InvoiceController.class,
         CsrfController.class,
         CatalogController.class,
@@ -85,6 +100,12 @@ class ApiSecurityTest {
         @Bean
         PaymentService dichVuThanhToan() {
             return mock(PaymentService.class);
+        }
+
+        @Bean
+        SepayWebhookService sepayWebhook(PaymentService payments) {
+            return new SepayWebhookService(payments, new ObjectMapper(),
+                Clock.fixed(SEPAY_TEST_TIME, ZoneOffset.UTC), SEPAY_TEST_SECRET, "0000000001");
         }
 
         @Bean
@@ -141,6 +162,106 @@ class ApiSecurityTest {
     PasswordEncoder boMaHoa;
 
     private MockMvc kiemThuHttp;
+
+    @Test
+    void sepayAcknowledgesSignedConnectionTestWithoutConfirmingPayment() throws Exception {
+        long timestamp = SEPAY_TEST_TIME.getEpochSecond();
+        byte[] body = new String(sepayBody("DH" + "a".repeat(28), "0000000001", "in"),
+            StandardCharsets.UTF_8).replace("\"id\":42", "\"id\":0").getBytes(StandardCharsets.UTF_8);
+        kiemThuHttp.perform(post("/api/webhooks/sepay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .header("X-SePay-Timestamp", timestamp)
+            .header("X-SePay-Signature", kySePay(timestamp, body))
+            .content(body))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+        kiemThuHttp.perform(post("/api/webhooks/sepay")
+            .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isUnauthorized());
+        verifyNoInteractions(dichVuThanhToan);
+    }
+
+    @Test
+    void sepayChapNhanWebhookCoChuKyMaKhongCanPhienHayCsrf() throws Exception {
+        String ma = "DH" + "a".repeat(28);
+        byte[] body = sepayBody(ma.toUpperCase(java.util.Locale.ROOT), "0000000001", "in");
+        long timestamp = SEPAY_TEST_TIME.getEpochSecond();
+        kiemThuHttp.perform(post("/api/webhooks/sepay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .header("X-SePay-Timestamp", timestamp)
+            .header("X-SePay-Signature", kySePay(timestamp, body))
+            .content(body))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+        verify(dichVuThanhToan).xacNhanSePay(ma, 42L, new BigDecimal("150000"));
+    }
+
+    @Test
+    void sepayTuChoiChuKySaiVaChuKyHetHan() throws Exception {
+        long timestamp = SEPAY_TEST_TIME.getEpochSecond();
+        String ma = "DH" + "a".repeat(28);
+        byte[] body = sepayBody(ma, "0000000001", "in");
+        kiemThuHttp.perform(post("/api/webhooks/sepay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .header("X-SePay-Timestamp", timestamp)
+            .header("X-SePay-Signature", kySePay(timestamp, sepayBody(ma, "0000000002", "in")))
+            .content(body))
+            .andExpect(status().isUnauthorized());
+        long stale = timestamp - 301;
+        kiemThuHttp.perform(post("/api/webhooks/sepay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .header("X-SePay-Timestamp", stale)
+            .header("X-SePay-Signature", kySePay(stale, body))
+            .content(body))
+            .andExpect(status().isUnauthorized());
+        verifyNoInteractions(dichVuThanhToan);
+    }
+
+    @Test
+    void sepayBoQuaTienRaVaSaiTaiKhoan() throws Exception {
+        String ma = "DH" + "a".repeat(28);
+        long timestamp = SEPAY_TEST_TIME.getEpochSecond();
+        for (byte[] body : new byte[][] {
+            sepayBody(ma, "0000000002", "in"), sepayBody(ma, "0000000001", "out")
+        }) {
+            kiemThuHttp.perform(post("/api/webhooks/sepay")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-SePay-Timestamp", timestamp)
+                .header("X-SePay-Signature", kySePay(timestamp, body))
+                .content(body))
+                .andExpect(status().isOk());
+        }
+        verifyNoInteractions(dichVuThanhToan);
+    }
+
+    private byte[] sepayBody(String ma, String taiKhoan, String loai) {
+        return """
+            {"id":42,"code":"%s","accountNumber":"%s","transferType":"%s","transferAmount":150000}
+            """.formatted(ma, taiKhoan, loai).getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void sepayNhanDienMaDayDuTuNoiDungKhiCodeRong() throws Exception {
+        String ma = "DH" + "a".repeat(28);
+        long timestamp = SEPAY_TEST_TIME.getEpochSecond();
+        byte[] body = """
+            {"id":43,"code":null,"content":"MB %s chuyen tien","accountNumber":"0000000001","transferType":"in","transferAmount":150000}
+            """.formatted(ma).getBytes(StandardCharsets.UTF_8);
+        kiemThuHttp.perform(post("/api/webhooks/sepay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .header("X-SePay-Timestamp", timestamp)
+            .header("X-SePay-Signature", kySePay(timestamp, body))
+            .content(body))
+            .andExpect(status().isOk());
+        verify(dichVuThanhToan).xacNhanSePay(ma, 43L, new BigDecimal("150000"));
+    }
+
+    private String kySePay(long timestamp, byte[] body) throws Exception {
+        Mac hmac = Mac.getInstance("HmacSHA256");
+        hmac.init(new SecretKeySpec(SEPAY_TEST_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        hmac.update((timestamp + ".").getBytes(StandardCharsets.US_ASCII));
+        return "sha256=" + HexFormat.of().formatHex(hmac.doFinal(body));
+    }
 
     @Test
     void workersAreRedirectedAwayFromPublicHomeWhileBuyersPassThrough() throws Exception {

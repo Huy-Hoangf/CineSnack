@@ -29,7 +29,8 @@ public class QrPaymentService {
         @JsonProperty("accountNo") String soTaiKhoan,
         @JsonProperty("accountName") String tenChuTaiKhoan,
         @JsonProperty("expiresAt") OffsetDateTime hetHanLuc,
-        @JsonProperty("serverTime") OffsetDateTime gioServer
+        @JsonProperty("serverTime") OffsetDateTime gioServer,
+        @JsonProperty("autoConfirm") boolean tuDongXacNhan
     ) {}
 
     private final OrderService donHang;
@@ -37,6 +38,7 @@ public class QrPaymentService {
     private final String soTaiKhoan;
     private final String tenChuTaiKhoan;
     private final String tenNganHang;
+    private final boolean tuDongXacNhan;
     private final Clock dongHo;
 
     @Autowired
@@ -46,6 +48,7 @@ public class QrPaymentService {
         @Value("${payment.qr.account-no:}") String soTaiKhoan,
         @Value("${payment.qr.account-name:}") String tenChuTaiKhoan,
         @Value("${payment.qr.bank-name:Techcombank}") String tenNganHang,
+        @Value("${payment.sepay.webhook-secret:}") String khoaWebhook,
         Clock dongHo
     ) {
         this.donHang = donHang;
@@ -53,6 +56,7 @@ public class QrPaymentService {
         this.soTaiKhoan = soTaiKhoan;
         this.tenChuTaiKhoan = tenChuTaiKhoan;
         this.tenNganHang = tenNganHang;
+        this.tuDongXacNhan = !khoaWebhook.isBlank();
         this.dongHo = dongHo;
     }
 
@@ -69,6 +73,7 @@ public class QrPaymentService {
             soTaiKhoan,
             tenChuTaiKhoan,
             "Techcombank",
+            "",
             dongHo
         );
     }
@@ -135,7 +140,8 @@ public class QrPaymentService {
             soTaiKhoan,
             tenChuTaiKhoan,
             don.hetHanLuc() == null ? null : don.hetHanLuc().atOffset(ZoneOffset.ofHours(7)),
-            now.atOffset(ZoneOffset.ofHours(7))
+            now.atOffset(ZoneOffset.ofHours(7)),
+            tuDongXacNhan && noiDung.matches("(?i)DH[0-9a-f]{28}")
         );
     }
 

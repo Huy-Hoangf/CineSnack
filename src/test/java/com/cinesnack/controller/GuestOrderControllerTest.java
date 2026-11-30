@@ -50,7 +50,7 @@ class GuestOrderControllerTest {
 
     @BeforeEach
     void setup() {
-        var service = new OrderService(orders, catalog, users, clock);
+        var service = new OrderService(orders, catalog, users, clock, mock(com.cinesnack.discount.DiscountRepository.class));
         mvc = MockMvcBuilders.standaloneSetup(
             new GuestOrderController(
                 service,

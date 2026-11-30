@@ -31,7 +31,31 @@
     if (refresh()) timer = schedule(refresh);
     return { refresh, isActive: refresh, stop };
   }
-  const api = { start };
+  function watchOrder(url, onStatus) {
+    let timer, stopped = false;
+    function stop() {
+      stopped = true;
+      clearTimeout(timer);
+    }
+    async function check() {
+      let status;
+      try {
+        if (!document.hidden) status = (await CineSnackApi.goi(url)).order.status;
+      } catch (error) {
+        if ([401, 403, 404].includes(error.status)) stop();
+      }
+      if (stopped) return;
+      if (status === "DA_THANH_TOAN" || status === "HUY") {
+        stop();
+        onStatus(status);
+      } else {
+        timer = setTimeout(check, 3000);
+      }
+    }
+    timer = setTimeout(check, 3000);
+    return stop;
+  }
+  const api = { start, watchOrder };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.CineSnackDeadline = api;
 })(typeof window !== "undefined" ? window : null);
