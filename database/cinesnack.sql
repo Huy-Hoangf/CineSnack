@@ -1,3 +1,11 @@
+-- CineSnack | Chạy toàn bộ file này trong SSMS hoặc bằng sqlcmd.
+-- Máy mới: tự tạo database, cấu trúc và dữ liệu demo cơ bản.
+-- Database có sẵn: sao lưu trước khi chạy. Mặc định chỉ cập nhật cấu trúc.
+USE [master];
+IF DB_ID(N'CineSnack') IS NULL
+    EXEC sys.sp_executesql N'CREATE DATABASE [CineSnack]';
+GO
+
 USE [CineSnack];
 SET XACT_ABORT ON;
 SET ANSI_NULLS ON;
@@ -11,27 +19,226 @@ IF OBJECT_ID(N'VE',N'U') IS NOT NULL AND
    (COL_LENGTH('VE','hoa_don_ve_id') IS NULL OR COL_LENGTH('VE','phong_id') IS NULL
     OR OBJECT_ID(N'HOA_DON_VE',N'U') IS NULL OR OBJECT_ID(N'HOA_DON_BONG_NUOC',N'U') IS NULL)
     THROW 50010, N'Schema hiện có chưa tương thích hóa đơn tách; chưa thay đổi dữ liệu.', 1;
+
+-- NULL: nạp cơ bản khi tạo schema lần đầu. 1: nạp thêm dữ liệu mẫu còn thiếu. 0: bỏ qua.
+DECLARE @TaoDuLieuDemo bit = NULL;
+-- 1: thêm lịch demo từ hôm nay đến 30 ngày tới, giữ nguyên các suất hiện có.
+DECLARE @TaoLichDemoMoRong bit = 0;
+IF @TaoDuLieuDemo IS NULL
+    SET @TaoDuLieuDemo = CASE WHEN OBJECT_ID(N'dbo.DON_HANG', N'U') IS NULL THEN 1 ELSE 0 END;
+
 BEGIN TRY
     BEGIN TRANSACTION;
 
-    EXEC(N'
+    -- Chỉ chuyển hóa đơn cũ khi các liên kết còn dùng cấu trúc trước thanh toán.
+    IF OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL
+       AND OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC', N'U') IS NOT NULL
+       AND (COL_LENGTH('dbo.VE', 'don_hang_id') IS NULL
+         OR COL_LENGTH('dbo.CHI_TIET_HOA_DON_BONG_NUOC', 'don_hang_id') IS NULL
+         OR EXISTS (
+             SELECT 1 FROM sys.columns
+             WHERE (object_id = OBJECT_ID(N'dbo.VE') AND name = N'hoa_don_ve_id'
+                 OR object_id = OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC') AND name = N'hoa_don_bong_nuoc_id')
+               AND is_nullable = 0
+         ))
+    BEGIN
+        EXEC sys.sp_executesql N'
+IF COL_LENGTH(''VE'', ''don_hang_id'') IS NULL
+        ALTER TABLE VE ADD don_hang_id BIGINT NULL;
+IF COL_LENGTH(''CHI_TIET_HOA_DON_BONG_NUOC'', ''don_hang_id'') IS NULL
+        ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD don_hang_id BIGINT NULL;
 
-USE [CineSnack];
+EXEC sp_executesql N''UPDATE v SET don_hang_id=h.don_hang_id
+        FROM VE v JOIN HOA_DON_VE h ON h.hoa_don_ve_id=v.hoa_don_ve_id
+        WHERE v.don_hang_id IS NULL'';
+EXEC sp_executesql N''UPDATE c SET don_hang_id=h.don_hang_id
+        FROM CHI_TIET_HOA_DON_BONG_NUOC c
+        JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
+        WHERE c.don_hang_id IS NULL'';
+EXEC sp_executesql N''IF EXISTS (SELECT 1 FROM VE WHERE don_hang_id IS NULL) OR
+        EXISTS (SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE don_hang_id IS NULL)
+        THROW 50020, N''''Chi tiết không có đơn hàng; không thể nâng cấp.'''', 1'';
 
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET QUOTED_IDENTIFIER ON;
-SET NUMERIC_ROUNDABORT OFF;
+-- Cột hóa đơn trở thành liên kết tùy chọn trước khi thanh toán.
+DECLARE @fk sysname, @sql nvarchar(max);
+DECLARE fk_ticket_cursor CURSOR LOCAL FAST_FORWARD FOR
+        SELECT fk.name
+        FROM sys.foreign_keys fk
+        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id
+        WHERE fk.parent_object_id=OBJECT_ID(''VE'')
+          AND COL_NAME(fkc.parent_object_id,fkc.parent_column_id)=''hoa_don_ve_id'';
+OPEN fk_ticket_cursor;
+FETCH NEXT FROM fk_ticket_cursor INTO @fk;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+        SET @sql=N''ALTER TABLE VE DROP CONSTRAINT ''+QUOTENAME(@fk);
+        EXEC sp_executesql @sql;
+        FETCH NEXT FROM fk_ticket_cursor INTO @fk;
+END;
+CLOSE fk_ticket_cursor;
+DEALLOCATE fk_ticket_cursor;
 
-IF DB_ID(N''CineSnack'') IS NULL THROW 50010,
-N''Không tìm thấy database CineSnack. Chọn đúng SQL Server đã cấu hình.'',
-1;
-USE [CineSnack];
-');
+DECLARE fk_food_cursor CURSOR LOCAL FAST_FORWARD FOR
+        SELECT fk.name
+        FROM sys.foreign_keys fk
+        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id
+        WHERE fk.parent_object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'')
+          AND COL_NAME(fkc.parent_object_id,fkc.parent_column_id)=''hoa_don_bong_nuoc_id'';
+OPEN fk_food_cursor;
+FETCH NEXT FROM fk_food_cursor INTO @fk;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+        SET @sql=N''ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC DROP CONSTRAINT ''+QUOTENAME(@fk);
+        EXEC sp_executesql @sql;
+        FETCH NEXT FROM fk_food_cursor INTO @fk;
+END;
+CLOSE fk_food_cursor;
+DEALLOCATE fk_food_cursor;
 
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''VE'') AND name=''IX_VE_HOA_DON'')
+        DROP INDEX IX_VE_HOA_DON ON VE;
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''IX_BONG_NUOC_HOA_DON'')
+        DROP INDEX IX_BONG_NUOC_HOA_DON ON CHI_TIET_HOA_DON_BONG_NUOC;
+
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(''VE'') AND name=''hoa_don_ve_id'' AND is_nullable=0)
+        ALTER TABLE VE ALTER COLUMN hoa_don_ve_id BIGINT NULL;
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''hoa_don_bong_nuoc_id'' AND is_nullable=0)
+        ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ALTER COLUMN hoa_don_bong_nuoc_id BIGINT NULL;
+
+UPDATE v SET hoa_don_ve_id=NULL FROM VE v
+JOIN HOA_DON_VE h ON h.hoa_don_ve_id=v.hoa_don_ve_id
+WHERE h.trang_thai<>''DA_THANH_TOAN'';
+UPDATE c SET hoa_don_bong_nuoc_id=NULL FROM CHI_TIET_HOA_DON_BONG_NUOC c
+JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
+WHERE h.trang_thai<>''DA_THANH_TOAN'';
+DELETE FROM HOA_DON_VE WHERE trang_thai<>''DA_THANH_TOAN'';
+DELETE FROM HOA_DON_BONG_NUOC WHERE trang_thai<>''DA_THANH_TOAN'';
+
+DECLARE @bang sysname, @kiemTra sysname;
+DECLARE check_cursor CURSOR LOCAL FAST_FORWARD FOR
+        SELECT OBJECT_NAME(parent_object_id), name
+        FROM sys.check_constraints
+        WHERE parent_object_id IN (OBJECT_ID(''HOA_DON_VE''),OBJECT_ID(''HOA_DON_BONG_NUOC''))
+          AND definition LIKE ''%trang_thai%'';
+OPEN check_cursor;
+FETCH NEXT FROM check_cursor INTO @bang,@kiemTra;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+        SET @sql=N''ALTER TABLE ''+QUOTENAME(@bang)+N'' DROP CONSTRAINT ''+QUOTENAME(@kiemTra);
+        EXEC sp_executesql @sql;
+        FETCH NEXT FROM check_cursor INTO @bang,@kiemTra;
+END;
+CLOSE check_cursor;
+DEALLOCATE check_cursor;
+DECLARE default_cursor CURSOR LOCAL FAST_FORWARD FOR
+        SELECT OBJECT_NAME(dc.parent_object_id), dc.name
+        FROM sys.default_constraints dc
+        JOIN sys.columns c ON c.object_id=dc.parent_object_id AND c.column_id=dc.parent_column_id
+        WHERE dc.parent_object_id IN (OBJECT_ID(''HOA_DON_VE''),OBJECT_ID(''HOA_DON_BONG_NUOC''))
+          AND c.name=''trang_thai'';
+OPEN default_cursor;
+FETCH NEXT FROM default_cursor INTO @bang,@kiemTra;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+        SET @sql=N''ALTER TABLE ''+QUOTENAME(@bang)+N'' DROP CONSTRAINT ''+QUOTENAME(@kiemTra);
+        EXEC sp_executesql @sql;
+        FETCH NEXT FROM default_cursor INTO @bang,@kiemTra;
+END;
+CLOSE default_cursor;
+DEALLOCATE default_cursor;
+ALTER TABLE HOA_DON_VE ADD CONSTRAINT DF_HOA_DON_VE_DA_THANH_TOAN DEFAULT ''DA_THANH_TOAN'' FOR trang_thai;
+ALTER TABLE HOA_DON_BONG_NUOC ADD CONSTRAINT DF_HOA_DON_BONG_DA_THANH_TOAN DEFAULT ''DA_THANH_TOAN'' FOR trang_thai;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_HOA_DON_VE_CHI_DA_THANH_TOAN'')
+        ALTER TABLE HOA_DON_VE ADD CONSTRAINT CK_HOA_DON_VE_CHI_DA_THANH_TOAN CHECK(trang_thai=''DA_THANH_TOAN'');
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_HOA_DON_BONG_CHI_DA_THANH_TOAN'')
+        ALTER TABLE HOA_DON_BONG_NUOC ADD CONSTRAINT CK_HOA_DON_BONG_CHI_DA_THANH_TOAN CHECK(trang_thai=''DA_THANH_TOAN'');
+
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N''VE'') AND name = N''don_hang_id'' AND is_nullable = 1)
+        EXEC sp_executesql N''ALTER TABLE VE ALTER COLUMN don_hang_id BIGINT NOT NULL'';
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N''CHI_TIET_HOA_DON_BONG_NUOC'')
+        AND name = N''don_hang_id'' AND is_nullable = 1)
+        EXEC sp_executesql N''ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ALTER COLUMN don_hang_id BIGINT NOT NULL'';
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_VE_DON_HANG'')
+        EXEC sp_executesql N''ALTER TABLE VE ADD CONSTRAINT FK_VE_DON_HANG FOREIGN KEY(don_hang_id) REFERENCES DON_HANG(don_hang_id)'';
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_BONG_NUOC_DON_HANG'')
+        EXEC sp_executesql N''ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD CONSTRAINT FK_BONG_NUOC_DON_HANG FOREIGN KEY(don_hang_id) REFERENCES DON_HANG(don_hang_id)'';
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_VE_HOA_DON_VE'')
+        ALTER TABLE VE ADD CONSTRAINT FK_VE_HOA_DON_VE FOREIGN KEY(hoa_don_ve_id) REFERENCES HOA_DON_VE(hoa_don_ve_id);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_BONG_NUOC_HOA_DON'')
+        ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD CONSTRAINT FK_BONG_NUOC_HOA_DON FOREIGN KEY(hoa_don_bong_nuoc_id) REFERENCES HOA_DON_BONG_NUOC(hoa_don_bong_nuoc_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''VE'') AND name=''IX_VE_HOA_DON'')
+        CREATE INDEX IX_VE_HOA_DON ON VE(hoa_don_ve_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''IX_BONG_NUOC_HOA_DON'')
+        CREATE INDEX IX_BONG_NUOC_HOA_DON ON CHI_TIET_HOA_DON_BONG_NUOC(hoa_don_bong_nuoc_id);
+';
+    END;
+
+    -- Chuẩn hóa trạng thái cũ trước khi tạo các CHECK mới.
+    IF OBJECT_ID(N'dbo.DON_HANG', N'U') IS NOT NULL
+       AND OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL
+       AND OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC', N'U') IS NOT NULL
+    BEGIN
+        EXEC sys.sp_executesql N'
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id IN (OBJECT_ID(N''DON_HANG''), OBJECT_ID(N''VE''), OBJECT_ID(N''CHI_TIET_HOA_DON_BONG_NUOC''))
+      AND CHARINDEX(''''''HET_HAN'''''', definition) > 0
+)
+AND NOT EXISTS (SELECT 1 FROM DON_HANG WHERE trang_thai = ''HET_HAN'')
+AND NOT EXISTS (SELECT 1 FROM VE WHERE trang_thai = ''HET_HAN'')
+AND NOT EXISTS (SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE trang_thai_phuc_vu = ''HET_HAN'')
+    RETURN;
+
+DECLARE @tableName sysname, @constraintName sysname, @sql nvarchar(max);
+DECLARE status_constraints CURSOR LOCAL FAST_FORWARD FOR
+    SELECT OBJECT_NAME(parent_object_id), name
+    FROM sys.check_constraints
+    WHERE parent_object_id IN (
+        OBJECT_ID(''DON_HANG''), OBJECT_ID(''VE''),
+        OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'')
+    ) AND CHARINDEX(''''''HET_HAN'''''', definition) > 0;
+OPEN status_constraints;
+FETCH NEXT FROM status_constraints INTO @tableName, @constraintName;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @sql = N''ALTER TABLE '' + QUOTENAME(@tableName)
+        + N'' DROP CONSTRAINT '' + QUOTENAME(@constraintName);
+    EXEC sp_executesql @sql;
+    FETCH NEXT FROM status_constraints INTO @tableName, @constraintName;
+END;
+CLOSE status_constraints;
+DEALLOCATE status_constraints;
+
+UPDATE DON_HANG
+SET trang_thai = ''HUY''
+WHERE trang_thai = ''HET_HAN'';
+
+UPDATE VE
+SET trang_thai = ''HUY''
+WHERE trang_thai = ''HET_HAN'';
+
+UPDATE CHI_TIET_HOA_DON_BONG_NUOC
+SET trang_thai_phuc_vu = ''HUY''
+WHERE trang_thai_phuc_vu = ''HET_HAN'';
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(''DON_HANG'') AND name = ''CK_DON_HANG_TRANG_THAI'')
+    ALTER TABLE DON_HANG WITH CHECK ADD CONSTRAINT CK_DON_HANG_TRANG_THAI
+        CHECK (trang_thai IN (''CHO_THANH_TOAN'', ''DA_THANH_TOAN'', ''HUY''));
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(''VE'') AND name = ''CK_VE_KHONG_HET_HAN'')
+    ALTER TABLE VE WITH CHECK ADD CONSTRAINT CK_VE_KHONG_HET_HAN
+        CHECK (trang_thai IN (''CHO_THANH_TOAN'', ''DA_THANH_TOAN'', ''DA_SOAT'', ''HUY''));
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'')
+      AND name = ''CK_BONG_NUOC_KHONG_HET_HAN'')
+    ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC WITH CHECK
+        ADD CONSTRAINT CK_BONG_NUOC_KHONG_HET_HAN
+        CHECK (trang_thai_phuc_vu IN (''CHO_THANH_TOAN'', ''CHO_NHAN'', ''DA_NHAN'', ''HUY''));
+';
+    END;
+
+    -- Cấu trúc rạp, đơn và hóa đơn hiện tại.
     EXEC(N'USE [CineSnack];
 
 IF OBJECT_ID(N''PHONG_CHIEU'', N''U'') IS NULL BEGIN
@@ -609,10 +816,6 @@ END;
 '');
 ');
 
-    EXEC(N'USE [CineSnack];
-
-');
-
     EXEC(N'
 USE [CineSnack];
 
@@ -665,7 +868,7 @@ OR (in_ve_luc IS NOT NULL AND nhan_vien_in_id IS NOT NULL));'');
 
 EXEC(N''UPDATE h
 SET email_nhan = d.email_nhan_ve,
-    phat_hanh_luc = t.luc
+    phat_hanh_luc = COALESCE(h.phat_hanh_luc, t.luc)
 FROM
     HOA_DON_VE h
     JOIN DON_HANG d ON d.don_hang_id = h.don_hang_id
@@ -680,10 +883,11 @@ FROM
     ) t
 WHERE
     h.email_nhan IS NULL
+    AND (d.email_nhan_ve IS NOT NULL OR (h.phat_hanh_luc IS NULL AND t.luc IS NOT NULL))
 '');
 EXEC(N''UPDATE h
 SET email_nhan = d.email_nhan_ve,
-    phat_hanh_luc = t.luc
+    phat_hanh_luc = COALESCE(h.phat_hanh_luc, t.luc)
 FROM
     HOA_DON_BONG_NUOC h
     JOIN DON_HANG d ON d.don_hang_id = h.don_hang_id
@@ -698,6 +902,7 @@ FROM
     ) t
 WHERE
     h.email_nhan IS NULL
+    AND (d.email_nhan_ve IS NOT NULL OR (h.phat_hanh_luc IS NULL AND t.luc IS NOT NULL))
 '');
 EXEC(N''UPDATE v
 SET mo_ta_luc_mua = CONCAT(
@@ -757,413 +962,18 @@ THROW;
 END CATCH;
 ');
 
-    EXEC(N'
-USE [CineSnack];
 
-USE [CineSnack];
-SET XACT_ABORT ON;
-BEGIN TRY
-    BEGIN TRANSACTION;
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        PHIM
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_phim = N''Dune: Hành tinh cát – Phần hai''
-)
-INSERT INTO
-    PHIM (
-        ten_phim,
-        the_loai,
-        thoi_luong_phut,
-        phan_loai_do_tuoi,
-        poster_url,
-        trang_thai
-    )
-VALUES
-    (
-        N''Dune: Hành tinh cát – Phần hai'',
-        N''Khoa học viễn tưởng, Phiêu lưu'',
-        166,
-        N''T16'',
-        N''/assets/images/movies/dune.jpg'',
-        N''DANG_CHIEU''
-    );
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        PHIM
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_phim = N''Những mảnh ghép cảm xúc 2''
-)
-INSERT INTO
-    PHIM (
-        ten_phim,
-        the_loai,
-        thoi_luong_phut,
-        phan_loai_do_tuoi,
-        poster_url,
-        trang_thai
-    )
-VALUES
-    (
-        N''Những mảnh ghép cảm xúc 2'',
-        N''Hoạt hình, Gia đình'',
-        96,
-        N''P'',
-        N''/assets/images/movies/inside-out.jpg'',
-        N''DANG_CHIEU''
-    );
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        PHIM
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_phim = N''Kung Fu Panda 4''
-)
-INSERT INTO
-    PHIM (
-        ten_phim,
-        the_loai,
-        thoi_luong_phut,
-        phan_loai_do_tuoi,
-        poster_url,
-        trang_thai
-    )
-VALUES
-    (
-        N''Kung Fu Panda 4'',
-        N''Hoạt hình, Hành động'',
-        94,
-        N''P'',
-        N''/assets/images/movies/kung-fu-panda.jpg'',
-        N''DANG_CHIEU''
-    );
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        PHIM
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_phim = N''Godzilla x Kong: Đế chế mới''
-)
-INSERT INTO
-    PHIM (
-        ten_phim,
-        the_loai,
-        thoi_luong_phut,
-        phan_loai_do_tuoi,
-        poster_url,
-        trang_thai
-    )
-VALUES
-    (
-        N''Godzilla x Kong: Đế chế mới'',
-        N''Hành động, Phiêu lưu'',
-        115,
-        N''T13'',
-        N''/assets/images/movies/godzilla.jpg'',
-        N''DANG_CHIEU''
-    );
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        PHIM
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_phim = N''Người Nhện: Du hành vũ trụ nhện''
-)
-INSERT INTO
-    PHIM (
-        ten_phim,
-        the_loai,
-        thoi_luong_phut,
-        phan_loai_do_tuoi,
-        poster_url,
-        trang_thai
-    )
-VALUES
-    (
-        N''Người Nhện: Du hành vũ trụ nhện'',
-        N''Hoạt hình, Phiêu lưu'',
-        140,
-        N''T13'',
-        N''/assets/images/movies/spider-man.jpg'',
-        N''SAP_CHIEU''
-    );
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        PHIM
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_phim = N''Interstellar: Hố đen tử thần''
-)
-INSERT INTO
-    PHIM (
-        ten_phim,
-        the_loai,
-        thoi_luong_phut,
-        phan_loai_do_tuoi,
-        poster_url,
-        trang_thai
-    )
-VALUES
-    (
-        N''Interstellar: Hố đen tử thần'',
-        N''Khoa học viễn tưởng'',
-        169,
-        N''T13'',
-        N''/assets/images/movies/interstellar.jpg'',
-        N''SAP_CHIEU''
-    );
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        COMBO
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_combo = N''Combo Một Mình Vui''
-)
-INSERT INTO
-    COMBO (ten_combo, gia_ban, trang_thai)
-VALUES
-    (N''Combo Một Mình Vui'', 59000, ''HOAT_DONG'');
-IF NOT EXISTS (
-    SELECT
-        1
-    FROM
-        COMBO
-    WITH
-        (UPDLOCK, HOLDLOCK)
-    WHERE
-        ten_combo = N''Combo Hẹn Hò''
-)
-INSERT INTO
-    COMBO (ten_combo, gia_ban, trang_thai)
-VALUES
-    (N''Combo Hẹn Hò'', 99000, ''HOAT_DONG'');
-COMMIT;
-END TRY BEGIN CATCH
-    IF @@TRANCOUNT > 0 ROLLBACK;
-THROW;
-END CATCH;
-');
-
-    EXEC(N'
-USE [CineSnack];
-
-USE [CineSnack];
-SET XACT_ABORT ON;
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET QUOTED_IDENTIFIER ON;
-SET NUMERIC_ROUNDABORT OFF;
-BEGIN TRY
-    BEGIN TRANSACTION;
-DECLARE @soPhong INT = 1;
-DECLARE @phong BIGINT;
-WHILE @soPhong <= 8
-BEGIN
-    DECLARE @tenPhong NVARCHAR(50) =
-        N''Phòng '' + RIGHT(N''0'' + CONVERT(NVARCHAR(2), @soPhong), 2);
-    IF NOT EXISTS (
+    -- Đơn tại quầy có thể bỏ trống email.
+    IF EXISTS (
         SELECT 1
-        FROM PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
-        WHERE ten_phong = @tenPhong
+        FROM sys.columns
+        WHERE object_id = OBJECT_ID(N'DON_HANG')
+          AND name = N'email_nhan_ve'
+          AND is_nullable = 0
     )
-        INSERT INTO PHONG_CHIEU (ten_phong, loai_phong, trang_thai)
-        VALUES (@tenPhong, N''2D'', ''HOAT_DONG'');
-    SET @phong = NULL;
-    SELECT @phong = phong_id FROM PHONG_CHIEU WHERE ten_phong = @tenPhong AND trang_thai = ''HOAT_DONG'';
-    IF @phong IS NULL THROW 50011, N''Phòng chiếu đã ngừng hoạt động.'', 1;
-INSERT INTO
-    GHE (phong_id, ma_ghe, loai_ghe, trang_thai)
-SELECT
-    @phong,
-    CONCAT(h.hang, s.so),
-    CASE
-        WHEN h.hang IN (''D'', ''E'', ''F'') THEN ''VIP''
-        ELSE ''THUONG''
-    END,
-    ''HOAT_DONG''
-FROM
-    (
-        VALUES
-            (''A''),
-            (''B''),
-            (''C''),
-            (''D''),
-            (''E''),
-            (''F'')
-    ) h (hang)
-    CROSS JOIN (
-        VALUES
-            (1),
-            (2),
-            (3),
-            (4),
-            (5),
-            (6),
-            (7),
-            (8),
-            (9),
-            (10)
-    ) s (so)
-WHERE
-    NOT EXISTS (
-        SELECT
-            1
-        FROM
-            GHE
-        WITH
-            (UPDLOCK, HOLDLOCK)
-        WHERE
-            phong_id = @phong
-            AND ma_ghe = CONCAT(h.hang, s.so)
-    );
-    SET @soPhong += 1;
-END;
-SELECT @phong = phong_id FROM PHONG_CHIEU WHERE ten_phong = N''Phòng 01'';
-DECLARE @ngay DATETIME2(0) = DATEADD(
-    DAY,
-    1,
-    CONVERT(
-        DATE,
-        SYSDATETIMEOFFSET() AT TIME ZONE ''SE Asia Standard Time''
-    )
-);
-DECLARE @lich
-TABLE (ten_phim NVARCHAR(200), phut INT);
-INSERT INTO
-    @lich
-VALUES
-    (N''Dune: Hành tinh cát – Phần hai'', 600),
-    (N''Những mảnh ghép cảm xúc 2'', 795),
-    (N''Kung Fu Panda 4'', 990),
-    (N''Godzilla x Kong: Đế chế mới'', 1185);
-IF EXISTS (
-    SELECT
-        1
-    FROM
-        @lich l
-    WHERE
-        NOT EXISTS (
-            SELECT
-                1
-            FROM
-                PHIM p
-            WHERE
-                p.ten_phim = l.ten_phim
-                AND p.trang_thai = ''DANG_CHIEU''
-        )
-) THROW 50012,
-N''Thiếu phim đang chiếu; kiểm tra danh mục trước khi bổ sung suất.'',
-1;
-INSERT INTO
-    SUAT_CHIEU (
-        phim_id,
-        phong_id,
-        bat_dau,
-        ket_thuc,
-        gia_co_ban,
-        trang_thai
-    )
-SELECT
-    p.phim_id,
-    @phong,
-    t.bat_dau,
-    DATEADD(MINUTE, p.thoi_luong_phut, t.bat_dau),
-    75000,
-    ''SAP_CHIEU''
-FROM
-    @lich l
-    JOIN PHIM p ON p.ten_phim = l.ten_phim
-    AND p.trang_thai = ''DANG_CHIEU''
-    CROSS APPLY (
-        SELECT
-            DATEADD(MINUTE, l.phut, @ngay) bat_dau
-    ) t
-WHERE
-    NOT EXISTS (
-        SELECT
-            1
-        FROM
-            SUAT_CHIEU
-        WITH
-            (UPDLOCK, HOLDLOCK)
-        WHERE
-            phong_id = @phong
-            AND bat_dau = t.bat_dau
-    );
+        ALTER TABLE DON_HANG ALTER COLUMN email_nhan_ve VARCHAR(150) NULL;
 
-COMMIT;
-END TRY BEGIN CATCH
-    IF @@TRANCOUNT > 0 ROLLBACK;
-THROW;
-END CATCH;
-');
-
-    EXEC(N'
-INSERT INTO
-    NGUOI_DUNG (ho_ten, email, mat_khau_hash, vai_tro, trang_thai)
-SELECT
-    x.ten,
-    x.email,
-    ''$2a$12$kn3UMtBfNnb0Fkv70s2Pkurd999oOUnnR9Fygd75VGMFhN2zCSrj6'',
-    x.vai_tro,
-    ''HOAT_DONG''
-FROM
-    (
-        VALUES
-            (
-                N''Admin CineSnack'',
-                ''admin@cinesnack.local'',
-                ''QUAN_TRI''
-            ),
-            (
-                N''User CineSnack'',
-                ''user@cinesnack.local'',
-                ''KHACH_HANG''
-            ),
-            (
-                N''Staff CineSnack'',
-                ''staff@cinesnack.local'',
-                ''NHAN_VIEN''
-            )
-    ) x (ten, email, vai_tro)
-WHERE
-    NOT EXISTS (
-        SELECT
-            1
-        FROM
-            NGUOI_DUNG
-        WITH
-            (UPDLOCK, HOLDLOCK)
-        WHERE
-            email = x.email
-    );
-');
+    -- Mã giảm giá, đối soát SePay và lịch sử gửi hóa đơn.
 IF OBJECT_ID(N'dbo.MA_GIAM_GIA', N'U') IS NULL
 CREATE TABLE dbo.MA_GIAM_GIA (
     ma VARCHAR(32) PRIMARY KEY,
@@ -1216,6 +1026,479 @@ IF NOT EXISTS (
         AND name = 'IX_LICH_SU_GUI_HOA_DON'
 )
     CREATE INDEX IX_LICH_SU_GUI_HOA_DON ON dbo.LICH_SU_GUI_HOA_DON(don_hang_id, lan_gui_id DESC);
+
+
+    -- Dữ liệu dùng cho môi trường demo. Tài khoản mẫu chỉ dùng ở máy phát triển.
+    IF @TaoDuLieuDemo = 1
+    BEGIN
+        EXEC(N'
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            PHIM
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_phim = N''Dune: Hành tinh cát – Phần hai''
+    )
+    INSERT INTO
+        PHIM (
+            ten_phim,
+            the_loai,
+            thoi_luong_phut,
+            phan_loai_do_tuoi,
+            poster_url,
+            trang_thai
+        )
+    VALUES
+        (
+            N''Dune: Hành tinh cát – Phần hai'',
+            N''Khoa học viễn tưởng, Phiêu lưu'',
+            166,
+            N''T16'',
+            N''/assets/images/movies/dune.jpg'',
+            N''DANG_CHIEU''
+        );
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            PHIM
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_phim = N''Những mảnh ghép cảm xúc 2''
+    )
+    INSERT INTO
+        PHIM (
+            ten_phim,
+            the_loai,
+            thoi_luong_phut,
+            phan_loai_do_tuoi,
+            poster_url,
+            trang_thai
+        )
+    VALUES
+        (
+            N''Những mảnh ghép cảm xúc 2'',
+            N''Hoạt hình, Gia đình'',
+            96,
+            N''P'',
+            N''/assets/images/movies/inside-out.jpg'',
+            N''DANG_CHIEU''
+        );
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            PHIM
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_phim = N''Kung Fu Panda 4''
+    )
+    INSERT INTO
+        PHIM (
+            ten_phim,
+            the_loai,
+            thoi_luong_phut,
+            phan_loai_do_tuoi,
+            poster_url,
+            trang_thai
+        )
+    VALUES
+        (
+            N''Kung Fu Panda 4'',
+            N''Hoạt hình, Hành động'',
+            94,
+            N''P'',
+            N''/assets/images/movies/kung-fu-panda.jpg'',
+            N''DANG_CHIEU''
+        );
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            PHIM
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_phim = N''Godzilla x Kong: Đế chế mới''
+    )
+    INSERT INTO
+        PHIM (
+            ten_phim,
+            the_loai,
+            thoi_luong_phut,
+            phan_loai_do_tuoi,
+            poster_url,
+            trang_thai
+        )
+    VALUES
+        (
+            N''Godzilla x Kong: Đế chế mới'',
+            N''Hành động, Phiêu lưu'',
+            115,
+            N''T13'',
+            N''/assets/images/movies/godzilla.jpg'',
+            N''DANG_CHIEU''
+        );
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            PHIM
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_phim = N''Người Nhện: Du hành vũ trụ nhện''
+    )
+    INSERT INTO
+        PHIM (
+            ten_phim,
+            the_loai,
+            thoi_luong_phut,
+            phan_loai_do_tuoi,
+            poster_url,
+            trang_thai
+        )
+    VALUES
+        (
+            N''Người Nhện: Du hành vũ trụ nhện'',
+            N''Hoạt hình, Phiêu lưu'',
+            140,
+            N''T13'',
+            N''/assets/images/movies/spider-man.jpg'',
+            N''SAP_CHIEU''
+        );
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            PHIM
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_phim = N''Interstellar: Hố đen tử thần''
+    )
+    INSERT INTO
+        PHIM (
+            ten_phim,
+            the_loai,
+            thoi_luong_phut,
+            phan_loai_do_tuoi,
+            poster_url,
+            trang_thai
+        )
+    VALUES
+        (
+            N''Interstellar: Hố đen tử thần'',
+            N''Khoa học viễn tưởng'',
+            169,
+            N''T13'',
+            N''/assets/images/movies/interstellar.jpg'',
+            N''SAP_CHIEU''
+        );
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            COMBO
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_combo = N''Combo Một Mình Vui''
+    )
+    INSERT INTO
+        COMBO (ten_combo, gia_ban, trang_thai)
+    VALUES
+        (N''Combo Một Mình Vui'', 59000, ''HOAT_DONG'');
+    IF NOT EXISTS (
+        SELECT
+            1
+        FROM
+            COMBO
+        WITH
+            (UPDLOCK, HOLDLOCK)
+        WHERE
+            ten_combo = N''Combo Hẹn Hò''
+    )
+    INSERT INTO
+        COMBO (ten_combo, gia_ban, trang_thai)
+    VALUES
+        (N''Combo Hẹn Hò'', 99000, ''HOAT_DONG'');
+    COMMIT;
+    END TRY BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;
+    END CATCH;
+    ');
+
+        EXEC(N'
+    SET XACT_ABORT ON;
+    SET ANSI_NULLS ON;
+    SET ANSI_PADDING ON;
+    SET ANSI_WARNINGS ON;
+    SET ARITHABORT ON;
+    SET CONCAT_NULL_YIELDS_NULL ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NUMERIC_ROUNDABORT OFF;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+    DECLARE @soPhong INT = 1;
+    DECLARE @phong BIGINT;
+    WHILE @soPhong <= 8
+    BEGIN
+        DECLARE @tenPhong NVARCHAR(50) =
+            N''Phòng '' + RIGHT(N''0'' + CONVERT(NVARCHAR(2), @soPhong), 2);
+        IF NOT EXISTS (
+            SELECT 1
+            FROM PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
+            WHERE ten_phong = @tenPhong
+        )
+            INSERT INTO PHONG_CHIEU (ten_phong, loai_phong, trang_thai)
+            VALUES (@tenPhong, N''2D'', ''HOAT_DONG'');
+        SET @phong = NULL;
+        SELECT @phong = phong_id FROM PHONG_CHIEU WHERE ten_phong = @tenPhong AND trang_thai = ''HOAT_DONG'';
+        IF @phong IS NULL THROW 50011, N''Phòng chiếu đã ngừng hoạt động.'', 1;
+    INSERT INTO
+        GHE (phong_id, ma_ghe, loai_ghe, trang_thai)
+    SELECT
+        @phong,
+        CONCAT(h.hang, s.so),
+        CASE
+            WHEN h.hang IN (''D'', ''E'', ''F'') THEN ''VIP''
+            ELSE ''THUONG''
+        END,
+        ''HOAT_DONG''
+    FROM
+        (
+            VALUES
+                (''A''),
+                (''B''),
+                (''C''),
+                (''D''),
+                (''E''),
+                (''F'')
+        ) h (hang)
+        CROSS JOIN (
+            VALUES
+                (1),
+                (2),
+                (3),
+                (4),
+                (5),
+                (6),
+                (7),
+                (8),
+                (9),
+                (10)
+        ) s (so)
+    WHERE
+        NOT EXISTS (
+            SELECT
+                1
+            FROM
+                GHE
+            WITH
+                (UPDLOCK, HOLDLOCK)
+            WHERE
+                phong_id = @phong
+                AND ma_ghe = CONCAT(h.hang, s.so)
+        );
+        SET @soPhong += 1;
+    END;
+    SELECT @phong = phong_id FROM PHONG_CHIEU WHERE ten_phong = N''Phòng 01'';
+    DECLARE @ngay DATETIME2(0) = DATEADD(
+        DAY,
+        1,
+        CONVERT(
+            DATE,
+            SYSDATETIMEOFFSET() AT TIME ZONE ''SE Asia Standard Time''
+        )
+    );
+    DECLARE @lich
+    TABLE (ten_phim NVARCHAR(200), phut INT);
+    INSERT INTO
+        @lich
+    VALUES
+        (N''Dune: Hành tinh cát – Phần hai'', 600),
+        (N''Những mảnh ghép cảm xúc 2'', 795),
+        (N''Kung Fu Panda 4'', 990),
+        (N''Godzilla x Kong: Đế chế mới'', 1185);
+    IF EXISTS (
+        SELECT
+            1
+        FROM
+            @lich l
+        WHERE
+            NOT EXISTS (
+                SELECT
+                    1
+                FROM
+                    PHIM p
+                WHERE
+                    p.ten_phim = l.ten_phim
+                    AND p.trang_thai = ''DANG_CHIEU''
+            )
+    ) THROW 50012,
+    N''Thiếu phim đang chiếu; kiểm tra danh mục trước khi bổ sung suất.'',
+    1;
+    INSERT INTO
+        SUAT_CHIEU (
+            phim_id,
+            phong_id,
+            bat_dau,
+            ket_thuc,
+            gia_co_ban,
+            trang_thai
+        )
+    SELECT
+        p.phim_id,
+        @phong,
+        t.bat_dau,
+        DATEADD(MINUTE, p.thoi_luong_phut, t.bat_dau),
+        75000,
+        ''SAP_CHIEU''
+    FROM
+        @lich l
+        JOIN PHIM p ON p.ten_phim = l.ten_phim
+        AND p.trang_thai = ''DANG_CHIEU''
+        CROSS APPLY (
+            SELECT
+                DATEADD(MINUTE, l.phut, @ngay) bat_dau
+        ) t
+    WHERE
+        NOT EXISTS (
+            SELECT
+                1
+            FROM
+                SUAT_CHIEU
+            WITH
+                (UPDLOCK, HOLDLOCK)
+            WHERE
+                phong_id = @phong
+                AND bat_dau = t.bat_dau
+        );
+
+    COMMIT;
+    END TRY BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;
+    END CATCH;
+    ');
+
+        EXEC(N'
+    INSERT INTO
+        NGUOI_DUNG (ho_ten, email, mat_khau_hash, vai_tro, trang_thai)
+    SELECT
+        x.ten,
+        x.email,
+        ''$2a$12$kn3UMtBfNnb0Fkv70s2Pkurd999oOUnnR9Fygd75VGMFhN2zCSrj6'',
+        x.vai_tro,
+        ''HOAT_DONG''
+    FROM
+        (
+            VALUES
+                (
+                    N''Admin CineSnack'',
+                    ''admin@cinesnack.local'',
+                    ''QUAN_TRI''
+                ),
+                (
+                    N''User CineSnack'',
+                    ''user@cinesnack.local'',
+                    ''KHACH_HANG''
+                ),
+                (
+                    N''Staff CineSnack'',
+                    ''staff@cinesnack.local'',
+                    ''NHAN_VIEN''
+                )
+        ) x (ten, email, vai_tro)
+    WHERE
+        NOT EXISTS (
+            SELECT
+                1
+            FROM
+                NGUOI_DUNG
+            WITH
+                (UPDLOCK, HOLDLOCK)
+            WHERE
+                email = x.email
+        );
+    ');
+    END;
+
+    IF @TaoLichDemoMoRong = 1
+    BEGIN
+        EXEC sys.sp_executesql N'
+    DECLARE @phong TABLE (id BIGINT PRIMARY KEY);
+    INSERT INTO @phong
+    SELECT phong_id FROM PHONG_CHIEU
+    WHERE ten_phong IN (N''Phòng 01'', N''Phòng 02'', N''Phòng 03'', N''Phòng 04'',
+                   N''Phòng 05'', N''Phòng 06'', N''Phòng 07'', N''Phòng 08'')
+      AND trang_thai = ''HOAT_DONG'';
+    IF (SELECT COUNT(*) FROM @phong) <> 8
+    THROW 50030, N''Cần đủ 8 phòng đang hoạt động.'', 1;
+
+    DECLARE @hienTai DATETIME2(0) = CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE ''SE Asia Standard Time'');
+    DECLARE @homNay DATE = CONVERT(DATE, @hienTai);
+    -- Phút kể từ 00:00: 600 = 10:00, 900 = 15:00, 1200 = 20:00.
+    DECLARE @gio TABLE (phut INT);
+    INSERT INTO @gio VALUES (600), (900), (1200);
+
+    DECLARE @phim BIGINT, @phongChon BIGINT;
+    DECLARE @batDau DATETIME2(0), @ketThuc DATETIME2(0);
+    DECLARE @denNgay DATE = DATEADD(DAY, 30, @homNay);
+
+    DECLARE @canTao TABLE (phim_id BIGINT, bat_dau DATETIME2(0), ket_thuc DATETIME2(0));
+    ;WITH ngay AS (
+        SELECT @homNay AS ngay_chieu
+        UNION ALL
+        SELECT DATEADD(DAY, 1, ngay_chieu) FROM ngay WHERE ngay_chieu < @denNgay
+    )
+    INSERT INTO @canTao
+    SELECT p.phim_id, t.bat_dau, DATEADD(MINUTE, p.thoi_luong_phut, t.bat_dau)
+    FROM ngay n CROSS JOIN PHIM p CROSS JOIN @gio g
+    CROSS APPLY (VALUES (DATEADD(MINUTE, g.phut, CONVERT(DATETIME2(0), n.ngay_chieu)))) t(bat_dau)
+    WHERE p.trang_thai = ''DANG_CHIEU''
+      AND t.bat_dau > @hienTai
+    OPTION (MAXRECURSION 0);
+
+    DECLARE suatMoi CURSOR LOCAL FAST_FORWARD FOR
+        SELECT phim_id, bat_dau, ket_thuc FROM @canTao ORDER BY bat_dau, phim_id;
+    OPEN suatMoi;
+    FETCH NEXT FROM suatMoi INTO @phim, @batDau, @ketThuc;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1
+            FROM SUAT_CHIEU WITH (UPDLOCK, HOLDLOCK)
+            WHERE phim_id = @phim AND bat_dau = @batDau AND trang_thai <> ''HUY''
+        )
+        BEGIN
+            SET @phongChon = NULL;
+            SELECT TOP (1) @phongChon = r.id FROM @phong r
+            WHERE NOT EXISTS (
+                SELECT 1 FROM SUAT_CHIEU s WITH (UPDLOCK, HOLDLOCK)
+                WHERE s.phong_id = r.id AND s.trang_thai <> ''HUY''
+                  AND s.bat_dau < @ketThuc AND s.ket_thuc > @batDau)
+            ORDER BY NEWID();
+            IF @phongChon IS NOT NULL
+                INSERT INTO SUAT_CHIEU (phim_id, phong_id, bat_dau, ket_thuc, gia_co_ban, trang_thai)
+                VALUES (@phim, @phongChon, @batDau, @ketThuc, 75000, ''SAP_CHIEU'');
+        END;
+        FETCH NEXT FROM suatMoi INTO @phim, @batDau, @ketThuc;
+    END;
+    CLOSE suatMoi;
+    DEALLOCATE suatMoi;
+    ';
+    END;
 
     COMMIT;
 END TRY
