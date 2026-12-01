@@ -23,10 +23,11 @@ import tools.jackson.databind.ObjectMapper;
 public class SepayWebhookService {
 
     private static final Logger LOG = LoggerFactory.getLogger(SepayWebhookService.class);
-    private static final Pattern MA_DON = Pattern.compile("DH[0-9a-f]{28}", Pattern.CASE_INSENSITIVE);
-    private static final Pattern MA_TRONG_NOI_DUNG = Pattern.compile(
-        "(?<![a-z0-9])" + MA_DON.pattern() + "(?![a-z0-9])", Pattern.CASE_INSENSITIVE
-    );
+    private static final Pattern MA_DON =
+            Pattern.compile("DH[0-9a-f]{28}", Pattern.CASE_INSENSITIVE);
+    private static final Pattern MA_TRONG_NOI_DUNG =
+            Pattern.compile(
+                    "(?<![a-z0-9])" + MA_DON.pattern() + "(?![a-z0-9])", Pattern.CASE_INSENSITIVE);
     private final PaymentService thanhToan;
     private final ObjectMapper mapper;
     private final Clock dongHo;
@@ -34,12 +35,11 @@ public class SepayWebhookService {
     private final String soTaiKhoan;
 
     public SepayWebhookService(
-        PaymentService thanhToan,
-        ObjectMapper mapper,
-        Clock dongHo,
-        @Value("${payment.sepay.webhook-secret:}") String khoa,
-        @Value("${payment.qr.account-no:}") String soTaiKhoan
-    ) {
+            PaymentService thanhToan,
+            ObjectMapper mapper,
+            Clock dongHo,
+            @Value("${payment.sepay.webhook-secret:}") String khoa,
+            @Value("${payment.qr.account-no:}") String soTaiKhoan) {
         this.thanhToan = thanhToan;
         this.mapper = mapper;
         this.dongHo = dongHo;
@@ -65,13 +65,17 @@ public class SepayWebhookService {
             return;
         }
         JsonNode tien = giaoDich.path("transferAmount");
-        if (!id.isIntegralNumber() || !id.canConvertToLong() || id.asLong() <= 0
-            || !tien.isIntegralNumber() || !tien.canConvertToLong() || tien.asLong() <= 0) {
+        if (!id.isIntegralNumber()
+                || !id.canConvertToLong()
+                || id.asLong() <= 0
+                || !tien.isIntegralNumber()
+                || !tien.canConvertToLong()
+                || tien.asLong() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
         if (!"in".equals(giaoDich.path("transferType").asString(""))
-            || !soTaiKhoan.equals(giaoDich.path("accountNumber").asString(""))) {
+                || !soTaiKhoan.equals(giaoDich.path("accountNumber").asString(""))) {
             return;
         }
 
@@ -90,8 +94,10 @@ public class SepayWebhookService {
     }
 
     private void xacThuc(String timestamp, String signature, byte[] body) {
-        if (timestamp == null || !timestamp.matches("[0-9]{1,12}")
-            || signature == null || !signature.matches("sha256=[0-9a-fA-F]{64}")) {
+        if (timestamp == null
+                || !timestamp.matches("[0-9]{1,12}")
+                || signature == null
+                || !signature.matches("sha256=[0-9a-fA-F]{64}")) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         long gioKy = Long.parseLong(timestamp);

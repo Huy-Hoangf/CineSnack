@@ -4,11 +4,9 @@
 
 ## Nâng cấp SQL Server hiện có
 
-1. Sao lưu database `CineSnack`.
-2. Chạy `database/order-invoice-migration.sql` trên database đó. Script chuyển chi tiết cũ sang tham chiếu đơn, giữ hóa đơn đã thanh toán, xóa các bản ghi hóa đơn nháp chưa phát hành và thêm khóa ngoại mới. Script dùng transaction và rollback khi lỗi.
-3. Sau khi nâng cấp, có thể chạy `database/cinesnack.sql` để cập nhật phần schema/dữ liệu danh mục còn thiếu. Không dùng script reset để nâng cấp.
+Sao lưu database `CineSnack`, sau đó chạy toàn bộ [database/cinesnack.sql](../database/cinesnack.sql). Khi gặp schema hóa đơn tách đời cũ, file chuyển chi tiết vé và bắp nước về đơn, giữ hóa đơn đã thanh toán và dọn các bản ghi hóa đơn nháp sau khi chuyển. Các thay đổi cấu trúc và dữ liệu nằm trong một transaction.
 
-Database mới dùng `database/cinesnack.sql`, đã chứa cấu trúc đơn và hóa đơn mới. Không cần chạy migration trên database mới.
+Máy cài mới cũng dùng cùng file. Xem [hướng dẫn cài và kết nối SQL Server](database-configuration.md).
 
 ## Cấu hình QR
 

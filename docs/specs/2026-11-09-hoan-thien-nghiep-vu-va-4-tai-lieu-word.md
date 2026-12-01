@@ -231,7 +231,7 @@ Mỗi file phải được render bằng quy trình `documents` và kiểm tra �
 
 Plugin được tìm thấy tại đường dẫn người dùng chỉ định, core đã build và runtime Node được bundle sẵn có thể dùng.
 
-Chưa có knowledge graph chuẩn trong `.ua/` hoặc `.understand-anything/`. Báo cáo `review_main` chứa graph phục vụ một lần review cũ, không coi là graph ký hiệu hiện tại.
+Chưa có knowledge graph chuẩn trong `.ua/` hoặc `.understand-anything/`. Đồ thị trong bản review cũ phản ánh mã nguồn tại thời điểm rà soát. [Xem bản review tại commit `000e415`](https://github.com/Huy-Hoangf/CineSnack/tree/000e415/review_main).
 
 Đã tạo `.ua/.understandignore` dạng starter theo script của plugin. Chưa chạy phân tích. Đề xuất giữ test trong phạm vi để liên kết test với code; loại `target`, upload, cấu hình máy, credential, log, vendor minified và các file render QA. Không đưa mật khẩu kết nối hoặc các file secrets vào graph.
 

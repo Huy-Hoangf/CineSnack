@@ -7,6 +7,12 @@ $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $taskSql = Get-Content -LiteralPath (Join-Path $taskRoot 'database/cinesnack.sql') -Raw -Encoding utf8
 $taskSql = $taskSql.Replace("`r`n", "`n")
+$taskBatches = [regex]::Split($taskSql, '(?m)^[ 	]*GO[ 	]*$')
+if ($taskBatches.Count -ne 2) {
+    throw 'Không tìm thấy batch schema cần kiểm thử'
+}
+# Kiểm thử rollback phần cấu trúc và dữ liệu, sau bước tạo database.
+$taskSql = $taskBatches[1]
 $taskConnection = [System.Data.SqlClient.SqlConnection]::new("Server=$Server;Database=CineSnack;Integrated Security=True;TrustServerCertificate=True;Connection Timeout=5")
 function Invoke-Sql([string]$Sql) {
     $taskCommand = $taskConnection.CreateCommand()
