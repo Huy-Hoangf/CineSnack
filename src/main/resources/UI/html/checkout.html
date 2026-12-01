@@ -121,9 +121,9 @@
       </div>
       <div class="bao dat-ve-bo-cuc" id="thanh-toan-noi-dung" hidden>
         <form class="dat-ve-noi-dung" id="thanh-toan-bieu-mau">
-          <p id="counter-total" class="ops-total" hidden
-            >Tổng tiền cần thu <strong></strong
-          ></p>
+          <p id="counter-total" class="ops-total" hidden></p>
+            Tổng tiền cần thu <strong></strong>
+          </p>
           <section class="khung">
             <h2>Thông tin đơn hàng</h2>
             <label class="o-nhan" id="khach-email-label" for="khach-email"
@@ -178,12 +178,12 @@
                 autocomplete="off"
                 spellcheck="false"
               />
-              <button type="button" id="discount-apply" class="nut phu"
-                >Áp dụng</button
-              >
-              <button type="button" id="discount-remove" class="nut phu" hidden
-                >Gỡ mã</button
-              >
+              <button type="button" id="discount-apply" class="nut phu">
+                Áp dụng
+              </button>
+              <button type="button" id="discount-remove" class="nut phu" hidden>
+                Gỡ mã
+              </button>
             </div>
             <p id="discount-status" role="status"></p>
           </fieldset>
@@ -267,12 +267,14 @@
               <dt>Bắp & nước</dt>
               <dd id="tom-tat-tienBap">0 ₫</dd>
             </div>
-            <div id="subtotal-row" hidden
-              ><dt>Tạm tính</dt><dd id="discount-subtotal"></dd
-            ></div>
-            <div id="discount-row" hidden
-              ><dt>Giảm giá</dt><dd id="discount-amount"></dd
-            ></div>
+            <div id="subtotal-row" hidden>
+              <dt>Tạm tính</dt>
+              <dd id="discount-subtotal"></dd>
+            </div>
+            <div id="discount-row" hidden>
+              <dt>Giảm giá</dt>
+              <dd id="discount-amount"></dd>
+            </div>
           </dl>
           <div class="tom-tat-tong">
             <span>Tổng cộng</span
@@ -309,10 +311,10 @@
       </form>
       <h2 id="checkout-qr-title">Chuyển khoản thanh toán</h2>
       <p>Mã đơn: <strong id="checkout-qr-code"></strong></p>
-      <p
-        >Thời gian giữ chỗ còn lại:
-        <output id="checkout-countdown" role="timer">--:--</output></p
-      >
+      <p>
+        Thời gian giữ chỗ còn lại:
+        <output id="checkout-countdown" role="timer">--:--</output>
+      </p>
       <div id="checkout-qr-image"></div>
       <div class="checkout-transfer-total">
         <span>Số tiền cần thanh toán</span>
@@ -332,8 +334,9 @@
               id="checkout-copy-account"
               class="checkout-copy-button"
               aria-label="Sao chép số tài khoản"
-              >Sao chép</button
             >
+              Sao chép
+            </button>
           </dd>
         </div>
         <div>
@@ -349,8 +352,9 @@
               id="checkout-copy-content"
               class="checkout-copy-button"
               aria-label="Sao chép nội dung chuyển khoản"
-              >Sao chép</button
             >
+              Sao chép
+            </button>
           </dd>
         </div>
       </dl>
