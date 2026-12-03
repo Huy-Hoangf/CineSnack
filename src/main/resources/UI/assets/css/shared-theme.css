@@ -1,9 +1,9 @@
 :root {
   --brand: #a33128;
   --brand-hover: #78231d;
-  --page: #f7f3ea;
+  --page: #f7f5f0;
   --surface: #fff;
-  --text: #25231f;
+  --text: #18181b;
   --text-muted: #62594e;
   --border: #d8cfc2;
   --control-border: #8d8072;
@@ -48,6 +48,157 @@ h1, h2, h3, h4, button, input, select, textarea, summary {
 }
 .thuong-hieu { color: var(--brand); }
 .thuong-hieu-nhan { color: var(--text); }
+
+body.account-enabled:not(.ops) .web-dau {
+  background: var(--brand);
+  border: 0;
+  color: var(--surface);
+}
+body.account-enabled:not(.ops) .dau-trong {
+  width: min(1440px, calc(100% - 48px));
+  min-height: 68px;
+  gap: 8px clamp(8px, 1.6vw, 24px);
+  padding-block: 8px;
+}
+body.account-enabled:not(.ops) .web-dau .thuong-hieu,
+body.account-enabled:not(.ops) .web-dau .thuong-hieu-nhan {
+  color: inherit;
+}
+body.account-enabled:not(.ops) .web-dau .thuong-hieu svg {
+  width: 32px;
+  height: 32px;
+  margin-inline-end: 8px;
+}
+body.account-enabled:not(.ops) .web-dau .thuong-hieu rect {
+  fill: var(--brand-hover);
+  stroke: currentColor;
+}
+body.account-enabled:not(.ops) .web-dau .chu-tim-phim,
+body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 44px;
+  border-radius: var(--bo-goc-nut);
+  color: inherit;
+}
+body.account-enabled:not(.ops) .web-dau .chu-tim-phim {
+  flex: 0 0 44px;
+}
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chu-tim-phim svg {
+  width: 20px;
+  height: 20px;
+}
+body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong {
+  align-self: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a {
+  padding-inline: 10px;
+}
+body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a[aria-current="page"],
+body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a:hover,
+body.account-enabled:not(.ops) .web-dau .chu-tim-phim:hover {
+  background: var(--brand-hover);
+}
+body.account-enabled:not(.ops) .web-dau .dieu-huong-dang-chon::after {
+  background: currentColor;
+  inset: auto 10px 4px;
+  width: auto;
+  height: 2px;
+}
+body.account-enabled:not(.ops) .web-dau .account-actions {
+  width: auto;
+  flex-wrap: nowrap;
+  order: initial;
+  margin: 0;
+  gap: 4px;
+}
+body.account-enabled:not(.ops) .web-dau .account-identity {
+  color: inherit;
+}
+body.account-enabled:not(.ops) .web-dau :is(.account-button, .account-login, .account-actions .nut) {
+  padding-inline: 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+body.account-enabled:not(.ops) .web-dau :is(.account-button, .account-login, .account-actions .nut):hover {
+  background: var(--brand-hover);
+  color: inherit;
+}
+body.account-enabled:not(.ops) .web-dau :is(a, button):focus-visible {
+  outline-color: var(--surface);
+  outline-offset: -3px;
+}
+.ops .web-dau .chu-tim-phim { display: none; }
+
+@media (min-width: 1001px) {
+  body.account-enabled:not(.ops) .web-dau .dau-trong {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong {
+    width: auto;
+    order: initial;
+    overflow: visible;
+  }
+  body.account-enabled:not(.ops) .web-dau .header-tools {
+    justify-self: end;
+  }
+}
+@media (max-width: 1000px) {
+  body.account-enabled:not(.ops) .web-dau .dau-trong {
+    width: calc(100% - 24px);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 8px;
+    padding-block: 4px;
+  }
+  body.account-enabled:not(.ops) .web-dau .dieu-huong-khung {
+    display: block;
+    position: relative;
+    order: 4;
+    width: 100%;
+  }
+  body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong {
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+  body.account-enabled:not(.ops) .web-dau .con-noi-dung::after {
+    background: linear-gradient(90deg, transparent, var(--brand));
+  }
+  body.account-enabled:not(.ops) .web-dau .thuong-hieu {
+    font-size: 20px;
+  }
+  body.account-enabled:not(.ops) .web-dau .thuong-hieu svg {
+    width: 26px;
+    height: 26px;
+    margin-inline-end: 5px;
+  }
+  body.account-enabled:not(.ops) .web-dau .header-tools {
+    gap: 0;
+  }
+  body.account-enabled:not(.ops) .web-dau .account-identity {
+    display: none;
+  }
+  body.account-enabled:not(.ops) .web-dau :is(.account-button, .account-login, .account-actions .nut) {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+}
+
 .trang-mo-dau, .uu-dai-muc { background: var(--page); }
 .trang-mo-dau h1, .authentication-card h1 { color: var(--text); }
 .noi-bat-trong, .noi-bat picture { background: var(--text); }
@@ -59,6 +210,8 @@ h1, h2, h3, h4, button, input, select, textarea, summary {
   color: white;
   border-radius: var(--bo-goc-nut);
   min-height: 44px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--brand-hover);
 }
 .nut:not(.phu):not(:disabled):hover, .account-primary:hover, .phim-nut:hover {
   background: var(--brand-hover);
@@ -70,6 +223,11 @@ h1, h2, h3, h4, button, input, select, textarea, summary {
   color: var(--text);
   min-height: 44px;
   border-radius: var(--bo-goc-nut);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(24 24 27 / 12%);
+}
+:is(.nut, .account-button, .account-primary, .account-secondary, .phim-nut):disabled {
+  box-shadow: none;
 }
 body .nut.phu:hover, .account-button:not(.account-primary):not(:disabled):hover {
   background: #f1eae0;
@@ -103,7 +261,7 @@ input:not([type="radio"]):not([type="checkbox"]), select, textarea {
   background: #e7e0d7; border-color: #a99c8c; color: var(--text-muted);
 }
 .tom-tat-tong, .workspace-stat, .tong-tien-don { font-variant-numeric: tabular-nums; }
-.tom-tat-tong strong { color: var(--text); }
+.tom-tat-tong strong { color: var(--brand-hover); }
 .loi, .authentication-message.error { color: var(--danger); }
 .authentication-tabs [aria-selected="true"] { background: var(--selected); color: var(--brand-hover); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
@@ -113,4 +271,164 @@ textarea:focus-visible, summary:focus-visible, label:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+
+.mobile-navigation { display: none; }
+@media (max-width: 600px) {
+  body.account-enabled:not(.ops) .web-dau {
+    position: relative;
+    z-index: 3;
+  }
+  body.account-enabled:not(.ops) .web-dau .dau-trong {
+    min-height: 56px;
+    padding-block: 4px;
+    flex-wrap: nowrap;
+    gap: 0 1px;
+  }
+  body.account-enabled:not(.ops) .web-dau .dau-trong .thuong-hieu { font-size: 18px; }
+  body.account-enabled:not(.ops) .web-dau .dau-trong .thuong-hieu svg { width: 22px; height: 22px; }
+  body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong,
+  body.account-enabled:not(.ops) .web-dau .dieu-huong-khung { display: none; }
+  body.account-enabled:not(.ops) .mobile-navigation { display: block; }
+  .mobile-navigation summary {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    place-items: center;
+    list-style: none;
+  }
+  .mobile-navigation summary::-webkit-details-marker { display: none; }
+  .mobile-navigation summary:focus-visible {
+    outline-color: var(--surface);
+    outline-offset: -3px;
+  }
+  .mobile-navigation summary svg { width: 20px; height: 20px; }
+  .mobile-navigation-links {
+    position: absolute;
+    inset: 100% 12px auto auto;
+    display: grid;
+    min-width: 180px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--bo-goc-khung);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 24px rgb(24 24 27 / 15%);
+  }
+  .mobile-navigation-links a {
+    display: flex;
+    min-height: 44px;
+    padding-inline: 12px;
+    align-items: center;
+    border-radius: var(--bo-goc-nut);
+  }
+  body.account-enabled:not(.ops) .web-dau .mobile-navigation-links a:focus-visible {
+    outline-color: var(--focus);
+  }
+  .mobile-navigation-links a:is(:hover, [aria-current="page"]) {
+    background: var(--selected);
+    color: var(--brand-hover);
+  }
+  body.account-enabled:not(.ops) .web-dau .account-actions :is(.account-button, .account-login) {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  body.account-enabled:not(.ops) .web-dau .account-actions :is(.account-primary, button.account-secondary) {
+    width: 44px;
+    font-size: 0;
+    display: grid;
+    place-items: center;
+  }
+  .web-dau .account-actions :is(.account-primary, button.account-secondary)::before {
+    content: "";
+    width: 19px;
+    height: 19px;
+    background: currentColor;
+    mask: var(--account-icon) center / contain no-repeat;
+  }
+  .web-dau .account-actions .account-primary {
+    --account-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M4 21v-2a8 8 0 0 1 16 0v2z'/%3E%3C/svg%3E");
+  }
+  .web-dau .account-actions button.account-secondary {
+    --account-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M11 3H4v18h7m3-15 6 6-6 6m6-6H8'/%3E%3C/svg%3E");
+  }
+}
+@media (max-width: 359px) {
+  body.account-enabled:not(.ops) .web-dau .dau-trong .thuong-hieu svg {
+    display: none;
+  }
+}
+
+:where(.booking-page, .checkout-page):not(.ops) .trang-mo-dau {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:where(.booking-page, .checkout-page):not(.ops) .duong-dan { display: none; }
+body:is(.booking-page, .checkout-page) .tien-trinh-buoc {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: min(740px, calc(100% - 32px));
+  margin: 16px auto;
+  padding: 0;
+}
+body:is(.booking-page, .checkout-page) .tien-trinh-buoc li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  text-wrap: nowrap;
+}
+body:is(.booking-page, .checkout-page) .tien-trinh-buoc li:not(:last-child) { flex: 1 1 auto; }
+body:is(.booking-page, .checkout-page) .tien-trinh-buoc li:not(:last-child)::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 12px;
+  height: 1px;
+  background: var(--control-border);
+}
+body:is(.booking-page, .checkout-page) .tien-trinh-buoc li > span { flex-shrink: 0; }
+@media (max-width: 600px) {
+  :where(.booking-page, .checkout-page):not(.ops) .trang-mo-dau {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 12px 0 0;
+    clip-path: none;
+    border: 0;
+  }
+  :where(.booking-page, .checkout-page):not(.ops) .trang-mo-dau h1 {
+    margin: 0;
+    font-size: 23px;
+  }
+  :where(.booking-page, .checkout-page):not(.ops) .trang-mo-dau p { display: none; }
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc { gap: 6px; }
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc li { gap: 4px; font-size: 12px; }
+}
+
+@media (max-width: 600px) {
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc {
+    justify-content: space-between;
+    position: relative;
+    isolation: isolate;
+    padding-inline: 6px;
+  }
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 14px 42px auto;
+    height: 1px;
+    background: var(--border);
+  }
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc li:not(:last-child)::after { display: none; }
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc li { flex: 0 0 auto; }
 }

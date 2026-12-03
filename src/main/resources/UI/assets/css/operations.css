@@ -35,7 +35,7 @@ body.ops {
 .ops .thuong-hieu-nhan { color: var(--ops-text); }
 .ops .workspace-sidebar { background: #fffcf6; border-color: var(--ops-rule); }
 .ops .workspace-nav { color: var(--ops-muted); margin-block: 2px; }
-.ops .workspace-nav:hover, .ops .ops-snack summary:hover { background: #f1eae0; }
+.ops .workspace-nav:hover { background: #f1eae0; }
 .ops .workspace-nav[aria-pressed="true"], .ops .pickup-order[aria-pressed="true"] {
   color: #73231e;
   background: var(--ops-selected);
@@ -117,22 +117,17 @@ body.ops {
   border-inline-start: 4px solid var(--ops-brand);
 }
 .ops #baocao-result article:first-of-type strong { font-size: clamp(28px, 4vw, 38px); }
-.ops .ops-add > summary, .ops .ops-snack > summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding: 10px 14px;
-}
 .ops .ops-add { margin-bottom: 12px; }
-.ops .ops-add > summary { width: fit-content; font-weight: 600; color: var(--ops-brand); }
+.ops .ops-add > button[aria-expanded="true"] { margin-bottom: 12px; }
+.ops .ops-snack-row { padding-block: 10px; }
 .ops .ops-snack + .ops-snack, .ops .ops-person + .ops-person { border-top: 1px solid var(--ops-rule); }
-.ops .ops-snack summary, .ops .ops-person {
+.ops .ops-snack-row, .ops .ops-person {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   overflow-wrap: anywhere;
 }
-.ops .ops-snack summary span:last-child { color: var(--ops-brand); font-weight: 600; text-decoration: underline; }
 .ops .ops-snack .workspace-form { padding: 14px; background: var(--ops-bg); }
 .ops .ops-person { padding: 12px 0; }
 .ops .ops-person small { display: block; color: var(--ops-muted); }
@@ -177,7 +172,7 @@ body.ops {
   .ops #baocao-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ops #baocao-result article:nth-of-type(n+2) { grid-column: span 1; }
   .ops #baocao-result article strong { font-size: 22px; }
-  .ops .ops-person, .ops .ops-snack summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .ops .ops-person, .ops .ops-snack-row { grid-template-columns: minmax(0, 1fr) auto; }
   .ops #phim-form > button[type="submit"] { position: sticky; bottom: 0; }
   .ops .trang-mo-dau { padding-block: 12px; }
 }

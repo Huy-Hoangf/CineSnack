@@ -1,0 +1,76 @@
+body.authentication-page {
+  min-height: 100dvh;
+  background: #211820;
+}
+.authentication-page .web-dau {
+  border: 0;
+  background: transparent;
+  color: var(--surface);
+}
+.authentication-page .dau-trong {
+  position: relative;
+  justify-content: center;
+  min-height: 82px;
+  padding: 12px 0;
+}
+.authentication-page .web-dau .thuong-hieu,
+.authentication-page .web-dau .thuong-hieu-nhan { color: white; }
+.authentication-page .web-dau .thuong-hieu svg {
+  width: 36px;
+  height: 36px;
+}
+.authentication-page .web-dau .thuong-hieu rect { fill: var(--brand); }
+.authentication-page .web-dau .chu-lien-ket {
+  position: absolute;
+  inset-inline-end: 0;
+  color: white;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.authentication-page .web-dau a:focus-visible {
+  outline-color: white;
+}
+.authentication-page .authentication-main {
+  padding: 10px 16px 30px;
+}
+.authentication-page .authentication-card {
+  width: min(100%, 440px);
+  padding: 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 38px rgb(0 0 0 / 28%);
+}
+.authentication-page .authentication-card h1 {
+  font-size: 26px;
+  text-align: center;
+}
+.authentication-page .authentication-description { text-align: center; }
+.authentication-page .authentication-form { margin-top: 18px; }
+.authentication-page .authentication-field { margin-bottom: 12px; }
+.authentication-page .authentication-tabs {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.authentication-page .authentication-tabs .account-login {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-hover);
+  font-weight: 700;
+}
+.authentication-page .authentication-tabs [aria-current="page"] { display: none; }
+.authentication-page .authentication-card > .guest-button { margin-top: 0; }
+@media (max-width: 560px) {
+  .authentication-page .dau-trong { min-height: 70px; width: calc(100% - 26px); }
+  .authentication-page .web-dau .chu-lien-ket { position: static; font-size: 12px; }
+  .authentication-page .dau-trong { justify-content: space-between; gap: 8px; }
+  .authentication-page .authentication-card { padding: 21px 17px; }
+}

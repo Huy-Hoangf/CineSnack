@@ -43,6 +43,9 @@
   }
   function render(container, shows, date, rooms, onEdit) {
     const items = layout(shows, date);
+    const oldScroll = container.querySelector(".showtime-scroll");
+    const previousLeft = container.dataset.timelineDate === date ? oldScroll?.scrollLeft : null;
+    container.dataset.timelineDate = date;
     container.replaceChildren();
     if (!items.length) {
       container.append(element("p", "Không có suất chiếu phù hợp trong ngày này."));
@@ -85,6 +88,8 @@
     }
     scroll.append(chart);
     container.append(scroll);
+    const earliest = Math.min(...items.map((show) => show.startMinute));
+    scroll.scrollLeft = previousLeft ?? Math.max(0, earliest - 40);
     const agenda = element("ol", null, "showtime-agenda");
     agenda.setAttribute("aria-label", "Suất chiếu theo giờ bắt đầu");
     const byStart = [...items].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id - b.id);
@@ -156,7 +161,10 @@
     async function refresh() {
       if (!active || !controls.reportValidity()) return;
       const current = ++generation, selectedDate = date.value;
-      status.textContent = "Đang tải lịch chiếu…"; view.replaceChildren(); view.setAttribute("aria-busy", "true");
+      status.textContent = "Đang tải lịch chiếu…";
+      if (view.dataset.timelineDate !== selectedDate) view.replaceChildren();
+      view.inert = true;
+      view.setAttribute("aria-busy", "true");
       try {
         const params = new URLSearchParams({ date: selectedDate, status: filter.value });
         if (room.value) params.set("roomId", room.value);
@@ -178,8 +186,14 @@
         status.textContent = selectedDate + " · " + shows.length + " suất · giờ Việt Nam";
       } catch (error) {
         if (current !== generation || !active) return;
-        status.textContent = "Không tải được lịch chiếu. " + error.message;
-      } finally { if (current === generation) view.removeAttribute("aria-busy"); }
+        view.replaceChildren();
+        status.textContent = "Không tải được lịch chiếu. Chọn Cập nhật để thử lại. " + error.message;
+      } finally {
+        if (current === generation) {
+          view.inert = false;
+          view.removeAttribute("aria-busy");
+        }
+      }
     }
     function switchView(value, reload = true) {
       active = value; generation++;
@@ -187,6 +201,8 @@
       listElement.hidden = countElement.hidden = value;
       listButton.setAttribute("aria-pressed", String(!value)); timelineButton.setAttribute("aria-pressed", String(value));
       status.textContent = "";
+      view.inert = false;
+      view.removeAttribute("aria-busy");
       if (value && reload) refresh();
     }
     function move(delta) { if (date.value) { date.value = shiftDate(date.value, delta); refresh(); } }

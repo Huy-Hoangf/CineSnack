@@ -52,9 +52,11 @@
     document.querySelector(".trang-mo-dau .bao > p").textContent = "Chọn vé và bắp nước cho khách mua trực tiếp tại rạp.";
   }
   const maYeuCau = Number(params.get("phim"));
+  const chiMuaBap = !viewOnly && params.get("snacks") === "1";
   const khoiPhuc =
     !viewOnly && CineSnack.gioHopLe(luu) &&
-    (!params.has("phim") || maYeuCau === luu.phim?.id);
+    (!params.has("phim") || maYeuCau === luu.phim?.id) &&
+    (!chiMuaBap || !luu.phim);
   const loi = (text) => {
     o("dat-ve-loi").textContent = text;
   };
@@ -64,17 +66,33 @@
   }
   function capNhat() {
     CineSnack.hienTomTat(g);
-    o("tiep-dat-ve").disabled =
-      viewOnly || dangTai || !o("chon-phim").value || !CineSnack.gioHopLe(g);
-    o("di-dong-tiep").disabled = o("tiep-dat-ve").disabled;
-    o("di-dong-so-ghe").textContent = g.ghe.length
+    o("tom-tat-anh").hidden = !g.phim;
+    o("tom-tat-tieu-de").textContent = g.phim?.name || "Chọn phim hoặc bắp nước";
+    o("booking-summary-movie").textContent = g.phim?.name || "—";
+    o("booking-room").hidden = !g.suat?.roomName;
+    o("booking-room").textContent = g.suat?.roomName ? "Phòng chiếu · " + g.suat.roomName : "";
+    o("ghe-bo-chon").hidden = viewOnly || !g.ghe.length;
+    const phimDaChon = o("chon-phim").value;
+    const chiBapNuoc = phimDaChon === "snacks";
+    const coMon = g.combos.length > 0 || g.snacks.length > 0;
+    const tiep = o("tiep-dat-ve");
+    tiep.disabled =
+      viewOnly || dangTai || !phimDaChon || !CineSnack.gioHopLe(g);
+    o("di-dong-tiep").disabled = tiep.disabled;
+    const luaChon = g.ghe.length
       ? `${g.ghe.length} ghế đã chọn`
-      : "Chưa chọn ghế";
+      : coMon ? "Đã chọn bắp nước"
+      : chiBapNuoc ? "Chưa chọn bắp nước" : "Chưa chọn ghế";
+    o("di-dong-so-ghe").textContent = luaChon;
     o("di-dong-tong").textContent = CineSnack.dinhDangTien(
       CineSnack.tinhTien(g).tong,
     );
-    o("tiep-goi-y").textContent = g.ghe.length
-      ? `${g.ghe.length} ghế đã chọn.`
+    o("tiep-goi-y").textContent = !tiep.disabled
+      ? luaChon + "."
+      : dangTai ? "Đang tải lựa chọn…"
+      : chiBapNuoc ? "Chọn món để tiếp tục."
+      : !g.phim ? "Chọn phim hoặc chỉ mua bắp nước."
+      : !g.suat ? "Chọn suất chiếu để tiếp tục."
       : "Chọn ghế hoặc bắp nước để tiếp tục.";
   }
   const vungGhe = o("ghe-cuon");
@@ -91,6 +109,21 @@
   vungGhe.addEventListener("scroll", capNhatGoiYCuon);
   window.addEventListener("resize", capNhatGoiYCuon);
   o("di-dong-tiep").addEventListener("click", () => o("tiep-dat-ve").click());
+  o("ghe-bo-chon").addEventListener("click", () => {
+    if (viewOnly || !g.ghe.length) return;
+    g.ghe = [];
+    o("hang-ghe").querySelectorAll('[aria-pressed="true"]').forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
+    });
+    o("ghe-loi").textContent = "";
+    o("ghe-tieu-de").focus();
+    capNhat();
+  });
+  o("ghe-thu-lai").addEventListener("click", () => {
+    if (!g.suat) return;
+    o("ghe-tieu-de").focus();
+    chonSuat(g.suat);
+  });
   function radio(v, ten, text, checked, change) {
     const label = document.createElement("label");
     label.className = "nhan-lua-chon";
@@ -112,6 +145,8 @@
     g.ghe = [];
     ghe = [];
     o("ghe-loi").textContent = "";
+    o("ghe-thu-lai").hidden = true;
+    loi("");
     hienTrangThaiGhe(s ? "Đang tải sơ đồ ghế…" : "Chọn suất chiếu để xem ghế.");
     dangTai = true;
     capNhat();
@@ -176,9 +211,10 @@
     } catch (e) {
       if (lan === lanTai) {
         hienTrangThaiGhe(
-          "Không tải được ghế. Vui lòng chọn lại suất chiếu để thử lại.",
+          "Không tải được ghế.",
         );
-        loi(e.message);
+        o("ghe-thu-lai").hidden = false;
+        o("ghe-loi").textContent = e.message;
       }
     } finally {
       if (lan === lanTai) {
@@ -247,6 +283,7 @@
     o("chon-gio").replaceChildren();
     o("hang-ghe").replaceChildren();
     o("ghe-loi").textContent = "";
+    o("ghe-thu-lai").hidden = true;
     hienTrangThaiGhe(
       g.phim
         ? "Đang tải suất chiếu…"
@@ -290,6 +327,13 @@
   function hienFood() {
     o("chon-combo").replaceChildren();
     if (viewOnly) return;
+    if (!food.combos.length && !food.products.length) {
+      const empty = document.createElement("p");
+      empty.className = "goi-y";
+      empty.textContent = "Rạp chưa có bắp nước để đặt.";
+      o("chon-combo").append(empty);
+      return;
+    }
     for (const [key, idKey, ds] of [
       ["combos", "comboId", food.combos],
       ["snacks", "productId", food.products],
@@ -396,7 +440,7 @@
     }
     o("chon-phim").value = String(
       phim.find((p) => p.id === ma)?.id ||
-        (khoiPhuc && !luu.phim ? "snacks" : ""),
+        (chiMuaBap || (khoiPhuc && !luu.phim) ? "snacks" : ""),
     );
     if (khoiPhuc) {
       for (const [key, idKey, ds] of [

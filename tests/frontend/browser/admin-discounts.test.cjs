@@ -25,27 +25,26 @@ test("admin creates both discount types and pauses a code on mobile", async t =>
   await page.getByText("Chưa có mã giảm giá.").waitFor();
   await page.getByText("Tạo mã giảm giá", { exact: true }).click();
   const form = page.locator("#discount-create");
-  for (const [code, type, value, cap] of [
-    ["GIAM10", "PHAN_TRAM", "10", "20000"], ["TIEN", "SO_TIEN", "10000", null],
+  assert.equal(await form.locator("[name=cap], [name=minimum]").count(), 0);
+  for (const [code, type, value] of [
+    ["GIAM10", "PHAN_TRAM", "10"], ["TIEN", "SO_TIEN", "10000"],
   ]) {
     await form.locator("[name=code]").fill(code.toLowerCase());
     await form.locator("[name=type]").selectOption(type);
     await form.locator("[name=value]").fill(value);
-    if (cap) await form.locator("[name=cap]").fill(cap);
-    else assert.equal(await form.locator("[name=cap]").isDisabled(), true);
-    await form.locator("[name=minimum]").fill("30000");
     await form.locator("[name=usageLimit]").fill("9");
     await form.locator("[name=startsAt]").fill("2027-01-01T08:00");
     await form.locator("[name=endsAt]").fill("2027-02-01T08:00");
     await form.getByRole("button", { name: "Tạo mã" }).click();
     await page.getByText(code, { exact: true }).waitFor();
     assert.deepEqual(discounts.at(-1), {
-      code, type, value: Number(value), cap: cap ? Number(cap) : null,
-      minimum: 30000, usageLimit: 9, startsAt: "2027-01-01T08:00", endsAt: "2027-02-01T08:00",
+      code, type, value: Number(value), cap: null,
+      minimum: 0, usageLimit: 9, startsAt: "2027-01-01T08:00", endsAt: "2027-02-01T08:00",
       active: true, used: 0,
     });
   }
   const row = page.locator("#discount-list article").filter({ hasText: "GIAM10" });
+  assert.equal(await row.getByText("Giảm 10%", { exact: true }).count(), 1);
   page.once("dialog", dialog => dialog.accept());
   await row.getByRole("button", { name: "Tạm dừng" }).click();
   await row.getByText("Đã tạm dừng").waitFor();

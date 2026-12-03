@@ -18,15 +18,21 @@
     ></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
-    <script src="../assets/js/theater-settings.js" defer></script>
-    <script src="../assets/js/theater.js?v=4" defer></script>
+    <script src="../assets/js/theater-settings.js?v=2" defer></script>
+    <script src="../assets/js/authentication.js?v=8" defer></script>
+    <script src="../assets/js/theater.js?v=5" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
+    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
+    <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
   </head>
-  <body class="ung-dung-trang quan-tri-trang ops">
+  <body class="ung-dung-trang quan-tri-trang ops theater-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="workspace-header">
-      <a class="thuong-hieu" href="admin.html">CineSnack · Vận hành rạp</a>
+      <a class="thuong-hieu" href="admin.html" aria-label="CineSnack · Vận hành rạp"><svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
+            <path d="m17 14 11 6-11 6z" fill="white" />
+            <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" />
+          </svg>CineSnack</a>
       <a class="account-button" href="admin.html">← Không gian làm việc</a>
     </header>
     <main class="workspace" id="noi-dung">
@@ -125,6 +131,7 @@
               <p class="workspace-hint">Chỉ lấy giá khi lưu suất với chế độ bảng giá. Sửa bảng giá không tự đổi giá suất đã tạo, đơn hoặc vé cũ.</p>
               <button type="submit" class="nut">Lưu bảng giá</button>
               <p id="room-pricing-status" role="status"></p>
+              <button type="button" class="account-button" id="room-pricing-retry" hidden>Thử tải bảng giá lại</button>
             </form>
           </section>
           <section
@@ -187,6 +194,7 @@
               <p id="late-policy-hint" class="workspace-hint">Để trống: không giới hạn muộn, vẫn phải trước giờ kết thúc. 0: chấp nhận đến đúng giờ bắt đầu. Có số: chấp nhận cả đúng mốc giới hạn.</p>
               <button type="submit" class="nut">Lưu chính sách soát vé</button>
               <p id="theater-policy-status" role="status"></p>
+              <button type="button" class="account-button" id="theater-policy-retry" hidden>Thử tải chính sách lại</button>
             </form>
           </section>
         </section>
@@ -241,6 +249,13 @@
               Mỗi vé chỉ được vào rạp một lần, từ 30 phút trước giờ chiếu đến
               trước khi suất chiếu kết thúc.
             </p>
+            <button id="checkin-camera-start" type="button" class="account-button scan-camera-action">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M17 6H8a2 2 0 0 0-2 2v9m25-11h9a2 2 0 0 1 2 2v9M6 31v9a2 2 0 0 0 2 2h9m25-11v9a2 2 0 0 1-2 2h-9M7 24h34" />
+              </svg>
+              Quét mã vé bằng camera
+            </button>
+            <p class="scan-divider">hoặc</p>
             <form id="checkin-form" class="theater-checkin">
               <label for="ticket-code">Mã vé</label>
               <input
@@ -253,13 +268,6 @@
                 required
                 placeholder="Quét hoặc nhập mã vé"
               />
-              <button
-                id="checkin-camera-start"
-                type="button"
-                class="account-button"
-              >
-                Mở camera
-              </button>
               <button type="submit" class="nut">Soát vé vào rạp</button>
             </form>
             <p class="loi" id="checkin-error" role="alert"></p>

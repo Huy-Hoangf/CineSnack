@@ -1,0 +1,89 @@
+.orders-page #noi-dung {
+  width: min(1280px, calc(100% - 44px));
+  padding-block: 24px;
+}
+.orders-page #noi-dung > h1 { margin: 0; font-size: clamp(23px, 2.5vw, 36px); }
+.orders-page .orders-grid {
+  gap: 16px;
+  margin-top: 16px;
+}
+.orders-page .orders-grid .khung {
+  padding: 16px;
+  background: var(--surface);
+}
+.orders-page .orders-grid h2 { margin-top: 0; font-size: 20px; }
+.orders-page .guest-order-note { font-size: 13px; margin-top: 12px; }
+.orders-page .order-detail { margin-top: 12px; }
+.order-success {
+  padding: 18px 12px;
+  margin-bottom: 12px;
+  border: 1px solid #b7d9c4;
+  border-radius: var(--bo-goc-khung);
+  background: #f3faf6;
+  color: var(--success);
+  text-align: center;
+}
+.order-success-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: #15803d;
+  color: white;
+  font-size: 26px;
+  font-weight: 700;
+}
+.order-success h3 { margin: 0 0 4px; font-size: 20px; }
+.order-success p { overflow-wrap: anywhere; }
+.orders-page .order-show,
+.orders-page .electronic-ticket {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--bo-goc-khung);
+  background: #fbfaf8;
+}
+.orders-page .order-show > h3,
+.orders-page .electronic-ticket h3 { margin: 0 0 4px; font-size: 17px; }
+.orders-page .electronic-ticket .ticket-codes {
+  margin: 0;
+  color: var(--text);
+}
+.orders-page .electronic-ticket .ticket-codes summary { min-height: 44px; }
+.orders-page .electronic-ticket .ticket-codes ul {
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.orders-page .electronic-ticket .ticket-codes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+}
+.orders-page .electronic-ticket .ticket-qr { flex-shrink: 0; background: white; }
+.orders-page #tong-tien-don { color: var(--brand-hover); font-weight: 700; }
+@media (max-width: 760px) {
+  .orders-page #noi-dung { width: calc(100% - 24px); padding-block: 14px; }
+  .orders-page .orders-grid { gap: 10px; margin-top: 10px; }
+  .orders-page .orders-grid .khung { padding: 12px; }
+  .orders-page .order-detail dl > div { flex-wrap: nowrap; gap: 12px; }
+  .orders-page .order-detail dd { text-align: right; }
+}
+.orders-page .order-view-ticket { margin-top: 8px; color: var(--brand-hover); border-color: var(--brand); }
+
+@media (max-width: 760px) {
+  .orders-page #noi-dung:has(.order-success) {
+    display: flex;
+    flex-direction: column;
+  }
+  .orders-page #noi-dung:has(.order-success) #orders-login { display: none; }
+  .orders-page #noi-dung:has(.order-success) #guest-order-note { order: 1; }
+  .orders-page .electronic-ticket .ticket-codes li { display: grid; justify-items: start; }
+}

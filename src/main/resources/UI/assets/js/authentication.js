@@ -1,5 +1,87 @@
 "use strict";
+
+window.CineSnackWorkspace = (() => {
+  const items = [
+    { id: "baocao", label: "Tổng quan", role: "QUAN_TRI" },
+    { id: "don", label: "Đơn hàng" },
+    { id: "xem-lich", label: "Xem lịch & ghế", role: "NHAN_VIEN", href: "booking.html" },
+    { id: "ban-tai-quay", label: "Tạo đơn tại quầy", role: "NHAN_VIEN", href: "booking.html?mode=counter" },
+    { id: "ve", label: "Nhận vé / Soát vé", href: "theater.html#check-in" },
+    { id: "giao", label: "Giao bắp nước" },
+    { id: "phong", label: "Phòng & ghế", role: "QUAN_TRI", href: "theater.html" },
+    { id: "phim", label: "Quản lý phim", role: "QUAN_TRI" },
+    { id: "suat", label: "Lịch chiếu", role: "QUAN_TRI" },
+    { id: "bap", label: "Bắp nước", role: "QUAN_TRI" },
+    { id: "giamgia", label: "Mã giảm giá", role: "QUAN_TRI" },
+    { id: "nhanvien", label: "Nhân sự", role: "QUAN_TRI" },
+  ];
+  function render(nav, role, inAdmin = false) {
+    const links = items.filter((item) => !item.role || item.role === role).map((item) => {
+      const isSection = inAdmin && !item.href;
+      const link = document.createElement(isSection ? "button" : "a");
+      link.className = "workspace-nav";
+      link.dataset.workspaceItem = item.id;
+      link.textContent = item.label;
+      if (isSection) {
+        link.type = "button";
+        link.dataset.muc = item.id;
+        link.setAttribute("aria-controls", "muc-" + item.id);
+        link.setAttribute("aria-pressed", "false");
+      } else {
+        link.href = item.href || "admin.html?muc=" + item.id;
+      }
+      return link;
+    });
+    nav.replaceChildren(...links);
+  }
+  function attach(role, current) {
+    const content = document.getElementById("noi-dung");
+    const grid = document.createElement("div");
+    const sidebar = document.createElement("aside");
+    const caption = document.createElement("p");
+    const menu = document.createElement("button");
+    const nav = document.createElement("nav");
+    grid.className = "workspace-grid workspace-route-grid";
+    sidebar.className = "workspace-sidebar";
+    caption.className = "workspace-caption";
+    caption.textContent = "CINESNACK · VẬN HÀNH";
+    menu.type = "button";
+    menu.id = "ops-menu";
+    menu.setAttribute("aria-controls", "ops-navigation");
+    nav.id = "ops-navigation";
+    nav.className = "quan-tri-dieu-huong";
+    nav.setAttribute("aria-label", "Không gian làm việc");
+    render(nav, role);
+    sidebar.append(caption, menu, nav);
+    content.before(grid);
+    grid.append(sidebar, content);
+    document.body.classList.add("workspace-route-page");
+    const logo = document.querySelector(".web-dau .thuong-hieu");
+    if (logo) logo.href = "admin.html";
+    const roleLabel = role === "QUAN_TRI" ? "Quản trị viên" : "Nhân viên quầy";
+    function select(id) {
+      const item = items.find((entry) => entry.id === id);
+      menu.textContent = item ? roleLabel + " · " + item.label : roleLabel;
+      menu.setAttribute("aria-expanded", "false");
+      for (const link of nav.querySelectorAll("a")) {
+        if (link.dataset.workspaceItem === id) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    select(current);
+    menu.addEventListener("click", () => {
+      menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
+    });
+    nav.addEventListener("click", (event) => {
+      if (event.target.closest("a")) menu.setAttribute("aria-expanded", "false");
+    });
+    return select;
+  }
+  return { render, attach };
+})();
+
 (async () => {
+  if (!document.querySelector(".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan")) return;
   document.querySelectorAll(".chinh-dieu-huong").forEach((menu) => {
     const khung = document.createElement("div");
     khung.className = "dieu-huong-khung";
@@ -13,6 +95,17 @@
     menu.addEventListener("scroll", update);
     window.addEventListener("resize", update);
     update();
+  });
+  document.querySelectorAll(".mobile-navigation").forEach((menu) => {
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a")) menu.open = false;
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      }
+    });
   });
   const form = document.querySelector("#bieu-mau-tai-khoan");
   const loginButton = document.querySelector("#gui-tai-khoan");
@@ -49,6 +142,12 @@
     document
       .querySelectorAll(".dau-nut")
       .forEach((node) => { node.textContent = "Xem lịch & ghế"; });
+  if (workRole && (/\/booking\.html$/.test(location.pathname) || counterCheckout && /\/checkout\.html$/.test(location.pathname))) {
+    const counterBooking = user.role === "NHAN_VIEN" &&
+      new URLSearchParams(location.search).get("mode") === "counter";
+    document.body.classList.add("ops");
+    CineSnackWorkspace.attach(user.role, counterBooking ? "ban-tai-quay" : "xem-lich");
+  }
   const returnTo = location.pathname + location.search;
   for (const box of document.querySelectorAll(".account-actions")) {
     box.replaceChildren();
@@ -167,6 +266,8 @@
         cheDo = tab.dataset.cheDo;
         message.textContent = "";
         hienThiCheDoNoListeners();
+        const firstField = cheDo === "register" ? "#ho-ten" : "#email";
+        document.querySelector(firstField).focus();
       });
     });
     hienThiCheDoNoListeners();
@@ -188,6 +289,8 @@
     const hint = document.querySelector("#goi-y-mat-khau");
     const password = document.querySelector("#mat-khau");
     if (title) title.textContent = dangKy ? "Đăng ký" : "Đăng nhập";
+    const modeNote = document.querySelector("[data-auth-mode-note]");
+    if (modeNote) modeNote.textContent = dangKy ? "Đã có tài khoản?" : "Chưa có tài khoản?";
     if (description)
       description.textContent = dangKy
         ? "Tạo tài khoản khách hàng CineSnack."

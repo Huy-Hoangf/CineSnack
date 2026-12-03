@@ -3,80 +3,67 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0769b1" />
+    <meta name="theme-color" content="#a33128" />
     <title>Đặt vé | CineSnack</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
     <link rel="stylesheet" href="../assets/css/app.css?v=2" />
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
     <script src="../assets/js/booking-summary.js" defer></script>
-    <script src="../assets/js/booking.js?v=2" defer></script>
+    <script src="../assets/js/booking.js?v=4" defer></script>
     <link rel="stylesheet" href="../assets/css/authentication.css" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
-    <script src="../assets/js/authentication.js?v=2" defer></script>
+    <script src="../assets/js/authentication.js?v=8" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
+    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
+    <link rel="stylesheet" href="../assets/css/booking-layout.css" media="screen" />
+    <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
   </head>
-  <body class="ung-dung-trang account-enabled">
+  <body class="ung-dung-trang account-enabled booking-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
-    <div class="thanh-tren">
-      <div class="bao thanh-tren-trong">
-        <span>Một chiếc vé. Cả thế giới điện ảnh.</span
-        ><a href="index.html#ve-cinesnack"
-          >Về CineSnack <span aria-hidden="true">↗</span></a
-        >
-      </div>
-    </div>
     <header class="web-dau">
       <div class="bao dau-trong">
-        <a
-          class="thuong-hieu"
-          href="index.html"
-          aria-label="CineSnack — Trang chủ"
-          ><svg viewBox="0 0 40 40" aria-hidden="true">
-            <rect
-              x="3"
-              y="7"
-              width="34"
-              height="26"
-              rx="7"
-              fill="currentColor"
-            />
+        <a class="thuong-hieu" href="index.html" aria-label="CineSnack — Trang chủ">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
             <path d="m17 14 11 6-11 6z" fill="white" />
-            <path
-              d="M8 12v3m0 10v3m24-16v3m0 10v3"
-              stroke="white"
-              stroke-width="2"
-            /></svg
-          ><span
-            >Cine<span class="thuong-hieu-nhan">Snack</span
-            ><small>CINEMA & MORE</small></span
-          ></a
-        >
+            <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" />
+          </svg>
+          <span>Cine<span class="thuong-hieu-nhan">Snack</span></span>
+        </a>
         <nav class="chinh-dieu-huong" aria-label="Điều hướng chính">
-          <a href="movies.html">Phim</a
-          ><a
-            href="booking.html"
-            class="dieu-huong-dang-chon"
-            aria-current="page"
-            >Lịch chiếu</a
-          ><a href="index.html#uu-dai">Ưu đãi</a
-          ><a href="index.html#bap-nuoc">Bắp & nước</a
-          ><a href="index.html#ve-cinesnack">Rạp CineSnack</a>
+          <a href="index.html">Trang chủ</a>
+          <a href="movies.html">Phim</a>
+          <a href="booking.html" class="dieu-huong-dang-chon" aria-current="page">Lịch chiếu</a>
+          <a href="index.html#bap-nuoc">Combo</a>
         </nav>
-        <div class="account-actions">
-          <a class="account-login" href="authentication.html?mode=login"
-            >Đăng nhập</a
-          >
-          <a class="nut" href="orders.html">Đơn của tôi</a>
+        <div class="header-tools">
+          <details class="mobile-navigation">
+            <summary aria-label="Điều hướng">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </summary>
+            <nav class="mobile-navigation-links" aria-label="Điều hướng chính">
+              <a href="index.html">Trang chủ</a>
+              <a href="movies.html">Phim</a>
+              <a href="booking.html" class="dieu-huong-dang-chon" aria-current="page">Lịch chiếu</a>
+              <a href="index.html#bap-nuoc">Combo</a>
+            </nav>
+          </details>
+          <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 4.5 4.5" />
+            </svg>
+          </a>
+          <div class="account-actions">
+            <a class="account-login" href="authentication.html?mode=login"
+              >Đăng nhập</a
+            >
+            <a class="nut" href="orders.html">Đơn của tôi</a>
+          </div>
         </div>
-        <a class="nut dau-nut" href="booking.html"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"
-            /></svg
-          >Đặt vé ngay</a
-        >
       </div>
     </header>
 
@@ -90,13 +77,10 @@
         <div class="bao">
           <nav class="duong-dan" aria-label="Đường dẫn">
             <a href="index.html">Trang chủ</a><span aria-hidden="true">/</span
-            ><span>Chọn chỗ cho cuộc hẹn</span>
+            ><span>Đặt vé</span>
           </nav>
-          <h1>Chọn chỗ cho cuộc hẹn</h1>
-          <p>
-            Một chiếc ghế ưng ý. Một bộ phim thật hay. Một buổi xem phim đáng
-            nhớ.
-          </p>
+          <h1>Đặt vé</h1>
+          <p>Chọn phim, suất chiếu và ghế.</p>
         </div>
       </section>
       <div id="booking-view-note" class="bao thong-bao" hidden>
@@ -105,18 +89,29 @@
       </div>
       <ol class="tien-trinh-buoc bao" aria-label="Tiến trình đặt vé">
         <li class="hien-tai" aria-current="step">
-          <span>1</span>Chọn phim & ghế
+          <span>1</span>Chọn ghế
         </li>
-        <li class=""><span>2</span>Thông tin & thanh toán</li>
+        <li class=""><span>2</span>Thanh toán</li>
         <li class=""><span>3</span>Hoàn tất</li>
       </ol>
+      <p class="bao loi booking-error" id="dat-ve-loi" role="alert"></p>
       <div class="bao dat-ve-bo-cuc">
         <div class="dat-ve-noi-dung">
-          <section class="khung" aria-labelledby="suat-tieu-de">
+          <section class="khung booking-options" aria-labelledby="suat-tieu-de">
             <div class="khung-tieu-de">
               <div>
                 <h2 id="suat-tieu-de">Phim & suất chiếu</h2>
-                <p>Chọn suất chiếu đang nhận đặt vé của rạp.</p>
+              </div>
+            </div>
+            <div class="tom-tat-phim booking-film">
+              <img
+                id="tom-tat-anh"
+                alt=""
+                width="80"
+                height="120"
+              />
+              <div>
+                <h2 id="tom-tat-tieu-de">Chọn phim hoặc bắp nước</h2>
               </div>
             </div>
             <label for="chon-phim" class="o-nhan">Bộ phim của bạn</label
@@ -144,6 +139,7 @@
               </legend>
               <div class="chon-gio" id="chon-gio"></div>
             </fieldset>
+            <p id="booking-room" class="booking-room" hidden></p>
             <p class="goi-y" id="lua-chon-ghi-chu" role="status">
               Đổi phim hoặc suất chiếu sẽ xóa các ghế đã chọn.
             </p>
@@ -151,7 +147,7 @@
           <section class="khung ghe-khung" aria-labelledby="ghe-tieu-de">
             <div class="khung-tieu-de">
               <div>
-                <h2 id="ghe-tieu-de" tabindex="-1">Chọn ghế yêu thích</h2>
+                <h2 id="ghe-tieu-de" tabindex="-1">Sơ đồ ghế</h2>
                 <p>Tối đa 10 ghế mỗi đơn. Giá lấy từ suất chiếu.</p>
               </div>
             </div>
@@ -168,7 +164,7 @@
                   aria-label="Sơ đồ ghế; cuộn ngang nếu cần"
                 >
                   <div class="ghe-so-do">
-                    <div class="man-hinh"><span>MÀN HÌNH</span></div>
+                    <div class="man-hinh"><span>Màn hình</span></div>
                     <div id="hang-ghe"></div>
                   </div>
                 </div>
@@ -183,33 +179,18 @@
                 ><span><i class="chu-thich-ghe da-dat"></i>Đã đặt</span>
               </div>
             </div>
+            <button type="button" class="chu-lien-ket booking-clear" id="ghe-bo-chon" hidden>Bỏ chọn tất cả ghế</button>
             <p class="loi" id="ghe-loi" role="alert"></p>
-          </section>
-          <section class="khung" id="combo" aria-labelledby="combo-tieu-de">
-            <div class="khung-tieu-de">
-              <div>
-                <h2 id="combo-tieu-de">Thêm chút giòn, thêm chút vui</h2>
-                <p>Combo bắp nước cho bộ phim thêm trọn vẹn.</p>
-              </div>
-            </div>
-            <div id="chon-combo" class="chon-combo"></div>
+            <button type="button" class="nut phu" id="ghe-thu-lai" hidden>Thử tải ghế lại</button>
           </section>
         </div>
         <aside class="khung don-tom-tat" aria-label="Tóm tắt lựa chọn">
-          <span class="nhan-dau">CUỘC HẸN CỦA BẠN</span>
-          <div class="tom-tat-phim">
-            <img
-              id="tom-tat-anh"
-              src="../assets/images/movies/dune.jpg"
-              alt=""
-              width="80"
-              height="120"
-            />
-            <div>
-              <h2 id="tom-tat-tieu-de">Chọn phim hoặc bắp nước</h2>
-            </div>
-          </div>
+          <h2>Thông tin đặt vé</h2>
           <dl class="tom-tat-chi-tiet">
+            <div>
+              <dt>Phim</dt>
+              <dd id="booking-summary-movie">—</dd>
+            </div>
             <div>
               <dt>Suất chiếu</dt>
               <dd id="tom-tat-suat">—</dd>
@@ -227,8 +208,16 @@
               <dd id="tom-tat-tienBap">0 ₫</dd>
             </div>
           </dl>
+          <section class="booking-combo" id="combo" aria-labelledby="combo-tieu-de">
+            <div class="khung-tieu-de">
+              <div>
+                <h3 id="combo-tieu-de">Chọn combo <span>(tùy chọn)</span></h3>
+              </div>
+            </div>
+            <div id="chon-combo" class="chon-combo"></div>
+          </section>
           <div class="tom-tat-tong">
-            <span>Tổng cộng</span
+            <span>Tổng thanh toán</span
             ><strong id="tom-tat-tong" aria-live="polite" aria-atomic="true"
               >0 ₫</strong
             >
@@ -237,7 +226,6 @@
             Tiếp tục thanh toán <span aria-hidden="true">↗</span>
           </button>
           <p class="goi-y" id="tiep-goi-y">Chọn ít nhất 1 ghế để tiếp tục.</p>
-          <p class="loi" id="dat-ve-loi" role="alert"></p>
           <p class="tom-tat-ghi-chu">
             Lựa chọn chưa được giữ chỗ. Ghế chỉ được giữ sau khi tạo đơn thành
             công.

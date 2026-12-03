@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { chuanBi } = require("./helpers.cjs");
 
-test("staff searches SePay reviews and retries only a failed invoice email", async t => {
+test("staff searches orders and retries only a failed invoice email", async t => {
   const app = await chuanBi(t);
   const page = await app.trangMoi();
   const customer = await app.trangMoi();
@@ -15,14 +15,8 @@ test("staff searches SePay reviews and retries only a failed invoice email", asy
   const order = await orderResponse.json();
   app.orders.get(order.code).order.status = "DA_THANH_TOAN";
   const date = new Date().toISOString();
-  const review = { orderCode: order.code, transactionId: "7123", amount: 50000,
-    expectedAmount: 59000, receivedAt: date, reason: "SAI_SO_TIEN" };
   let attempts = [{ id: 1, staffId: null, status: "FAILED", updatedAt: date }];
   let retryCount = 0;
-  await page.route("**/api/admin/orders/sepay-review?**", route => {
-    const q = new URL(route.request().url()).searchParams.get("q");
-    return route.fulfill({ json: !q || review.transactionId.includes(q) ? [review] : [] });
-  });
   await page.route(`**/api/admin/orders/${order.code}/invoice-email`, route =>
     route.fulfill({ json: attempts }));
   await page.route(`**/api/admin/orders/${order.code}/invoice-email/retry`, route => {
@@ -33,12 +27,12 @@ test("staff searches SePay reviews and retries only a failed invoice email", asy
   });
 
   await app.dangNhap(page, "nhanvien@example.test", "admin.html");
-  await page.getByRole("button", { name: "Cần đối soát" }).click();
-  await page.locator("#doi-soat-list").getByText("Sai số tiền").waitFor();
-  await page.locator("#quan-tri-don-tim").fill("khong-khop");
-  await page.locator("#doi-soat-list").getByText(/Không có giao dịch/).waitFor();
-  await page.locator("#quan-tri-don-tim").fill("7123");
-  await page.locator("#doi-soat-list").getByRole("button", { name: "Xem đơn" }).click();
+  await page.locator("#quan-tri-don-tim").waitFor();
+  assert.equal(await page.locator("#tra-don-form, #don-doi-soat").count(), 0);
+  await page.locator("#quan-tri-don-tim").fill(order.code);
+  await page.getByRole("button", { name: "Tìm kiếm" }).click();
+  await page.getByRole("row").filter({ hasText: order.code })
+    .getByRole("button", { name: "Xem đơn" }).click();
   const dialog = page.locator("#don-hop");
   const email = dialog.locator(".invoice-email");
   await dialog.locator("#trang-thai-don").filter({ hasText: "Đã thanh toán" }).waitFor();

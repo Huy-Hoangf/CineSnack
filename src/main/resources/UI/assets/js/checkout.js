@@ -31,6 +31,9 @@
     openQr = document.querySelector("#checkout-open-qr"),
     downloadQr = document.querySelector("#checkout-download-qr"),
     qrStatus = document.querySelector("#checkout-qr-action-status");
+  const hienNutThanhToan = (total) => {
+    nut.textContent = user?.role === "NHAN_VIEN" ? "Tạo đơn tại quầy" : "Thanh toán " + total;
+  };
   let currentQr = null;
   let currentQrPngUrl = null;
   let deadline = null;
@@ -124,6 +127,7 @@
     );
     document.querySelector("#tom-tat-tong").textContent = total;
     document.querySelector("#xac-nhan-tong").textContent = total;
+    hienNutThanhToan(total);
   }
   function resetDiscount(message) {
     previewVersion++;
@@ -222,6 +226,7 @@
       document.querySelector("#checkout-login").hidden = false;
     }
     voucher.hidden = user?.role === "NHAN_VIEN";
+    hienNutThanhToan(document.querySelector("#tom-tat-tong").textContent);
     nut.disabled = false;
   } catch (e) {
     loi.textContent = e.message;

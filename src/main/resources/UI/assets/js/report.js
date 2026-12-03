@@ -21,6 +21,42 @@ window.CineSnackReport = (() => {
     start.setUTCDate(start.getUTCDate() - days + 1);
     form.elements.from.value = start.toISOString().slice(0, 10);
   }
+  function netRevenueChart(days) {
+    const panel = node("section", null, "workspace-card report-net");
+    panel.append(node("h2", "Doanh thu sau giảm theo ngày"));
+    const values = days.map((day) => Number(day.totalRevenue));
+    const peak = Math.max(0, ...values);
+    const low = Math.min(0, ...values);
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "report-net-graph");
+    svg.setAttribute("viewBox", "0 0 640 180");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Đường doanh thu sau giảm. Số liệu từng ngày nằm trong bảng chi tiết.");
+    const points = values.map((value, index) => [
+      8 + 624 * index / (values.length - 1),
+      171 - 162 * (value - low) / (peak - low || 1),
+    ]);
+    const series = points.map((point) => point.join(",")).join(" ");
+    const baseline = 171 - 162 * (0 - low) / (peak - low || 1);
+    const fill = document.createElementNS(ns, "polygon");
+    fill.setAttribute("points", "8," + baseline + " " + series + " 632," + baseline);
+    fill.setAttribute("fill", "var(--selected)");
+    const line = document.createElementNS(ns, "polyline");
+    line.setAttribute("points", series);
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke", "var(--brand)");
+    line.setAttribute("stroke-width", "2.5");
+    line.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.append(fill, line);
+    const scale = node("div", null, "report-net-axis");
+    scale.append(node("span", money(low)), node("span", "Mốc cao nhất " + money(peak)));
+    const range = node("div", null, "report-net-range");
+    range.append(node("span", dateLabel(days[0].date)), node("span", dateLabel(days[days.length - 1].date)));
+    panel.append(scale, svg, range);
+    return panel;
+  }
   function render(days) {
     const total = {
       orders: 0,
@@ -55,6 +91,9 @@ window.CineSnackReport = (() => {
     if (!total.orders) {
       result.append(node("p", "Chưa có đơn đã thanh toán trong khoảng này."));
     }
+    const overview = node("div", null, "report-overview");
+    if (days.length > 1) overview.append(netRevenueChart(days));
+    result.append(overview);
     const panel = node("section", null, "workspace-card report-panel");
     const legend = node("p", null, "report-legend");
     legend.append(
@@ -172,7 +211,7 @@ window.CineSnackReport = (() => {
             money(total.snackRevenue),
         ),
       );
-    result.append(composition);
+    overview.append(composition);
     const tablePanel = node("section", null, "workspace-card");
     tablePanel.append(node("h2", "Chi tiết theo ngày"));
     const table = node("table", null, "workspace-table report-table");
@@ -216,7 +255,12 @@ window.CineSnackReport = (() => {
       body.append(row);
     }
     table.append(body);
-    tablePanel.append(table);
+    const tableScroll = node("div", null, "bang-cuon report-table-scroll");
+    tableScroll.tabIndex = 0;
+    tableScroll.setAttribute("role", "region");
+    tableScroll.setAttribute("aria-label", "Bảng chi tiết doanh thu theo ngày");
+    tableScroll.append(table);
+    tablePanel.append(tableScroll);
     result.append(tablePanel);
   }
   async function load() {
