@@ -14,6 +14,7 @@ async function checkout(t) {
   await app.mo(page, "checkout.html");
   await page.locator("#khach-email").fill("buyer@example.test");
   await page.locator("#mau-dong-y").check();
+  await page.locator("#xac-nhan-tieu-de").click();
   return page;
 }
 

@@ -7,72 +7,63 @@
       name="description"
       content="CineSnack — Khám phá phim, chọn vé và tận hưởng những khoảnh khắc điện ảnh cùng bắp nước yêu thích."
     />
-    <meta name="theme-color" content="#0769b1" />
+    <meta name="theme-color" content="#a33128" />
     <title>CineSnack | Hẹn nhau ở rạp</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
     <link rel="stylesheet" href="../assets/css/authentication.css?v=3" />
-    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=4" />
+    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=5" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/authentication.js?v=5" defer></script>
+    <script src="../assets/js/authentication.js?v=7" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
-    <script src="../assets/js/home.js?v=4" defer></script>
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
+    <script src="../assets/js/home.js?v=7" defer></script>
+    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
+    <link rel="stylesheet" href="../assets/css/home.css?v=3" />
   </head>
-  <body class="account-enabled">
+  <body class="account-enabled home-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
-    <div class="thanh-tren">
-      <div class="bao thanh-tren-trong">
-        <span>CineSnack</span
-        ><a href="#ve-cinesnack"
-          >Về CineSnack <span aria-hidden="true">↗</span></a
-        >
-      </div>
-    </div>
     <header class="web-dau">
       <div class="bao dau-trong">
-        <a
-          class="thuong-hieu"
-          href="index.html"
-          aria-label="CineSnack — Trang chủ"
-          ><svg viewBox="0 0 40 40" aria-hidden="true">
-            <rect
-              x="3"
-              y="7"
-              width="34"
-              height="26"
-              rx="7"
-              fill="currentColor"
-            />
+        <a class="thuong-hieu" href="index.html" aria-label="CineSnack — Trang chủ">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
             <path d="m17 14 11 6-11 6z" fill="white" />
-            <path
-              d="M8 12v3m0 10v3m24-16v3m0 10v3"
-              stroke="white"
-              stroke-width="2"
-            /></svg
-          ><span
-            >Cine<span class="thuong-hieu-nhan">Snack</span
-            ><small>CINEMA & MORE</small></span
-          ></a
-        >
+            <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" />
+          </svg>
+          <span>Cine<span class="thuong-hieu-nhan">Snack</span></span>
+        </a>
         <nav class="chinh-dieu-huong" aria-label="Điều hướng chính">
-          <a href="#phim" class="dieu-huong-dang-chon">Phim</a
-          ><a href="booking.html">Lịch chiếu</a><a href="#uu-dai">Ưu đãi</a
-          ><a href="#bap-nuoc">Bắp & nước</a
-          ><a href="#ve-cinesnack">Rạp CineSnack</a>
+          <a href="index.html" class="dieu-huong-dang-chon" aria-current="page">Trang chủ</a>
+          <a href="movies.html">Phim</a>
+          <a href="booking.html">Lịch chiếu</a>
+          <a href="index.html#bap-nuoc">Combo</a>
         </nav>
-        <div class="account-actions">
-          <a class="account-login" href="authentication.html?mode=login"
-            >Đăng nhập</a
-          >
-          <a class="nut" href="orders.html">Đơn của tôi</a>
+        <div class="header-tools">
+          <details class="mobile-navigation">
+            <summary aria-label="Điều hướng">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </summary>
+            <nav class="mobile-navigation-links" aria-label="Điều hướng chính">
+              <a href="index.html" class="dieu-huong-dang-chon" aria-current="page">Trang chủ</a>
+              <a href="movies.html">Phim</a>
+              <a href="booking.html">Lịch chiếu</a>
+              <a href="index.html#bap-nuoc">Combo</a>
+            </nav>
+          </details>
+          <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 4.5 4.5" />
+            </svg>
+          </a>
+          <div class="account-actions">
+            <a class="account-login" href="authentication.html?mode=login"
+              >Đăng nhập</a
+            >
+            <a class="nut" href="orders.html">Đơn của tôi</a>
+          </div>
         </div>
-        <a class="nut dau-nut" href="booking.html"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"
-            /></svg
-          >Đặt vé ngay</a
-        >
       </div>
     </header>
     <main id="noi-dung">
@@ -86,15 +77,13 @@
           <img
             id="noi-bat-nen"
             class="noi-bat-nen"
-            src="../assets/images/banners/dune-hero.jpg"
             alt=""
             aria-hidden="true"
           />
           <img
             id="noi-bat-anh"
             class="noi-bat-anh"
-            src="../assets/images/banners/dune-hero.jpg"
-            alt="Các nhân vật trong Dune: Hành tinh cát – Phần hai"
+            alt="" aria-hidden="true"
             width="2000"
             height="3000"
             fetchpriority="high"
@@ -105,9 +94,17 @@
             <p class="noi-bat-nhan">Phim đang chiếu</p>
             <h1 id="noi-bat-tieu-de"></h1>
             <p id="noi-bat-thong-tin" class="noi-bat-thong-tin"></p>
-            <a id="noi-bat-dat-ve" href="movies.html" class="nut noi-bat-nut"
-              >Đặt vé</a
-            >
+            <p id="noi-bat-mo-ta" class="noi-bat-mo-ta" hidden></p>
+            <div class="noi-bat-hanh-dong">
+              <a id="noi-bat-dat-ve" href="movies.html" class="nut noi-bat-nut">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3" /></svg>
+                Đặt vé ngay
+              </a>
+              <a href="booking.html?snacks=1#combo" class="nut phu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 2 12h10l2-12M4 9h16M14 9l1-6 4-1M9 9l1 12m4-12-1 12" /></svg>
+                Chỉ mua bắp nước
+              </a>
+            </div>
             <div class="banner-dieu-khien" id="banner-dieu-khien" hidden>
               <button
                 type="button"
@@ -119,7 +116,8 @@
                   <path d="m15 5-7 7 7 7" />
                 </svg>
               </button>
-              <span id="banner-vi-tri" aria-live="off"></span>
+              <span id="banner-vi-tri" class="banner-vi-tri" aria-live="off"></span>
+              <div id="banner-cham" aria-hidden="true"></div>
               <button
                 type="button"
                 class="banner-nav"
@@ -130,59 +128,25 @@
                   <path d="m9 5 7 7-7 7" />
                 </svg>
               </button>
-              <button
-                type="button"
-                class="banner-toggle"
-                id="banner-dung"
-                aria-pressed="false"
-              >
-                Tạm dừng
-              </button>
             </div>
           </div>
         </div>
       </section>
-      <section class="bao phim-muc" id="phim" aria-labelledby="phim-tieu-de">
+      <section class="bao phim-muc home-movies" id="phim" aria-labelledby="phim-tieu-de">
         <div class="muc-tieu-de">
-          <div>
-            <h2 id="phim-tieu-de">Phim tại CineSnack</h2>
-          </div>
-          <a class="chu-lien-ket" href="movies.html"
-            >Tất cả phim <span aria-hidden="true">↗</span></a
-          >
+          <h2 id="phim-tieu-de">Phim đang chiếu</h2>
+          <a class="chu-lien-ket" href="movies.html">Xem tất cả <span aria-hidden="true">›</span></a>
         </div>
-        <div class="phim-tab">
-          <input
-            class="tab-o"
-            type="radio"
-            name="movie-status"
-            id="dang-chieu"
-            checked
-          /><label for="dang-chieu" class="tab-nhan dang-nhan"
-            >Phim đang chiếu <span>—</span></label
-          >
-          <input
-            class="tab-o"
-            type="radio"
-            name="movie-status"
-            id="sap-chieu"
-          /><label for="sap-chieu" class="tab-nhan chieu-nhan"
-            >Phim sắp chiếu <span>—</span></label
-          >
-          <div
-            class="phim-luoi dang-luoi"
-            role="region"
-            aria-label="Phim đang chiếu"
-          ></div>
-          <div
-            class="phim-luoi chieu-luoi"
-            role="region"
-            aria-label="Phim sắp chiếu"
-          ></div>
+        <p class="home-catalog-status" role="status" id="dang-chieu-status">Đang tải phim…</p>
+        <div class="phim-luoi dang-luoi"></div>
+      </section>
+      <section class="bao phim-muc home-movies home-upcoming" id="sap-chieu" aria-labelledby="sap-chieu-tieu-de">
+        <div class="muc-tieu-de">
+          <h2 id="sap-chieu-tieu-de">Sắp chiếu</h2>
+          <a class="chu-lien-ket" href="movies.html?status=SAP_CHIEU">Xem tất cả <span aria-hidden="true">›</span></a>
         </div>
-        <p class="mau-ghi-chu">
-          Danh sách phim được cập nhật từ hệ thống của rạp.
-        </p>
+        <p class="home-catalog-status" role="status" id="sap-chieu-status">Đang tải phim…</p>
+        <div class="phim-luoi chieu-luoi"></div>
       </section>
       <section class="uu-dai-muc" id="uu-dai" aria-labelledby="uu-dai-tieu-de">
         <div class="bao">
@@ -231,6 +195,8 @@
           >Cine<span>Snack</span></a
         >
         <p>Hẹn nhau ở rạp. Vui trọn từng khoảnh khắc.</p>
+        <a href="#uu-dai">Ưu đãi</a>
+        <a href="#ve-cinesnack">Về CineSnack</a>
         <a href="admin.html">Quản trị</a><span>© CineSnack 2026</span>
       </div>
     </footer>

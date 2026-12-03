@@ -3,15 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0769b1" />
+    <meta name="theme-color" content="#a33128" />
     <title>Đăng nhập | CineSnack</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
     <link rel="stylesheet" href="../assets/css/authentication.css?v=3" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=3" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/authentication.js?v=4" defer></script>
+    <script src="../assets/js/authentication.js?v=7" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
+    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
+    <link rel="stylesheet" href="../assets/css/account-layout.css" media="screen" />
   </head>
   <body class="authentication-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
@@ -22,31 +23,18 @@
           href="index.html"
           aria-label="CineSnack — Trang chủ"
         >
-          <span
-            >Cine<span class="thuong-hieu-nhan">Snack</span
-            ><small>CINEMA & MORE</small></span
-          >
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
+            <path d="m17 14 11 6-11 6z" fill="white" />
+            <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" />
+          </svg>
+          <span>Cine<span class="thuong-hieu-nhan">Snack</span></span>
         </a>
         <a class="chu-lien-ket" href="index.html">Về trang chủ</a>
       </div>
     </header>
     <main id="noi-dung" class="authentication-main">
       <section class="authentication-card" aria-labelledby="tieu-de-tai-khoan">
-        <!-- Chọn đăng nhập hoặc đăng ký. -->
-        <nav class="authentication-tabs" aria-label="Tài khoản">
-          <a
-            class="account-login"
-            href="authentication.html?mode=login"
-            data-che-do="login"
-            >Đăng nhập</a
-          >
-          <a
-            class="account-login"
-            href="authentication.html?mode=register"
-            data-che-do="register"
-            >Đăng ký</a
-          >
-        </nav>
         <h1 id="tieu-de-tai-khoan">Đăng nhập</h1>
         <p id="mo-ta-tai-khoan" class="authentication-description">
           Chào mừng bạn trở lại với CineSnack.
@@ -76,6 +64,7 @@
               name="email"
               type="email"
               autocomplete="email"
+              placeholder="Nhập email"
               maxlength="150"
               required
             />
@@ -88,6 +77,7 @@
                 name="matKhau"
                 type="password"
                 autocomplete="current-password"
+                placeholder="Nhập mật khẩu"
                 required
                 aria-describedby="goi-y-mat-khau"
               />
@@ -148,6 +138,21 @@
             tabindex="-1"
           ></p>
         </form>
+        <nav class="authentication-tabs" aria-label="Tài khoản">
+          <span data-auth-mode-note>Chưa có tài khoản?</span>
+          <a
+            class="account-login"
+            href="authentication.html?mode=login"
+            data-che-do="login"
+            >Đăng nhập</a
+          >
+          <a
+            class="account-login"
+            href="authentication.html?mode=register"
+            data-che-do="register"
+            >Đăng ký</a
+          >
+        </nav>
         <!-- Thông báo trạng thái hiện tại và lựa chọn Guest. -->
         <a class="guest-button" href="index.html" data-tiep-tuc-khach
           >Tiếp tục với tư cách khách (Guest)</a

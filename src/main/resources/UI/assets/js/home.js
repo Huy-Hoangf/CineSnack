@@ -16,38 +16,50 @@
     const dieuKhien = document.querySelector("#banner-dieu-khien");
     const truoc = document.querySelector("#banner-truoc"),
       sau = document.querySelector("#banner-sau");
-    const dung = document.querySelector("#banner-dung"),
-      viTri = document.querySelector("#banner-vi-tri");
+    const datVe = document.querySelector("#noi-bat-dat-ve"),
+      viTri = document.querySelector("#banner-vi-tri"),
+      anh = document.querySelector("#noi-bat-anh"),
+      nen = document.querySelector("#noi-bat-nen");
     if (!phimDangChieu.length) {
       banner.hidden = true;
       return;
     }
-    let hienTai = 0,
-      daDung = window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      timer;
-    function hienPhim() {
-      const phim = phimDangChieu[hienTai],
-        anh = document.querySelector("#noi-bat-anh"),
-        nen = document.querySelector("#noi-bat-nen");
+    const giamChuyenDong = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let hienTai = 0, yeuCauAnh = 0, dangTaiAnh = false, timer;
+    const cham = document.querySelector("#banner-cham");
+    for (let i = 0; i < Math.min(5, phimDangChieu.length); i++)
+      cham.append(document.createElement("span"));
+    async function hienPhim() {
+      const yeuCau = ++yeuCauAnh;
+      const phim = phimDangChieu[hienTai];
+      const poster = new Image();
+      dangTaiAnh = true;
+      poster.fetchPriority = anh.fetchPriority;
+      poster.src = CineSnack.poster(phim.posterUrl);
+      try {
+        await poster.decode();
+      } catch {
+        poster.src = CineSnack.poster();
+        await poster.decode().catch(() => {});
+      }
+      if (yeuCau !== yeuCauAnh) return;
+      dangTaiAnh = false;
+      anh.src = poster.src;
+      nen.src = poster.src;
       document.querySelector("#noi-bat-tieu-de").textContent = phim.name;
       document.querySelector("#noi-bat-thong-tin").textContent =
-        `${phim.ageRating} · ${phim.duration} phút · ${phim.genre}`;
-      anh.onerror = () => {
-        anh.onerror = null;
-        anh.src = "../assets/images/poster-placeholder.svg";
-        nen.src = anh.src;
-      };
-      anh.src = CineSnack.poster(phim.posterUrl);
-      nen.src = anh.src;
-      anh.alt = `Poster ${phim.name}`;
-      document.querySelector("#noi-bat-dat-ve").href =
-        "booking.html?phim=" + encodeURIComponent(phim.id);
+        [phim.genre, phim.duration ? phim.duration + " phút" : "", phim.ageRating].filter(Boolean).join(" · ");
+      const moTa = document.querySelector("#noi-bat-mo-ta");
+      moTa.textContent = phim.description || "";
+      moTa.hidden = !phim.description;
+      datVe.href = "booking.html?phim=" + encodeURIComponent(phim.id);
       viTri.textContent = `${hienTai + 1} / ${phimDangChieu.length}`;
+      const dau = Math.min(Math.max(0, hienTai - 2), phimDangChieu.length - cham.children.length);
+      Array.from(cham.children).forEach((node, index) => {
+        node.classList.toggle("hien-tai", index + dau === hienTai);
+      });
       banner.hidden = false;
-    }
-    function capNhatNutDung() {
-      dung.textContent = daDung ? "Tiếp tục" : "Tạm dừng";
-      dung.setAttribute("aria-pressed", String(daDung));
+      datLich();
     }
     function chuyen(buoc) {
       hienTai = (hienTai + buoc + phimDangChieu.length) % phimDangChieu.length;
@@ -55,101 +67,93 @@
     }
     function datLich() {
       clearInterval(timer);
-      if (
-        !daDung &&
-        phimDangChieu.length > 1 &&
-        !document.hidden &&
-        !banner.matches(":hover") &&
-        !banner.contains(document.activeElement)
-      )
-        timer = setInterval(() => chuyen(1), 2000);
+      if (giamChuyenDong.matches || document.hidden || phimDangChieu.length < 2) return;
+      timer = setInterval(() => {
+        if (
+          !dangTaiAnh &&
+          !datVe.matches(":hover") &&
+          !banner.querySelector(":focus-visible")
+        ) {
+          chuyen(1);
+        }
+      }, 2000);
     }
-    truoc.addEventListener("click", () => {
-      chuyen(-1);
-      datLich();
-    });
-    sau.addEventListener("click", () => {
-      chuyen(1);
-      datLich();
-    });
-    dung.addEventListener("click", () => {
-      daDung = !daDung;
-      capNhatNutDung();
-      datLich();
-    });
+    truoc.addEventListener("click", () => chuyen(-1));
+    sau.addEventListener("click", () => chuyen(1));
     document.addEventListener("visibilitychange", datLich);
-    banner.addEventListener("mouseenter", datLich);
-    banner.addEventListener("mouseleave", datLich);
-    banner.addEventListener("focusin", datLich);
-    banner.addEventListener("focusout", () => setTimeout(datLich, 0));
+    giamChuyenDong.addEventListener("change", datLich);
     dieuKhien.hidden = phimDangChieu.length < 2;
-    capNhatNutDung();
     hienPhim();
-    datLich();
   }
-  try {
-    khoiTaoSlide(await layPhimChoBanner());
-  } catch {
-    document.querySelector("#phim-noi-bat").hidden = true;
+  function hienDanhSach(box, films, dangChieu) {
+    const cards = films.map((p) => {
+      const card = document.createElement("article");
+      card.className = "the-phim";
+      const chiTiet = "movies.html?phim=" + encodeURIComponent(p.id);
+      const a = document.createElement("a");
+      a.className = "anh";
+      a.href = chiTiet;
+      const img = document.createElement("img");
+      img.addEventListener("error", () => {
+        img.src = "../assets/images/poster-placeholder.svg";
+      }, { once: true });
+      img.src = CineSnack.poster(p.posterUrl);
+      img.alt = "Thông tin phim " + p.name;
+      img.width = 500;
+      img.height = 750;
+      img.loading = "lazy";
+      a.append(img);
+      const h = document.createElement("h3");
+      const ten = document.createElement("a");
+      ten.href = chiTiet;
+      ten.textContent = p.name;
+      h.append(ten);
+      const thongTin = document.createElement("p");
+      thongTin.className = "thoi-luong";
+      thongTin.textContent = [p.duration ? p.duration + " phút" : "", p.ageRating].filter(Boolean).join(" · ");
+      card.append(a, h, thongTin);
+      if (dangChieu) {
+        const dat = document.createElement("a");
+        dat.className = "nut";
+        dat.href = "booking.html?phim=" + encodeURIComponent(p.id);
+        dat.textContent = "Đặt vé";
+        dat.setAttribute("aria-label", "Đặt vé " + p.name);
+        card.append(dat);
+      }
+      return card;
+    });
+    box.replaceChildren(...cards);
   }
-  for (const [selector, status] of [
-    [".dang-luoi", "DANG_CHIEU"],
-    [".chieu-luoi", "SAP_CHIEU"],
-  ]) {
-    const box = document.querySelector(selector);
-    if (!box) continue;
-    box.replaceChildren();
-    try {
-      const ds = await CineSnackApi.goi(
-        "/api/movies?status=" + status + "&size=8",
-      );
-      const count = document.querySelector(
-        status === "DANG_CHIEU" ? ".dang-nhan span" : ".chieu-nhan span",
-      );
-      if (count) count.textContent = ds.length === 8 ? "8+" : ds.length;
-      if (!ds.length) {
-        const p = document.createElement("p");
-        p.textContent = "Chưa có phim trong danh mục.";
-        box.append(p);
+  function taiNhom(box, trangThai, layPhim, gioiHan, dangChieu) {
+    async function tai() {
+      trangThai.textContent = "Đang tải phim…";
+      try {
+        const films = await layPhim();
+        if (dangChieu) khoiTaoSlide(films);
+        hienDanhSach(box, films.slice(0, gioiHan), dangChieu);
+        trangThai.textContent = films.length ? "" : "Chưa có phim trong danh mục.";
+      } catch {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "nut phu";
+        retry.textContent = "Thử tải lại";
+        retry.addEventListener("click", () => {
+          trangThai.closest("section").querySelector(".chu-lien-ket").focus();
+          tai();
+        }, { once: true });
+        trangThai.replaceChildren("Không tải được phim. ", retry);
       }
-      for (const p of ds) {
-        const card = document.createElement("article");
-        card.className = "the-phim";
-        const a = document.createElement("a");
-        a.className = "anh";
-        a.href = "movies.html?phim=" + p.id;
-        const img = document.createElement("img");
-        img.addEventListener(
-          "error",
-          () => {
-            img.src = "../assets/images/poster-placeholder.svg";
-          },
-          { once: true },
-        );
-        img.src = CineSnack.poster(p.posterUrl);
-        img.alt = "Poster " + p.name;
-        img.width = 500;
-        img.height = 750;
-        a.append(img);
-        const h = document.createElement("h3");
-        h.textContent = p.name;
-        const genre = document.createElement("p");
-        genre.textContent = p.genre;
-        const book = document.createElement("a");
-        book.className = "nut";
-        book.href =
-          (status === "DANG_CHIEU"
-            ? "booking.html?phim="
-            : "movies.html?phim=") + p.id;
-        book.textContent = status === "DANG_CHIEU" ? "Đặt vé" : "Xem phim";
-        card.append(a, genre, h, book);
-        box.append(card);
-      }
-    } catch (e) {
-      const p = document.createElement("p");
-      p.className = "loi";
-      p.textContent = e.message;
-      box.append(p);
     }
+    return tai();
   }
+  await Promise.all([
+    taiNhom(
+      document.querySelector(".dang-luoi"), document.querySelector("#dang-chieu-status"),
+      layPhimChoBanner, 4, true,
+    ),
+    taiNhom(
+      document.querySelector(".chieu-luoi"), document.querySelector("#sap-chieu-status"),
+      () => CineSnackApi.goi("/api/movies?status=SAP_CHIEU&size=3"), 3, false,
+    ),
+  ]);
 })();

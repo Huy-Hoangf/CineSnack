@@ -1,14 +1,21 @@
 "use strict";
 (async () => {
-  document
-    .querySelectorAll("[data-trang-thai] span")
-    .forEach((s) => s.remove());
   const q = (s) => document.querySelector(s);
+  const params = new URLSearchParams(location.search);
   let trang = 0,
-    status = "DANG_CHIEU",
+    status = params.get("status") === "SAP_CHIEU" ? "SAP_CHIEU" : "DANG_CHIEU",
     ds = [],
     lan = 0,
     timer;
+  const filters = [...document.querySelectorAll("[data-trang-thai]")];
+  const filterStatus = (b) => b.dataset.trangThai === "sap-chieu" ? "SAP_CHIEU" : "DANG_CHIEU";
+  function capNhatBoLoc() {
+    for (const b of filters) {
+      const active = filterStatus(b) === status;
+      b.classList.toggle("da-chon", active);
+      b.setAttribute("aria-pressed", String(active));
+    }
+  }
   function text(tag, value, cls) {
     const e = document.createElement(tag);
     e.textContent = value;
@@ -51,6 +58,8 @@
     const lo = q("#luoi-phim");
     q("#khong-phim").hidden = true;
     q("#so-phim").textContent = "Đang tải…";
+    q("#phim-truoc").disabled = true;
+    q("#phim-sau").disabled = true;
     try {
       const data = await CineSnackApi.goi(
         `/api/movies?status=${status}&q=${encodeURIComponent(q("#tim-phim").value.trim())}&page=${trang}&size=20`,
@@ -72,13 +81,15 @@
         img.width = 500;
         img.height = 750;
         img.loading = "lazy";
+        img.addEventListener("error", () => {
+          img.src = "../assets/images/poster-placeholder.svg";
+        }, { once: true });
         b.append(img);
         b.addEventListener("click", () => chiTiet(p));
         card.append(
           b,
-          text("div", p.genre, "phim-thong-tin"),
           text("h3", p.name),
-          text("p", p.duration + " phút", "thoi-luong"),
+          text("p", [p.ageRating, p.duration ? p.duration + " phút" : ""].filter(Boolean).join(" · "), "thoi-luong"),
         );
         if (p.status === "DANG_CHIEU") {
           const a = text("a", "Đặt vé", "nut phim-nut");
@@ -91,11 +102,16 @@
       q("#so-phim").textContent = `Trang ${trang + 1} · ${ds.length} phim`;
       q("#phim-truoc").disabled = trang === 0;
       q("#phim-sau").disabled = ds.length < 20;
-    } catch (e) {
-      if (n === lan) {
-        lo.replaceChildren();
-        q("#so-phim").textContent = e.message;
-      }
+    } catch {
+      if (n !== lan) return;
+      lo.replaceChildren();
+      const retry = text("button", "Thử tải lại", "nut phu");
+      retry.type = "button";
+      retry.addEventListener("click", () => {
+        q("#tim-phim").focus();
+        tai();
+      }, { once: true });
+      q("#so-phim").replaceChildren("Không tải được danh sách phim. ", retry);
     }
   }
   const paging = document.createElement("div");
@@ -114,17 +130,15 @@
     paging.append(b);
   }
   q("#luoi-phim").parentElement.append(paging);
-  document.querySelectorAll("[data-trang-thai]").forEach((b) =>
+  for (const b of filters) {
     b.addEventListener("click", () => {
-      status = b.dataset.trangThai === "sap-chieu" ? "SAP_CHIEU" : "DANG_CHIEU";
+      status = filterStatus(b);
       trang = 0;
-      document.querySelectorAll("[data-trang-thai]").forEach((x) => {
-        x.classList.toggle("da-chon", x === b);
-        x.setAttribute("aria-pressed", String(x === b));
-      });
+      capNhatBoLoc();
       tai();
-    }),
-  );
+    });
+  }
+  capNhatBoLoc();
   q("#tim-phim").addEventListener("input", () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -139,21 +153,14 @@
     q("#tim-phim").focus();
   });
   await tai();
-  const id = Number(new URLSearchParams(location.search).get("phim"));
+  const id = Number(params.get("phim"));
   if (Number.isSafeInteger(id) && id > 0) {
     try {
       const p = await CineSnackApi.goi("/api/movies/" + id);
       if (status !== p.status) {
         status = p.status;
         trang = 0;
-        document.querySelectorAll("[data-trang-thai]").forEach((b) => {
-          const active =
-            (b.dataset.trangThai === "sap-chieu"
-              ? "SAP_CHIEU"
-              : "DANG_CHIEU") === status;
-          b.classList.toggle("da-chon", active);
-          b.setAttribute("aria-pressed", String(active));
-        });
+        capNhatBoLoc();
         await tai();
       }
       chiTiet(p);

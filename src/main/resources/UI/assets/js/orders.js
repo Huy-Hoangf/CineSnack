@@ -49,8 +49,33 @@ window.CineSnackOrders = (() => {
     const donHang = data.order,
       root = taoPhanTu("div", undefined, "order-detail"),
       dl = taoPhanTu("dl");
+    const paid = document.body.classList.contains("orders-page") &&
+      donHang.status === "DA_THANH_TOAN";
+    if (paid) {
+      const banner = taoPhanTu("section", undefined, "order-success");
+      const marker = taoPhanTu("span", "✓", "order-success-mark");
+      marker.setAttribute("aria-hidden", "true");
+      const code = taoPhanTu("strong", donHang.code);
+      code.id = "ma-don";
+      const label = taoPhanTu("p", "Mã đơn: ");
+      label.append(code);
+      banner.append(marker, taoPhanTu("h3", data.tickets.length ?
+        "Đặt vé thành công!" : "Thanh toán thành công!"), label);
+      if (data.tickets.length) {
+        const view = taoPhanTu("button", "Xem vé", "nut phu order-view-ticket");
+        view.type = "button";
+        view.addEventListener("click", () => {
+          const tickets = root.querySelector(".ticket-codes");
+          if (!tickets) return;
+          tickets.open = true;
+          tickets.querySelector("summary").focus();
+        });
+        banner.append(view);
+      }
+      root.append(banner);
+    }
     for (const [key, value, id] of [
-      ["Mã đơn", donHang.code, "ma-don"],
+      ...(!paid ? [["Mã đơn", donHang.code, "ma-don"]] : []),
       ["Trạng thái", nhan[donHang.status] || donHang.status, "trang-thai-don"],
       ...(donHang.discountCode ? [
         ["Tạm tính", CineSnack.dinhDangTien(Number(donHang.total) + Number(donHang.discount))],
@@ -141,7 +166,13 @@ window.CineSnackOrders = (() => {
         taoPhanTu("summary", "Xem mã vé để cung cấp tại rạp"),
         values,
       );
-      root.append(codes);
+      if (document.body.classList.contains("orders-page")) {
+        const electronic = taoPhanTu("section", undefined, "electronic-ticket");
+        electronic.append(taoPhanTu("h3", "Vé điện tử"), codes);
+        root.append(electronic);
+      } else {
+        root.append(codes);
+      }
     }
   }
 
@@ -453,6 +484,20 @@ window.CineSnackOrders = (() => {
   const list = document.querySelector("#danh-sach-don");
   if (!list) return;
   const layPhanTu = (id) => document.getElementById(id);
+  const danhSach = list.closest("section");
+  const chiTietKhung = layPhanTu("don-chi-tiet-khung");
+  const chiTietNoiDung = layPhanTu("chi-tiet-don");
+  const manHinhNho = matchMedia("(max-width: 760px)");
+  function dongBoThuTuDon() {
+    const chiTietTruoc =
+      manHinhNho.matches && chiTietNoiDung.querySelector(".order-success");
+    const [dau, sau] = chiTietTruoc ? [chiTietKhung, danhSach] : [danhSach, chiTietKhung];
+    if (dau.nextElementSibling === sau) return;
+    if (dau.contains(document.activeElement)) dau.after(sau);
+    else sau.before(dau);
+  }
+  new MutationObserver(dongBoThuTuDon).observe(chiTietNoiDung, { childList: true });
+  manHinhNho.addEventListener("change", dongBoThuTuDon);
   let user,
     scope = "account",
     trang = 0,
@@ -465,7 +510,7 @@ window.CineSnackOrders = (() => {
     layPhanTu("don-loi").textContent = error.message;
     layPhanTu("don-loi").focus();
   }
-  async function chiTiet(code) {
+  async function chiTiet(code, fromList = false) {
     const n = ++lan;
     try {
       const resolvedScope = await CineSnackOrders.hienChiTiet(
@@ -487,6 +532,8 @@ window.CineSnackOrders = (() => {
         if (n !== lan) return;
       }
       layPhanTu("don-chi-tiet-khung").hidden = false;
+      if (fromList && manHinhNho.matches)
+        layPhanTu("order-details-title").focus();
       if (n === lan)
         history.replaceState(
           null,
@@ -555,7 +602,7 @@ window.CineSnackOrders = (() => {
         ),
       );
       b.type = "button";
-      b.addEventListener("click", () => chiTiet(donHang.code));
+      b.addEventListener("click", () => chiTiet(donHang.code, true));
       li.append(b);
       list.append(li);
     }

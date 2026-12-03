@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../assets/css/app.css" />
     <link rel="stylesheet" href="../assets/css/authentication.css" />
     <link rel="stylesheet" href="../assets/css/orders.css" />
-    <link rel="stylesheet" href="../assets/css/admin.css" />
+    <link rel="stylesheet" href="../assets/css/admin.css?v=2" />
     <link rel="stylesheet" href="../assets/css/showtime-timeline.css" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
     <script src="../assets/js/api.js" defer></script>
@@ -25,13 +25,15 @@
     <script src="../assets/js/order-payment-qr.js" defer></script>
     <script src="../assets/js/orders.js?v=10" defer></script>
     <script src="../assets/js/invoice-email.js?v=1" defer></script>
-    <script src="../assets/js/showtime-timeline.js" defer></script>
+    <script src="../assets/js/showtime-timeline.js?v=2" defer></script>
     <script src="../assets/js/show-pricing.js" defer></script>
-    <script src="../assets/js/report.js?v=3" defer></script>
-    <script src="../assets/js/admin.js?v=9" defer></script>
-    <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=1" media="screen" />
+    <script src="../assets/js/report.js?v=6" defer></script>
+    <script src="../assets/js/authentication.js?v=8" defer></script>
+    <script src="../assets/js/admin.js?v=13" defer></script>
+    <link rel="stylesheet" href="../assets/css/operations.css?v=2" media="screen" />
+    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
     <link rel="stylesheet" href="../assets/css/report.css?v=2" />
+    <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
   </head>
   <body class="ung-dung-trang quan-tri-trang ops">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
@@ -40,7 +42,11 @@
         class="thuong-hieu"
         href="admin.html"
         aria-label="CineSnack — Không gian làm việc"
-        >Cine<span class="thuong-hieu-nhan">Snack</span></a
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
+            <path d="m17 14 11 6-11 6z" fill="white" />
+            <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" />
+          </svg><span>Cine<span class="thuong-hieu-nhan">Snack</span><small>Quản trị hệ thống</small></span></a
       >
       <div class="workspace-account">
         <div>
@@ -67,93 +73,7 @@
         <aside class="workspace-sidebar">
           <p class="workspace-caption">CINESNACK · VẬN HÀNH</p>
           <button id="ops-menu" type="button" aria-expanded="false" aria-controls="ops-navigation">Chức năng</button>
-          <nav id="ops-navigation" class="quan-tri-dieu-huong" aria-label="Không gian làm việc">
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="don"
-              aria-controls="muc-don"
-              aria-pressed="true"
-            >
-              Đơn hàng
-            </button>
-            <a class="workspace-nav" href="booking.html" data-staff-only hidden>Xem lịch & ghế</a>
-            <a class="workspace-nav" href="booking.html?mode=counter" data-staff-only hidden
-              >Tạo đơn tại quầy</a
-            >
-            <a class="workspace-nav" href="theater.html#check-in"
-              >Nhận vé / Soát vé</a
-            >
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="giao"
-              aria-controls="muc-giao"
-              aria-pressed="false"
-            >
-              Giao bắp nước
-            </button>
-            <a class="workspace-nav" href="theater.html" data-admin-only hidden
-              >Phòng & ghế</a
-            >
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="phim"
-              data-admin-only
-              aria-controls="muc-phim"
-              aria-pressed="false"
-              hidden
-            >
-              Quản lý phim
-            </button>
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="suat"
-              data-admin-only
-              aria-controls="muc-suat"
-              aria-pressed="false"
-              hidden
-            >
-              Lịch chiếu
-            </button>
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="bap"
-              data-admin-only
-              aria-controls="muc-bap"
-              aria-pressed="false"
-              hidden
-            >
-              Bắp nước
-            </button>
-            <button type="button" class="workspace-nav" data-muc="giamgia" data-admin-only
-              aria-controls="muc-giamgia" aria-pressed="false" hidden>Mã giảm giá</button>
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="baocao"
-              data-admin-only
-              aria-controls="muc-baocao"
-              aria-pressed="false"
-              hidden
-            >
-              Báo cáo
-            </button>
-            <button
-              type="button"
-              class="workspace-nav"
-              data-muc="nhanvien"
-              data-admin-only
-              aria-controls="muc-nhanvien"
-              aria-pressed="false"
-              hidden
-            >
-              Nhân sự
-            </button>
-          </nav>
+          <nav id="ops-navigation" class="quan-tri-dieu-huong" aria-label="Không gian làm việc"></nav>
         </aside>
         <div class="workspace-content">
           <div class="workspace-heading">
@@ -198,8 +118,10 @@
               Thay đổi món và giá chỉ áp dụng cho đơn mới. Món đã có trong đơn
               hoặc combo cần ngừng bán thay vì xóa.
             </p>
-            <details class="ops-add"><summary>Thêm món</summary>
-              <form id="snack-create" class="workspace-form workspace-card">
+            <div class="ops-add">
+              <button type="button" class="nut" data-form-toggle aria-controls="snack-create"
+                aria-expanded="false">Thêm món</button>
+              <form id="snack-create" class="workspace-form workspace-card" hidden>
                 <label
                   >Danh mục
                   <select name="kind">
@@ -232,12 +154,14 @@
                 </label>
                 <button type="submit" class="nut">Thêm vào danh mục</button>
               </form>
-            </details>
+            </div>
             <div id="bap-list" class="workspace-card"></div>
           </section>
           <section id="muc-giamgia" class="quan-tri-muc" hidden>
-            <details class="ops-add"><summary>Tạo mã giảm giá</summary>
-              <form id="discount-create" class="workspace-form workspace-card">
+            <div class="ops-add">
+              <button type="button" class="nut" data-form-toggle aria-controls="discount-create"
+                aria-expanded="false">Tạo mã giảm giá</button>
+              <form id="discount-create" class="workspace-form workspace-card" hidden>
                 <div class="workspace-form-row">
                   <label>Mã giảm giá<input name="code" required maxlength="32" pattern="[A-Za-z0-9_\-]+"
                     title="Tối đa 32 ký tự gồm chữ không dấu, số, gạch ngang hoặc gạch dưới."
@@ -250,12 +174,6 @@
                 <div class="workspace-form-row">
                   <label><span id="discount-value-label">Mức giảm (%)</span>
                     <input name="value" type="number" min="0.01" max="100" step="0.01" required /></label>
-                  <label>Mức giảm tối đa (đồng, tùy chọn)
-                    <input name="cap" type="number" min="1" step="1" /></label>
-                </div>
-                <div class="workspace-form-row">
-                  <label>Giá trị đơn tối thiểu (đồng)
-                    <input name="minimum" type="number" min="0" step="1" value="0" required /></label>
                   <label>Giới hạn lượt dùng
                     <input name="usageLimit" type="number" min="1" step="1" required /></label>
                 </div>
@@ -265,7 +183,7 @@
                 </div>
                 <button class="nut" type="submit">Tạo mã</button>
               </form>
-            </details>
+            </div>
             <div id="discount-list" class="workspace-card" aria-label="Danh sách mã giảm giá"></div>
           </section>
           <section id="muc-baocao" class="quan-tri-muc" hidden>
@@ -283,8 +201,10 @@
             <div id="baocao-result"></div>
           </section>
           <section id="muc-nhanvien" class="quan-tri-muc" hidden>
-            <details class="ops-add"><summary>Thêm tài khoản</summary>
-              <form id="nhanvien-form" class="workspace-form workspace-card">
+            <div class="ops-add">
+              <button type="button" class="nut" data-form-toggle aria-controls="nhanvien-form"
+                aria-expanded="false">Thêm tài khoản</button>
+              <form id="nhanvien-form" class="workspace-form workspace-card" hidden>
                 <label
                   >Họ tên<input name="name" maxlength="100" required
                 /></label>
@@ -308,7 +228,7 @@
                 >
                 <button type="submit" class="nut">Tạo tài khoản</button>
               </form>
-            </details>
+            </div>
             <div id="nhanvien-list" class="workspace-card"></div>
           </section>
           <section id="muc-don" class="quan-tri-muc">
@@ -356,9 +276,6 @@
                 >
                   Đã thanh toán / Hóa đơn
                 </button>
-                <button type="button" id="don-doi-soat" aria-pressed="false">
-                  Cần đối soát
-                </button>
               </div>
               <p id="don-so" class="workspace-hint"></p>
               <div
@@ -381,17 +298,6 @@
                   <tbody id="quan-tri-don"></tbody>
                 </table>
               </div>
-              <div id="doi-soat-table" class="bang-cuon" tabindex="0" role="region"
-                aria-label="Giao dịch SePay cần đối soát" hidden>
-                <table class="workspace-table">
-                  <thead>
-                    <tr><th scope="col">Giao dịch / Mã đơn</th><th scope="col">Nhận lúc</th>
-                      <th scope="col">Đã nhận / Phải trả</th><th scope="col">Lý do</th>
-                      <th scope="col">Thao tác</th></tr>
-                  </thead>
-                  <tbody id="doi-soat-list"></tbody>
-                </table>
-              </div>
               <div class="phan-trang">
                 <button id="admin-truoc" type="button" class="account-button">
                   Trang trước</button
@@ -400,16 +306,6 @@
                 </button>
               </div>
             </section>
-            <form id="tra-don-form" class="workspace-card workspace-lookup">
-              <label for="tra-ma-don">Tra cứu mã đơn bất kỳ</label
-              ><input
-                id="tra-ma-don"
-                maxlength="30"
-                pattern="[A-Za-z0-9]{1,30}"
-                required
-                placeholder="Nhập mã đơn"
-              /><button class="account-button" type="submit">Mở đơn</button>
-            </form>
           </section>
           <section id="muc-phim" class="quan-tri-muc" hidden>
             <div class="workspace-toolbar">

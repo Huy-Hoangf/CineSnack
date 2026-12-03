@@ -22,18 +22,24 @@ window.CineSnackTheaterSettings = (() => {
     byId("room-pricing-panel").hidden = false;
     byId("room-pricing-title").textContent = "Bảng giá · " + room.name;
     status.textContent = "Đang tải bảng giá…";
-    form.querySelector('[type="submit"]').disabled = true;
-    form.querySelector('[type="submit"]').removeAttribute("aria-busy");
+    const button = form.querySelector('[type="submit"]');
+    const retry = byId("room-pricing-retry");
+    button.disabled = true;
+    button.removeAttribute("aria-busy");
+    retry.hidden = true;
     try {
       const data = await CineSnackApi.goi(`/api/admin/rooms/${room.id}/pricing`);
       if (current !== generation) return;
       for (const name of priceNames) field(form, name).value = data[name];
       status.textContent = "";
+      button.disabled = false;
     } catch (err) {
       if (current !== generation) return;
-      status.textContent = err.status === 409 ? "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới." : err.message;
-    } finally {
-      if (current === generation) form.querySelector('[type="submit"]').disabled = false;
+      const chuaCoBangGia = err.status === 409 && err.message.startsWith("Phòng chưa có bảng giá.");
+      status.textContent = chuaCoBangGia ?
+        "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới." : err.message;
+      button.disabled = !chuaCoBangGia;
+      retry.hidden = chuaCoBangGia;
     }
     if (current === generation) byId("room-pricing-title").focus();
   }
@@ -62,13 +68,32 @@ window.CineSnackTheaterSettings = (() => {
         method: "PUT", body: { lateCheckInMinutes: field(policy, "lateCheckInMinutes").value === "" ? null : Number(field(policy, "lateCheckInMinutes").value) }
       }));
     });
+    byId("room-pricing-retry").addEventListener("click", () => {
+      if (selectedRoom) selectRoom(selectedRoom);
+    });
+    const policyRetry = byId("theater-policy-retry");
+    const policyStatus = byId("theater-policy-status");
+    const policyButton = policy.querySelector('[type="submit"]');
+    async function loadPolicy() {
+      policyButton.disabled = true;
+      policyRetry.hidden = true;
+      policyStatus.textContent = "Đang tải chính sách…";
+      try {
+        const data = await CineSnackApi.goi("/api/admin/theater-policy");
+        field(policy, "lateCheckInMinutes").value = data.lateCheckInMinutes ?? "";
+        policyStatus.textContent = "";
+        policyButton.disabled = false;
+      } catch (err) {
+        policyStatus.textContent = err.message;
+        policyRetry.hidden = false;
+      }
+    }
+    policyRetry.addEventListener("click", () => {
+      field(policy, "lateCheckInMinutes").focus();
+      loadPolicy();
+    });
     byId("theater-policy-panel").hidden = false;
-    policy.querySelector('[type="submit"]').disabled = true;
-    try {
-      const data = await CineSnackApi.goi("/api/admin/theater-policy");
-      field(policy, "lateCheckInMinutes").value = data.lateCheckInMinutes ?? "";
-      policy.querySelector('[type="submit"]').disabled = false;
-    } catch (err) { byId("theater-policy-status").textContent = err.message; }
+    await loadPolicy();
   }
   return { init, selectRoom, clearRoom };
 })();

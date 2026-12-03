@@ -63,14 +63,59 @@ test("Refresh cũ cùng đơn không ghi đè biên nhận thu tiền", async (t
   assert.deepEqual(m.loi, []);
 });
 
+test("Banner giữ ảnh và nút đặt vé của slide hiện tại khi ảnh kế tiếp tải chậm", async (t) => {
+  const app = await chuanBi(t);
+  const page = await app.trangMoi();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const first = app.catalog.movie;
+  const next = {
+    ...first,
+    id: first.id + 1,
+    name: "Phim kế tiếp",
+    posterUrl: "/assets/images/movies/inside-out.jpg",
+  };
+  await page.route("**/api/movies?**", (route) => {
+    const status = new URL(route.request().url()).searchParams.get("status");
+    return route.fulfill({ json: status === "DANG_CHIEU" ? [first, next] : [] });
+  });
+
+  let allowPoster;
+  const posterCanLoad = new Promise((resolve) => { allowPoster = resolve; });
+  await page.route("**/assets/images/movies/inside-out.jpg", async (route) => {
+    await posterCanLoad;
+    await route.continue();
+  });
+  const title = page.locator("#noi-bat-tieu-de");
+  const link = page.locator("#noi-bat-dat-ve");
+  try {
+    await page.goto(app.goc + "index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.querySelector("#noi-bat-anh").naturalWidth > 0);
+    await page.locator("#banner-sau").click();
+    assert.equal(await title.textContent(), first.name);
+    assert.equal(await link.getAttribute("href"), "booking.html?phim=" + first.id);
+    assert.ok(await page.locator("#noi-bat-anh").evaluate((img) => img.naturalWidth) > 0);
+  } finally {
+    allowPoster();
+  }
+  await title.filter({ hasText: next.name }).waitFor();
+  assert.equal(await link.getAttribute("href"), "booking.html?phim=" + next.id);
+  await page.waitForFunction(() => {
+    const img = document.querySelector("#noi-bat-anh");
+    return img.naturalWidth > 0 && img.currentSrc.endsWith("/inside-out.jpg");
+  });
+  assert.deepEqual(app.loi, []);
+});
+
 test("Phim sắp chiếu từ trang chủ mở đúng ID và tab", async (t) => {
   const m = await chuanBi(t),
     p = await m.trangMoi();
   m.catalog.movie.status = "SAP_CHIEU";
   await p.route("**/api/movies/1", (r) => r.fulfill({ json: m.catalog.movie }));
   await m.mo(p, "index.html");
-  await p.locator(".chieu-nhan").click();
-  await p.locator(".chieu-luoi a.anh").click();
+  const upcoming = p.locator(".chieu-luoi a.anh");
+  await upcoming.waitFor({ state: "visible" });
+  assert.equal(await upcoming.getAttribute("href"), "movies.html?phim=" + m.catalog.movie.id);
+  await upcoming.click();
   await p.locator("#hop-phim[open]").waitFor({ timeout: 5000 });
   assert.equal(
     await p.locator("#chi-tiet-tieu-de").textContent(),

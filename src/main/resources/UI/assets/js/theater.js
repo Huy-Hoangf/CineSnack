@@ -231,9 +231,16 @@
     }
     layPhanTu("seats-title").focus();
   }
-  async function showPanel(name) {
+  let selectWorkspaceItem;
+  async function showPanel(name, updateHash = false) {
     stopCamera();
     if (name === "rooms" && user?.role !== "QUAN_TRI") name = "checkin";
+    if (updateHash) {
+      const url = new URL(location.href);
+      url.hash = name === "checkin" ? "#check-in" : "";
+      history.replaceState(history.state, "", url);
+    }
+    selectWorkspaceItem?.(name === "rooms" ? "phong" : "ve");
     layPhanTu("rooms-panel").hidden = name !== "rooms";
     layPhanTu("checkin-panel").hidden = name !== "checkin";
     layPhanTu("tab-rooms").setAttribute(
@@ -245,7 +252,7 @@
       String(name === "checkin"),
     );
     if (name === "rooms") await loadRooms();
-    else layPhanTu(layPhanTu("issue-panel").hidden ? "ticket-code" : "issue-code").focus();
+    else layPhanTu(layPhanTu("issue-panel").hidden ? "ticket-code" : "issue-code").focus({ preventScroll: true });
   }
   function chooseTicketMode(issue) {
     stopCamera();
@@ -258,10 +265,10 @@
   layPhanTu("choose-issue").addEventListener("click", () => chooseTicketMode(true));
   layPhanTu("choose-scan").addEventListener("click", () => chooseTicketMode(false));
   layPhanTu("tab-rooms").addEventListener("click", () =>
-    showPanel("rooms").catch(error),
+    showPanel("rooms", true).catch(error),
   );
   layPhanTu("tab-checkin").addEventListener("click", () =>
-    showPanel("checkin").catch(error),
+    showPanel("checkin", true).catch(error),
   );
   layPhanTu("issue-camera-start").addEventListener("click", () =>
     startCamera("issue-code"),
@@ -406,8 +413,12 @@
     layPhanTu("issue-panel").hidden = user.role !== "NHAN_VIEN";
     layPhanTu("ticket-modes").hidden = user.role !== "NHAN_VIEN";
     layPhanTu("scan-panel").hidden = user.role === "NHAN_VIEN";
+    const currentPanel = () => location.hash === "#check-in" || user.role === "NHAN_VIEN"
+      ? "checkin" : "rooms";
+    selectWorkspaceItem = CineSnackWorkspace.attach(user.role, currentPanel() === "rooms" ? "phong" : "ve");
     if (user.role === "QUAN_TRI") await CineSnackTheaterSettings.init();
-    await showPanel(location.hash === "#check-in" ? "checkin" : "rooms");
+    window.addEventListener("hashchange", () => showPanel(currentPanel()).catch(error));
+    await showPanel(currentPanel());
   } catch (err) {
     error(err);
   }

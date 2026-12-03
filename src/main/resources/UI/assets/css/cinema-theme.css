@@ -250,10 +250,6 @@ select {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.banner-dieu-khien .banner-toggle {
-  padding: 8px 16px;
-  border-radius: 999px;
-}
 .banner-dieu-khien button:hover {
   background: var(--xanh);
   border-color: var(--xanh);

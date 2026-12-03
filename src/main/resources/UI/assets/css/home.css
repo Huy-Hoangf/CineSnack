@@ -1,0 +1,190 @@
+.home-page .noi-bat {
+  width: min(1200px, calc(100% - 64px));
+  display: grid;
+  margin: 26px auto 0;
+  border-radius: 18px;
+  background: #25221e;
+}
+.home-page .noi-bat[hidden] { display: none; }
+.home-page .noi-bat picture { min-height: 0; }
+.home-page .noi-bat-nen { object-position: center; }
+.home-page .noi-bat-trong {
+  position: static;
+  z-index: 2;
+  width: auto;
+  min-height: 440px;
+  margin: 0;
+  padding: 36px clamp(30px, 4vw, 56px);
+  background: transparent;
+}
+.home-page .noi-bat-loi { min-width: 0; }
+.home-page .noi-bat-nhan {
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: var(--bo-goc-nut);
+  background: var(--brand);
+  color: white;
+  font-weight: 700;
+}
+.home-page .noi-bat h1 {
+  font-size: clamp(37px, 4.1vw, 58px);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.home-page .noi-bat-thong-tin {
+  font-size: 15px;
+  margin-block: 12px;
+}
+.home-page .noi-bat-mo-ta {
+  display: -webkit-box;
+  margin: 0 0 16px;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.home-page .noi-bat-mo-ta[hidden] { display: none; }
+.noi-bat-hanh-dong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.home-page .noi-bat-hanh-dong .nut {
+  width: auto;
+  padding: 8px 15px;
+  border: 1px solid #fff4e7;
+  border-radius: 8px;
+}
+.home-page .noi-bat-hanh-dong .nut svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.home-page .noi-bat-hanh-dong .nut.phu {
+  background: #fff4e7;
+  color: var(--brand-hover);
+}
+.home-page .banner-dieu-khien { margin: 0; }
+.home-page .banner-dieu-khien .banner-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.home-page #banner-truoc { left: 6px; }
+.home-page #banner-sau { right: 6px; }
+.home-page .noi-bat:has(#banner-dieu-khien:not([hidden])) .noi-bat-trong {
+  padding-inline-start: max(56px, 4vw);
+}
+.banner-vi-tri {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#banner-cham {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+#banner-cham span {
+  width: 7px;
+  height: 7px;
+  background: #b6b1ab;
+  border-radius: 50%;
+}
+#banner-cham .hien-tai { background: #fff; }
+
+.home-page .home-movies {
+  width: min(1320px, calc(100% - 64px));
+  padding-block: 20px 0;
+}
+.home-page .home-movies + .home-movies { padding-top: 30px; }
+.home-page .home-movies .muc-tieu-de { margin-bottom: 10px; }
+.home-page .home-movies h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(21px, 2vw, 28px);
+}
+.home-page .home-movies .chu-lien-ket {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-hover);
+}
+.home-page .home-movies .chu-lien-ket span { margin: 0; }
+.home-page .home-movies .phim-luoi {
+  display: grid;
+  gap: 18px;
+  padding: 0;
+}
+.home-page .home-upcoming .phim-luoi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-page .home-movies .anh { border-radius: 9px; }
+.home-page .home-upcoming .anh { aspect-ratio: 16 / 10; }
+.home-page .home-upcoming .anh img { object-position: center 37%; }
+.home-page .home-movies h3 {
+  min-height: 0;
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: clamp(14px, 1.3vw, 18px);
+  line-height: 1.25;
+}
+.home-page .home-movies .thoi-luong { margin: 5px 0 10px; }
+.home-page .home-movies .the-phim .nut { margin-top: auto; }
+.home-catalog-status:empty { display: none; }
+.home-catalog-status .nut { margin-inline-start: 6px; }
+
+@media (min-width: 801px) {
+  .home-page .dang-luoi .anh { aspect-ratio: 4 / 5; }
+}
+@media (max-width: 800px) {
+  .home-page .noi-bat {
+    width: calc(100% - 32px);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .home-page .noi-bat-trong {
+    min-height: 340px;
+    padding-block: 26px 36px;
+  }
+  .home-page .noi-bat h1 { font-size: clamp(28px, 5.3vw, 43px); }
+  .home-page .noi-bat-thong-tin { font-size: 13px; }
+  .home-page .home-movies { width: calc(100% - 28px); }
+  .home-page .home-movies .phim-luoi { gap: 14px; }
+  .home-page .home-upcoming .phim-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .home-page .noi-bat {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 14px;
+    border-radius: 14px;
+  }
+  .home-page .noi-bat picture {
+    grid-area: 1 / 1;
+    height: min(70vw, 320px);
+  }
+  .home-page .noi-bat-trong,
+  .home-page .noi-bat:has(#banner-dieu-khien:not([hidden])) .noi-bat-trong {
+    grid-area: 2 / 1;
+    min-height: 0;
+    padding: 20px 18px 34px;
+  }
+  .home-page .noi-bat-mo-ta { display: none; }
+  .home-page .noi-bat-hanh-dong .nut {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .home-page .banner-dieu-khien .banner-nav {
+    top: min(35vw, 160px);
+  }
+}

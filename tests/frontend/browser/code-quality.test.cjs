@@ -22,7 +22,7 @@ test("Admin lưu được giá bắp nước nguyên đồng, không bắt buộ
   });
   await app.dangNhap(page, "admin@example.test", "admin.html");
   await page.locator('[data-muc="bap"]').click();
-  await page.locator("#bap-list summary").click();
+  await page.getByRole("button", { name: "Sửa Combo thử", exact: true }).click();
   const price = page.getByRole("spinbutton", { name: "Giá Combo thử" });
   await price.fill("59500");
   assert.equal(await price.evaluate((input) => input.checkValidity()), true);
@@ -66,19 +66,22 @@ test("Admin thêm, sửa và xóa món lẻ cùng combo", async (t) => {
   await app.dangNhap(page, "admin@example.test", "admin.html");
   await page.locator('[data-muc="bap"]').click();
 
-  await page.locator("#muc-bap .ops-add summary").click();
+  const addSnack = page.getByRole("button", { name: "Thêm món", exact: true });
+  assert.equal(await page.locator("#snack-create").isVisible(), false);
+  await addSnack.click();
+  assert.equal(await addSnack.getAttribute("aria-expanded"), "true");
   await page.locator('#snack-create [name="kind"]').selectOption("products");
   await page.locator('#snack-create [name="name"]').fill("Bắp lớn");
   await page.locator('#snack-create [name="productType"]').selectOption("BAP");
   await page.locator('#snack-create [name="price"]').fill("35000");
   await page.locator('#snack-create button[type="submit"]').click();
-  await page.locator("#bap-list summary").filter({ hasText: "Bắp lớn" }).click();
+  await page.getByRole("button", { name: "Sửa Bắp lớn", exact: true }).click();
   await page.getByRole("textbox", { name: "Tên Bắp lớn" }).waitFor();
   assert.equal(snacks[0].productType, "BAP");
 
   await page.getByRole("textbox", { name: "Tên Bắp lớn" }).fill("Bắp bơ lớn");
   await page.locator('#bap-list form button[type="submit"]').click();
-  await page.locator("#bap-list summary").filter({ hasText: "Bắp bơ lớn" }).click();
+  await page.getByRole("button", { name: "Sửa Bắp bơ lớn", exact: true }).click();
   await page.getByRole("textbox", { name: "Tên Bắp bơ lớn" }).waitFor();
   assert.equal(snacks[0].name, "Bắp bơ lớn");
 
@@ -93,7 +96,7 @@ test("Admin thêm, sửa và xóa món lẻ cùng combo", async (t) => {
   await page.locator('#snack-create [name="name"]').fill("Combo đôi");
   await page.locator('#snack-create [name="price"]').fill("99000");
   await page.locator('#snack-create button[type="submit"]').click();
-  await page.locator("#bap-list summary").filter({ hasText: "Combo đôi" }).click();
+  await page.getByRole("button", { name: "Sửa Combo đôi", exact: true }).click();
   await page.getByRole("textbox", { name: "Tên Combo đôi" }).waitFor();
   assert.equal(snacks[0].kind, "COMBO");
   assert.equal(snacks[0].price, 99000);
