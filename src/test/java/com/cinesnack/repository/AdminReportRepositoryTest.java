@@ -1,10 +1,17 @@
 package com.cinesnack.repository;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+import com.cinesnack.account.entity.User;
+import com.cinesnack.account.service.UserService;
+import com.cinesnack.catalog.controller.AdminReportController;
 import com.cinesnack.catalog.repository.AdminReportRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,7 +37,7 @@ class AdminReportRepositoryTest {
             "CREATE TABLE THANH_TOAN(don_hang_id BIGINT,trang_thai VARCHAR(20),thanh_toan_luc TIMESTAMP)"
         );
         db.execute(
-            "CREATE TABLE VE(don_hang_id BIGINT,trang_thai VARCHAR(20),don_gia DECIMAL(12,2))"
+            "CREATE TABLE VE(don_hang_id BIGINT,trang_thai VARCHAR(20),don_gia DECIMAL(12,2),suat_chieu_id BIGINT)"
         );
         db.execute(
             "CREATE TABLE CHI_TIET_HOA_DON_BONG_NUOC(don_hang_id BIGINT,trang_thai_phuc_vu VARCHAR(20),so_luong INT,don_gia DECIMAL(12,2))"
@@ -41,15 +48,28 @@ class AdminReportRepositoryTest {
         db.update(
             "INSERT INTO THANH_TOAN VALUES(1,'THANH_CONG','2026-11-04 10:00:00'),(1,'THANH_CONG','2026-11-05 10:01:00'),(2,'THAT_BAI','2026-11-04 10:00:00')"
         );
-        db.update(
-            "INSERT INTO VE VALUES(1,'DA_SOAT',80000),(2,'CHO_THANH_TOAN',90000)"
-        );
+        db.execute("CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,bat_dau TIMESTAMP,trang_thai VARCHAR(20))");
+        db.update("INSERT INTO SUAT_CHIEU VALUES(10,'2026-11-08 20:00:00','SAP_CHIEU')");
+        db.update("INSERT INTO VE VALUES(1,'DA_SOAT',80000,10),(2,'CHO_THANH_TOAN',90000,10)");
         db.update(
             "INSERT INTO CHI_TIET_HOA_DON_BONG_NUOC VALUES(1,'DA_NHAN',2,30000)"
         );
         var report = new AdminReportRepository(db).daily(
             LocalDate.of(2026, 11, 4)
         );
+        var users = mock(UserService.class);
+        when(users.layTaiKhoanHoatDong("admin")).thenReturn(
+            new User(1, "admin", "hash", "QUAN_TRI", "HOAT_DONG")
+        );
+        var vietnamTime = Clock.fixed(Instant.parse("2026-11-03T17:01:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+        var byShow = new AdminReportController(new AdminReportRepository(db), users, vietnamTime)
+            .upcoming(() -> "admin");
+        assertEquals(7, byShow.size());
+        assertEquals(LocalDate.of(2026, 11, 5), byShow.get(0).date());
+        assertEquals(LocalDate.of(2026, 11, 11), byShow.get(6).date());
+        assertEquals(1, byShow.get(3).orders());
+        assertEquals(0, byShow.get(3).totalRevenue().compareTo(new BigDecimal("120000")));
+        assertEquals(0, byShow.get(0).orders());
         assertEquals(1, report.orders());
         assertEquals(1, report.tickets());
         assertEquals(2, report.snacks());

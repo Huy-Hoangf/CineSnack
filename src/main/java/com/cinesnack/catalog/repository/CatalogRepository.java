@@ -1,9 +1,11 @@
 package com.cinesnack.catalog.repository;
 
 import com.cinesnack.catalog.dto.Catalog;
+import com.cinesnack.catalog.dto.RoomManagement;
 import com.cinesnack.common.support.Sql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -41,7 +43,8 @@ public class CatalogRepository {
                     d.getString("poster_url"),
                     d.getString("trang_thai"),
                     d.getString("dao_dien"),
-                    d.getString("trailer_url")
+                    d.getString("trailer_url"),
+                    d.getString("dinh_dang")
                 ),
             trangThai,
             trangThai,
@@ -67,7 +70,8 @@ public class CatalogRepository {
                     d.getString("poster_url"),
                     d.getString("trang_thai"),
                     d.getString("dao_dien"),
-                    d.getString("trailer_url")
+                    d.getString("trailer_url"),
+                    d.getString("dinh_dang")
                 ),
             maPhim
         );
@@ -79,7 +83,7 @@ public class CatalogRepository {
             """
             SELECT TOP(300) s.*,p.ten_phim,r.ten_phong FROM SUAT_CHIEU s
             JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
-            WHERE s.trang_thai='SAP_CHIEU' AND s.bat_dau>? AND r.trang_thai='HOAT_DONG'
+            WHERE s.trang_thai='SAP_CHIEU' AND s.bat_dau>? AND s.bat_dau<=? AND r.trang_thai='HOAT_DONG'
               AND p.trang_thai='DANG_CHIEU' AND (? IS NULL OR s.phim_id=?) ORDER BY s.bat_dau,s.suat_chieu_id
             """,
             (d, i) ->
@@ -101,17 +105,18 @@ public class CatalogRepository {
                     d.getString("che_do_gia")
                 ),
             luc,
+            luc.plusDays(7),
             maPhim,
             maPhim
         );
     }
 
     public List<Catalog.Seat> layGhe(long maSuat, LocalDateTime luc) {
-        return truyVan.query(
+        var seats = truyVan.query(
             """
             SELECT g.ghe_id,g.ma_ghe,g.loai_ghe,
               s.gia_co_ban + CASE WHEN g.loai_ghe='VIP' THEN s.phu_thu_vip ELSE 0 END AS gia_ghe,
-              CASE WHEN g.trang_thai='HOAT_DONG' AND r.trang_thai='HOAT_DONG' AND p.trang_thai='DANG_CHIEU' AND s.trang_thai='SAP_CHIEU' AND s.bat_dau>?
+              CASE WHEN g.trang_thai='HOAT_DONG' AND r.trang_thai='HOAT_DONG' AND p.trang_thai='DANG_CHIEU' AND s.trang_thai='SAP_CHIEU' AND s.bat_dau>? AND s.bat_dau<=?
                 AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.ghe_id=g.ghe_id
                   AND v.trang_thai IN('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')) THEN 1 ELSE 0 END con_trong
             FROM SUAT_CHIEU s JOIN GHE g ON g.phong_id=s.phong_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id JOIN PHIM p ON p.phim_id=s.phim_id
@@ -126,8 +131,20 @@ public class CatalogRepository {
                     d.getBigDecimal("gia_ghe")
                 ),
             luc,
+            luc.plusDays(7),
             maSuat
         );
+        var couples = new HashMap<String, Catalog.Seat>();
+        for (var seat : seats) {
+            if ("COUPLE".equals(seat.loai())) couples.put(seat.ma(), seat);
+        }
+        return seats.stream().map(seat -> {
+            if (!"COUPLE".equals(seat.loai())) return seat;
+            var partner = couples.get(RoomManagement.couplePartnerCode(seat.ma()));
+            return new Catalog.Seat(seat.maSo(), seat.ma(), seat.loai(),
+                partner != null && partner.conTrong() && seat.conTrong(), seat.gia(),
+                partner == null ? null : partner.maSo());
+        }).toList();
     }
 
     public Catalog.Snacks layBapNuoc() {

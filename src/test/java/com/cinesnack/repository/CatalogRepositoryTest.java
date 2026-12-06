@@ -40,6 +40,7 @@ class CatalogRepositoryTest {
         );
         db.execute("ALTER TABLE PHIM ADD dao_dien VARCHAR(200)");
         db.execute("ALTER TABLE PHIM ADD trailer_url VARCHAR(500)");
+        db.execute("ALTER TABLE PHIM ADD dinh_dang VARCHAR(2)");
         db.update("INSERT INTO PHONG_CHIEU VALUES(1,'Phong 1','HOAT_DONG')");
         db.update(
             "INSERT INTO SUAT_CHIEU VALUES(1,1,1,TIMESTAMP '2026-10-14 13:00:00',TIMESTAMP '2026-10-14 14:30:00',80000,20000,'SAP_CHIEU','MANUAL')"
@@ -73,6 +74,12 @@ class CatalogRepositoryTest {
         var ghe = kho.layGhe(1, luc);
         assertFalse(ghe.get(0).conTrong());
         assertTrue(ghe.get(1).conTrong());
+        db.update("INSERT INTO GHE VALUES(13,1,'A3','COUPLE','HOAT_DONG'),(14,1,'A4','COUPLE','HOAT_DONG')");
+        db.update("INSERT INTO VE VALUES(1,13,'CHO_THANH_TOAN')");
+        var couple = kho.layGhe(1, luc).get(3);
+        assertEquals(13L, couple.maGheCap());
+        assertFalse(couple.conTrong());
+        assertEquals(0, couple.gia().compareTo(ghe.get(0).gia()));
         assertEquals(
             0,
             ghe
@@ -85,6 +92,13 @@ class CatalogRepositoryTest {
         assertEquals(0, kho.laySuat(1L, luc.plusHours(1)).size());
         db.update("UPDATE VE SET trang_thai='HUY'");
         assertTrue(kho.layGhe(1, luc).get(0).conTrong());
+        db.update("UPDATE SUAT_CHIEU SET bat_dau=?", luc.plusDays(7));
+        assertEquals(1, kho.laySuat(1L, luc).size());
+        assertTrue(kho.layGhe(1, luc).get(0).conTrong());
+        db.update("UPDATE SUAT_CHIEU SET bat_dau=?", luc.plusDays(7).plusSeconds(1));
+        assertTrue(kho.laySuat(1L, luc).isEmpty());
+        assertFalse(kho.layGhe(1, luc).get(0).conTrong());
+        db.update("UPDATE SUAT_CHIEU SET bat_dau=?", luc.plusHours(1));
         db.update("UPDATE PHIM SET trang_thai='NGUNG_CHIEU'");
         assertEquals(0, kho.laySuat(1L, luc).size());
         assertFalse(

@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Phòng, ghế & vé | CineSnack</title>
+    <title>Vận hành rạp | CineSnack</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
     <link rel="stylesheet" href="../assets/css/app.css" />
     <link rel="stylesheet" href="../assets/css/authentication.css" />
     <link rel="stylesheet" href="../assets/css/admin.css" />
-    <link rel="stylesheet" href="../assets/css/theater.css?v=2" />
+    <link rel="stylesheet" href="../assets/css/theater.css?v=3" />
     <link rel="stylesheet" href="../assets/css/ticket-print.css?v=1" />
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
@@ -19,8 +19,8 @@
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
     <script src="../assets/js/theater-settings.js?v=2" defer></script>
-    <script src="../assets/js/authentication.js?v=8" defer></script>
-    <script src="../assets/js/theater.js?v=5" defer></script>
+    <script src="../assets/js/authentication.js?v=9" defer></script>
+    <script src="../assets/js/theater.js?v=7" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
     <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
@@ -36,7 +36,7 @@
       <a class="account-button" href="admin.html">← Không gian làm việc</a>
     </header>
     <main class="workspace" id="noi-dung">
-      <h1>Phòng, ghế & vé</h1>
+      <h1 id="theater-title">Vận hành rạp</h1>
       <p id="theater-error" class="loi" role="alert" tabindex="-1"></p>
       <p id="theater-status" role="status"></p>
       <a
@@ -48,27 +48,6 @@
       >
       <noscript><p>Bật JavaScript để sử dụng trang vận hành.</p></noscript>
       <div id="theater-workspace" hidden>
-        <nav class="theater-tabs" aria-label="Chức năng vận hành">
-          <button
-            type="button"
-            id="tab-rooms"
-            class="account-button"
-            aria-controls="rooms-panel"
-            aria-pressed="false"
-            hidden
-          >
-            Phòng & ghế
-          </button>
-          <button
-            type="button"
-            id="tab-checkin"
-            class="account-button"
-            aria-controls="checkin-panel"
-            aria-pressed="false"
-          >
-            Nhận vé / Soát vé
-          </button>
-        </nav>
         <section id="rooms-panel" hidden>
           <div class="workspace-toolbar">
             <h2>Phòng chiếu</h2>
@@ -168,6 +147,7 @@
                 >Loại ghế<select name="type">
                   <option value="THUONG">Thường</option>
                   <option value="VIP">VIP</option>
+                  <option value="COUPLE">Couple · theo cặp</option>
                 </select></label
               >
               <button class="nut" type="submit">Tạo sơ đồ ghế</button>
@@ -306,12 +286,10 @@
         <form id="room-form" class="workspace-form">
           <label>Tên phòng<input name="name" maxlength="50" required /></label>
           <label
-            >Loại phòng<input
-              name="type"
-              maxlength="30"
-              required
-              placeholder="Ví dụ: 2D, 3D"
-          /></label>
+            >Định dạng phòng<select name="type" required>
+              <option value="2D">2D</option>
+              <option value="3D">3D</option>
+            </select></label>
           <label
             >Trạng thái<select name="status">
               <option value="HOAT_DONG">Hoạt động</option>
@@ -349,6 +327,7 @@
             >Loại ghế<select name="type">
               <option value="THUONG">Thường</option>
               <option value="VIP">VIP</option>
+              <option value="COUPLE">Couple · theo cặp</option>
             </select></label
           >
           <label
@@ -357,6 +336,7 @@
               <option value="NGUNG_HOAT_DONG">Khóa ghế</option>
             </select></label
           >
+          <p class="workspace-hint">Ghế Couple ghép theo cặp A1–A2, A3–A4 và tương tự ở các hàng khác. Khi đổi loại hoặc trạng thái một ghế Couple, cả cặp được cập nhật.</p>
           <p id="seat-error" class="loi" role="alert"></p>
           <div class="order-actions">
             <button type="submit" class="nut">Lưu ghế</button

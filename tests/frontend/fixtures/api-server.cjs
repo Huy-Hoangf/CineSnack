@@ -20,6 +20,7 @@ function taoMayChu() {
       duration: 100,
       genre: "Phiêu lưu",
       ageRating: "T13",
+      format: "2D",
       posterUrl: "../assets/images/movies/dune.jpg",
     },
     showTime: {

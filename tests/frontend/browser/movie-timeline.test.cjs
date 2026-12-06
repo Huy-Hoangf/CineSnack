@@ -1,7 +1,31 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { chuanBi } = require('./helpers.cjs');
-const fs = require('node:fs');
+const { chuanBi, chupNeuYeuCau } = require('./helpers.cjs');
+
+test('show form lists rooms matching the selected movie format', async t => {
+  const app = await chuanBi(t), page = await app.trangMoi();
+  await page.route('**/api/admin/movies?size=100', route => route.fulfill({ json: [
+    { id: 1, name: 'Phim hai chiều', format: '2D' },
+    { id: 2, name: 'Phim ba chiều', format: '3D' },
+    { id: 3, name: 'Phim chưa phân loại', format: null },
+  ] }));
+  await page.route('**/api/admin/rooms', route => route.fulfill({ json: [
+    { id: 1, name: 'Phòng 01', type: '2D' },
+    { id: 2, name: 'Phòng 02', type: '3D' },
+  ] }));
+  await app.dangNhap(page, 'admin@example.test', 'admin.html');
+  await page.locator('[data-muc=suat]').click();
+  await page.locator('#them-suat').click();
+  const movie = page.locator('#suat-form [name=movieId]');
+  const room = page.locator('#suat-form [name=roomId]');
+  await movie.selectOption('1');
+  assert.deepEqual(await room.locator('option').evaluateAll(options => options.map(option => option.value)), ['1']);
+  await movie.selectOption('2');
+  assert.deepEqual(await room.locator('option').evaluateAll(options => options.map(option => option.value)), ['2']);
+  await movie.selectOption('3');
+  assert.equal(await room.inputValue(), '');
+  assert.match(await room.textContent(), /định dạng/i);
+});
 
 test('movie metadata remains text, trailer opens safely, admin sends new fields', async t => {
   const app = await chuanBi(t), page = await app.trangMoi();
@@ -55,8 +79,7 @@ test('daily timeline shows all rows, overnight clipping, filters, keyboard editi
   assert.equal(await page.locator('.showtime-block[data-status=HUY]').evaluate(node => node.style.left), '160px');
   await page.getByLabel('Phòng', { exact: true }).selectOption('2');
   await page.waitForFunction(() => document.querySelectorAll('.showtime-block').length === 2);
-  fs.mkdirSync('.review/ui', { recursive: true });
-  await page.locator('#muc-suat').screenshot({ path: '.review/ui/timeline-desktop.png' });
+  await chupNeuYeuCau(page.locator('#muc-suat'), 'timeline-desktop.png');
   await page.getByLabel('Trạng thái', { exact: true }).selectOption('HUY');
   await page.waitForFunction(() => document.querySelectorAll('.showtime-block').length === 1);
   const block = page.locator('.showtime-block');
@@ -73,7 +96,7 @@ test('daily timeline shows all rows, overnight clipping, filters, keyboard editi
   await page.locator('#suat-hop').evaluate(node => node.close());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
     JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(node => node.getBoundingClientRect().width > innerWidth && getComputedStyle(node).position !== 'absolute').map(node => [node.tagName, node.className, node.getBoundingClientRect().width]).slice(0, 20))));
-  await page.locator('#muc-suat').screenshot({ path: '.review/ui/timeline-mobile.png' });
+  await chupNeuYeuCau(page.locator('#muc-suat'), 'timeline-mobile.png');
   await page.getByRole('button', { name: 'Ngày sau →', exact: true }).click();
   await page.getByText('Không có suất chiếu phù hợp trong ngày này.', { exact: true }).waitFor();
   assert.equal(await page.getByLabel('Ngày (giờ Việt Nam)').inputValue(), '2026-11-10');

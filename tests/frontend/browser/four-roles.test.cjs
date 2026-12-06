@@ -36,29 +36,25 @@ async function taoDon(m, p, path = "/api/orders", seat = 11) {
   return res.json();
 }
 
-test("Guest đăng nhập trong cùng phiên vẫn mở được đơn guest và chuyển danh sách đúng nguồn", async (t) => {
-  const m = await chuanBi(t),
-    page = await m.trangMoi();
-  const order = await taoDon(m, page, "/api/guest/orders", null);
-  await loginDefault(
-    m,
-    page,
-    "khach@example.test",
-    "orders.html?code=" + order.code,
-  );
-  await page
-    .locator("#ma-don")
-    .filter({ hasText: order.code })
-    .waitFor({ timeout: 5000 });
-  assert.equal(await page.locator("#orders-scope").inputValue(), "guest");
-  assert.equal(await page.locator("#huy-don").isEnabled(), true);
-  await page.locator("#orders-scope").selectOption("account");
-  assert.equal(await page.locator("#chi-tiet-don #ma-don").count(), 0);
-  await page.locator("#orders-scope").selectOption("guest");
-  await page
-    .locator("#danh-sach-don button")
-    .filter({ hasText: order.code })
-    .waitFor({ timeout: 5000 });
+test("Khách đã đăng nhập chỉ xem lịch sử đơn của tài khoản", async (t) => {
+  const m = await chuanBi(t), page = await m.trangMoi();
+  const guest = await taoDon(m, page, "/api/guest/orders", null);
+  await loginDefault(m, page, "khach@example.test");
+  const own = await taoDon(m, page, "/api/orders", 12);
+  let guestRequests = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/guest/orders")) guestRequests++;
+  });
+  await m.mo(page, "orders.html?code=" + guest.code + "&guest=1");
+  await page.locator("#ma-don").filter({ hasText: own.code }).waitFor();
+  assert.equal(await page.locator("#orders-scope").count(), 0);
+  assert.equal(await page.locator("#tai-lai-don").count(), 0);
+  assert.equal(await page.locator("#danh-sach-don").getByText(guest.code).count(), 0);
+  await m.mo(page, "orders.html?code=" + guest.code);
+  await page.locator("#don-loi").filter({ hasText: /\S/ }).waitFor();
+  assert.equal(await page.locator("#ma-don").count(), 0);
+  assert.equal(guestRequests, 0);
+  assert.deepEqual(m.loi, []);
 });
 
 test("4 role: default login, customer next, styled header and privileged navigation", async (t) => {
@@ -207,7 +203,7 @@ test("Guest checkout requires email; own-session orders/invoices, cross-session 
     .locator("#trang-thai-don")
     .filter({ hasText: "Đã thanh toán" })
     .waitFor();
-  await guest.locator("#tai-lai-don").click();
+  await guest.locator("#danh-sach-don button").filter({ hasText: code }).click();
   await guest.locator("#hoa-don article").waitFor({ timeout: 5000 });
   assert.equal(await guest.locator("#huy-don").isEnabled(), false);
   const second = await taoDon(m, guest, "/api/guest/orders", 13);
@@ -237,6 +233,7 @@ test("Admin movie/show CRUD through forms; staff API cannot mutate, no seat map 
   }))
     await form.locator(`[name="${name}"]`).fill(value);
   await form.locator('[name="ageRating"]').selectOption("T13");
+  await form.locator('[name="format"]').selectOption("2D");
   await form.locator('[name="status"]').selectOption("DANG_CHIEU");
   await form.locator('button[type="submit"]').click();
   await admin.locator('[data-edit-movie="2"]').waitFor({ timeout: 5000 });

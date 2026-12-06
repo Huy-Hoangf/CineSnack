@@ -143,7 +143,10 @@ class SqlServerPaymentIT {
             90,
             "T13",
             "",
-            "DANG_CHIEU"
+            "DANG_CHIEU",
+            null,
+            null,
+            "2D"
         );
         var movie = quanLy.saveMovie(null, movieRequest, admin);
         var startsAt = OffsetDateTime.now(dongHo).plusHours(3).withNano(0);

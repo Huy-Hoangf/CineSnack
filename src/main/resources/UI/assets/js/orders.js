@@ -23,25 +23,13 @@ window.CineSnackOrders = (() => {
     if (cls) n.className = cls;
     return n;
   };
-  async function taiChiTietDon(code, user, guestMode, guestToken) {
-    let prefix = guestMode || !user ? "/api/guest/orders" : "/api/orders";
+  async function taiChiTietDon(code, user, guestToken) {
+    const prefix = user ? "/api/orders" : "/api/guest/orders";
     const accessHeaders =
-      guestMode && guestToken ? { "X-Guest-Access-Token": guestToken } : {};
-    let data;
-    try {
-      data = await CineSnackApi.goi(prefix + "/" + encodeURIComponent(code), {
-        extraHeaders: accessHeaders,
-      });
-    } catch (error) {
-      if (
-        guestMode ||
-        user?.role !== "KHACH_HANG" ||
-        ![403, 404].includes(error.status)
-      )
-        throw error;
-      prefix = "/api/guest/orders";
-      data = await CineSnackApi.goi(prefix + "/" + encodeURIComponent(code));
-    }
+      !user && guestToken ? { "X-Guest-Access-Token": guestToken } : {};
+    const data = await CineSnackApi.goi(prefix + "/" + encodeURIComponent(code), {
+      extraHeaders: accessHeaders,
+    });
     return { data, prefix, accessHeaders };
   }
 
@@ -231,7 +219,6 @@ window.CineSnackOrders = (() => {
     user,
     thayDoi = async () => {},
     hopLe = () => true,
-    guestMode = false,
     guestToken = null,
   ) {
     if (!hopLe()) return;
@@ -241,7 +228,6 @@ window.CineSnackOrders = (() => {
     const { data, prefix, accessHeaders } = await taiChiTietDon(
       code,
       user,
-      guestMode,
       guestToken,
     );
     const donHang = data.order;
@@ -251,7 +237,7 @@ window.CineSnackOrders = (() => {
         `/api/admin/orders/${encodeURIComponent(code)}/snacks/${itemId}/deliver`,
         { method: "POST" },
       );
-      await hienChiTiet(box, code, user, thayDoi, hopLe, guestMode, guestToken);
+      await hienChiTiet(box, code, user, thayDoi, hopLe, guestToken);
       await thayDoi();
     });
     const message = taoPhanTu("p", "", "loi");
@@ -273,23 +259,6 @@ window.CineSnackOrders = (() => {
       }
     }
     const actions = taoPhanTu("div", undefined, "order-actions");
-    const refresh = taoPhanTu("button", "Cập nhật đơn", "nut phu");
-    refresh.type = "button";
-    refresh.id = "tai-lai-don";
-    refresh.addEventListener("click", () =>
-      run(refresh, async () => {
-        await hienChiTiet(
-          box,
-          code,
-          user,
-          thayDoi,
-          hopLe,
-          guestMode,
-          guestToken,
-        );
-        await thayDoi();
-      }),
-    );
     const cancel = taoPhanTu("button", "Hủy đơn", "nut phu");
     cancel.type = "button";
     cancel.id = "huy-don";
@@ -304,11 +273,11 @@ window.CineSnackOrders = (() => {
         paymentQr?.node.remove();
         root.querySelector("#trang-thai-don").textContent = nhan.HUY;
         root.querySelectorAll(".cash-form").forEach((form) => form.hidden = true);
-        await hienChiTiet(box, code, user, thayDoi, hopLe, guestMode);
+        await hienChiTiet(box, code, user, thayDoi, hopLe, guestToken);
         await thayDoi();
       }),
     );
-    actions.append(refresh, cancel);
+    actions.append(cancel);
     root.append(actions, message);
     if (
       ["NHAN_VIEN", "QUAN_TRI"].includes(user?.role) &&
@@ -337,7 +306,6 @@ window.CineSnackOrders = (() => {
         event.preventDefault();
         run(submit, async () => {
           dangThuTien = true;
-          refresh.disabled = true;
           cancel.disabled = true;
           lanMoi(box);
           let receipt;
@@ -348,12 +316,10 @@ window.CineSnackOrders = (() => {
             );
           } catch (error) {
             dangThuTien = false;
-            refresh.disabled = false;
             cancel.disabled = donHang.status !== "CHO_THANH_TOAN";
             throw error;
           }
           dangThuTien = false;
-          refresh.disabled = false;
           paymentQr?.dispose();
           paymentQr?.node.remove();
           donHang.status = "DA_THANH_TOAN";
@@ -432,7 +398,7 @@ window.CineSnackOrders = (() => {
           donHang.status = "DA_THANH_TOAN";
           transfer.hidden = true;
           form.hidden = true;
-          await hienChiTiet(box, code, user, thayDoi, hopLe, guestMode);
+          await hienChiTiet(box, code, user, thayDoi, hopLe, guestToken);
           await thayDoi();
         });
       });
@@ -442,10 +408,19 @@ window.CineSnackOrders = (() => {
       ? CineSnackOrderQr.create(donHang, prefix, () => {
           paymentExpired = true;
           root.querySelectorAll('.cash-form button[type="submit"]').forEach((b) => b.disabled = true);
-        }, async () => {
+        }, async (status) => {
           if (!hopLe() || lanTaiChiTiet.get(box) !== lan) return;
+          if (status === "DA_THANH_TOAN" && box.id === "chi-tiet-don") {
+            paymentQr.dispose();
+            paymentQr.node.remove();
+            cancel.disabled = true;
+            CineSnackOrderQr.showSuccess({
+              hasEmail: Boolean(donHang.email?.trim()),
+              hasTickets: data.tickets.length > 0,
+            });
+          }
           try {
-            await hienChiTiet(box, code, user, thayDoi, hopLe, guestMode, guestToken);
+            await hienChiTiet(box, code, user, thayDoi, hopLe, guestToken);
             await thayDoi();
           } catch (error) {
             message.textContent = error.message;
@@ -476,7 +451,6 @@ window.CineSnackOrders = (() => {
         paymentQr.activate();
       } else activePaymentQr.delete(box);
     } else paymentQr?.dispose();
-    return prefix === "/api/guest/orders" ? "guest" : "account";
   }
   return { nhan, taoPhanTu, hienChiTiet };
 })();
@@ -499,12 +473,11 @@ window.CineSnackOrders = (() => {
   new MutationObserver(dongBoThuTuDon).observe(chiTietNoiDung, { childList: true });
   manHinhNho.addEventListener("change", dongBoThuTuDon);
   let user,
-    scope = "account",
+    guestToken,
     trang = 0,
     lan = 0,
     lanDanhSach = 0;
   const params = new URLSearchParams(location.search);
-  const guestToken = new URLSearchParams(location.hash.slice(1)).get("access");
   const linkedCode = params.get("code");
   function loi(error) {
     layPhanTu("don-loi").textContent = error.message;
@@ -513,24 +486,15 @@ window.CineSnackOrders = (() => {
   async function chiTiet(code, fromList = false) {
     const n = ++lan;
     try {
-      const resolvedScope = await CineSnackOrders.hienChiTiet(
+      await CineSnackOrders.hienChiTiet(
         layPhanTu("chi-tiet-don"),
         code,
         user,
         taiDanhSach,
         () => n === lan,
-        scope === "guest",
         code === linkedCode ? guestToken : null,
       );
       if (n !== lan) return;
-      if (resolvedScope && scope !== resolvedScope) {
-        scope = resolvedScope;
-        trang = 0;
-        layPhanTu("orders-scope").value = scope;
-        layPhanTu("guest-order-note").hidden = scope !== "guest";
-        await taiDanhSach();
-        if (n !== lan) return;
-      }
       layPhanTu("don-chi-tiet-khung").hidden = false;
       if (fromList && manHinhNho.matches)
         layPhanTu("order-details-title").focus();
@@ -540,8 +504,8 @@ window.CineSnackOrders = (() => {
           "",
           "orders.html?code=" +
             encodeURIComponent(code) +
-            (scope === "guest" ? "&guest=1" : "") +
-            (code === linkedCode ? location.hash : ""),
+            (!user ? "&guest=1" : "") +
+            (!user && code === linkedCode ? location.hash : ""),
         );
     } catch (e) {
       if (n === lan) loi(e);
@@ -550,7 +514,7 @@ window.CineSnackOrders = (() => {
   async function taiDanhSach() {
     const n = ++lanDanhSach;
     const ds = await CineSnackApi.goi(
-      `${scope === "guest" ? "/api/guest/orders" : "/api/orders"}?page=${trang}&size=20`,
+      `${user ? "/api/orders" : "/api/guest/orders"}?page=${trang}&size=20`,
     );
     if (n !== lanDanhSach) return;
     list.replaceChildren();
@@ -625,32 +589,9 @@ window.CineSnackOrders = (() => {
   layPhanTu("tai-danh-sach").addEventListener("click", () =>
     taiDanhSach().catch(loi),
   );
-  layPhanTu("orders-scope").addEventListener("change", async () => {
-    scope = layPhanTu("orders-scope").value;
-    trang = 0;
-    lan++;
-    layPhanTu("chi-tiet-don").replaceChildren(
-      CineSnackOrders.taoPhanTu("p", "Chọn một đơn để xem chi tiết."),
-    );
-    layPhanTu("guest-order-note").hidden = scope !== "guest";
-    history.replaceState(
-      null,
-      "",
-      "orders.html" + (scope === "guest" ? "?guest=1" : ""),
-    );
-    try {
-      await taiDanhSach();
-    } catch (error) {
-      loi(error);
-    }
-  });
   try {
     user = await CineSnackApi.taiKhoan();
-    scope = !user || (guestToken && linkedCode) || params.get("guest") === "1"
-      ? "guest" : "account";
-    layPhanTu("orders-scope").value = scope;
-    layPhanTu("orders-scope-label").hidden = !user;
-    layPhanTu("guest-order-note").hidden = scope !== "guest";
+    if (!user) guestToken = new URLSearchParams(location.hash.slice(1)).get("access");
     if (!user) {
       layPhanTu("orders-login").hidden = false;
       layPhanTu("orders-login").href =
@@ -660,7 +601,7 @@ window.CineSnackOrders = (() => {
     }
     layPhanTu("orders-content").hidden = false;
     const ds = await taiDanhSach();
-    const code = linkedCode;
+    const code = user && params.get("guest") === "1" ? null : linkedCode;
     if (code) await chiTiet(code);
     else if (ds?.length) await chiTiet(ds[0].code);
   } catch (e) {

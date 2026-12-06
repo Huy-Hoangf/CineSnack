@@ -10,6 +10,23 @@
 .ops #baocao-result {
   display: block;
 }
+#upcoming-revenue summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+}
+#upcoming-revenue-status {
+  margin-block: 8px 0;
+  overflow-wrap: anywhere;
+}
+.report-upcoming-table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.report-upcoming-table th:last-child,
+.report-upcoming-table td:last-child {
+  text-align: right;
+}
 .report-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

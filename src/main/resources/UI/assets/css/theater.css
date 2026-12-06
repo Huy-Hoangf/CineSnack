@@ -54,11 +54,17 @@
   font: inherit;
   cursor: pointer;
 }
-.theater-seat.vip {
+.ung-dung-trang .theater-seat.vip {
   border: 3px solid #765313;
   background: #fff7dc;
 }
-.theater-seat.locked {
+.ung-dung-trang .theater-seat.couple {
+  background: #efe0ee;
+  border-color: #997196;
+  color: #5d345d;
+  font-weight: 700;
+}
+.ung-dung-trang .theater-seat.locked {
   background: #e6e9ed;
   color: #44566a;
   text-decoration: line-through;

@@ -260,6 +260,7 @@ CREATE TABLE PHIM (
     dien_vien NVARCHAR(500) NULL,
     dao_dien NVARCHAR(200) NULL,
     trailer_url NVARCHAR(500) NULL,
+    dinh_dang VARCHAR(2) NULL,
     thoi_luong_phut INT NOT NULL,
     phan_loai_do_tuoi VARCHAR(10) NOT NULL,
     poster_url NVARCHAR(500) NULL,
@@ -1028,6 +1029,26 @@ END CATCH;
     )
         CREATE INDEX IX_LICH_SU_GUI_HOA_DON ON dbo.LICH_SU_GUI_HOA_DON(don_hang_id, lan_gui_id DESC);
 
+    -- Định dạng phim. Chỉ suy ra từ lịch hiện có nếu tất cả phòng đều cùng định dạng.
+    IF COL_LENGTH('dbo.PHIM', 'dinh_dang') IS NULL
+        ALTER TABLE dbo.PHIM ADD dinh_dang VARCHAR(2) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+        WHERE parent_object_id = OBJECT_ID(N'dbo.PHIM') AND name = N'CK_PHIM_DINH_DANG')
+        EXEC(N'ALTER TABLE dbo.PHIM ADD CONSTRAINT CK_PHIM_DINH_DANG CHECK (dinh_dang IN (''2D'', ''3D''));');
+    EXEC(N'
+        UPDATE p SET dinh_dang = observed.dinh_dang
+        FROM dbo.PHIM p
+        JOIN (
+            SELECT s.phim_id, MIN(UPPER(LTRIM(RTRIM(r.loai_phong)))) AS dinh_dang
+            FROM dbo.SUAT_CHIEU s JOIN dbo.PHONG_CHIEU r ON r.phong_id = s.phong_id
+            WHERE s.trang_thai <> ''HUY''
+            GROUP BY s.phim_id
+            HAVING COUNT(DISTINCT UPPER(LTRIM(RTRIM(r.loai_phong)))) = 1
+               AND MIN(UPPER(LTRIM(RTRIM(r.loai_phong)))) IN (''2D'', ''3D'')
+        ) observed ON observed.phim_id = p.phim_id
+        WHERE p.dinh_dang IS NULL;
+    ');
+
     -- 6. Nạp dữ liệu demo cơ bản. Tài khoản mẫu chỉ dùng ở máy phát triển.
     IF @TaoDuLieuDemo = 1
     BEGIN
@@ -1348,6 +1369,12 @@ END CATCH;
     ) THROW 50012,
     N''Thiếu phim đang chiếu; kiểm tra danh mục trước khi bổ sung suất.'',
     1;
+    UPDATE p SET dinh_dang = UPPER(LTRIM(RTRIM(r.loai_phong)))
+    FROM PHIM p JOIN @lich l ON l.ten_phim = p.ten_phim
+    JOIN PHONG_CHIEU r ON r.phong_id = @phong
+    WHERE p.dinh_dang IS NULL
+      AND UPPER(LTRIM(RTRIM(r.loai_phong))) IN (''2D'', ''3D'')
+      AND NOT EXISTS (SELECT 1 FROM SUAT_CHIEU s WHERE s.phim_id = p.phim_id AND s.trang_thai <> ''HUY'');
     INSERT INTO
         SUAT_CHIEU (
             phim_id,
@@ -1368,6 +1395,7 @@ END CATCH;
         @lich l
         JOIN PHIM p ON p.ten_phim = l.ten_phim
         AND p.trang_thai = ''DANG_CHIEU''
+        JOIN PHONG_CHIEU r ON r.phong_id = @phong AND r.loai_phong = p.dinh_dang
         CROSS APPLY (
             SELECT
                 DATEADD(MINUTE, l.phut, @ngay) bat_dau
@@ -1382,7 +1410,9 @@ END CATCH;
                 (UPDLOCK, HOLDLOCK)
             WHERE
                 phong_id = @phong
-                AND bat_dau = t.bat_dau
+                AND trang_thai <> ''HUY''
+                AND bat_dau < DATEADD(MINUTE, p.thoi_luong_phut + 15, t.bat_dau)
+                AND ket_thuc > DATEADD(MINUTE, -15, t.bat_dau)
         );
 
     COMMIT;
@@ -1438,9 +1468,9 @@ END CATCH;
     IF @TaoLichDemoMoRong = 1
     BEGIN
         EXEC sys.sp_executesql N'
-    DECLARE @phong TABLE (id BIGINT PRIMARY KEY);
+    DECLARE @phong TABLE (id BIGINT PRIMARY KEY, dinh_dang VARCHAR(2) NOT NULL);
     INSERT INTO @phong
-    SELECT phong_id FROM PHONG_CHIEU
+    SELECT phong_id, loai_phong FROM PHONG_CHIEU
     WHERE ten_phong IN (N''Phòng 01'', N''Phòng 02'', N''Phòng 03'', N''Phòng 04'',
                    N''Phòng 05'', N''Phòng 06'', N''Phòng 07'', N''Phòng 08'')
       AND trang_thai = ''HOAT_DONG'';
@@ -1485,10 +1515,12 @@ END CATCH;
         BEGIN
             SET @phongChon = NULL;
             SELECT TOP (1) @phongChon = r.id FROM @phong r
+            JOIN PHIM p ON p.phim_id = @phim AND p.dinh_dang = r.dinh_dang
             WHERE NOT EXISTS (
                 SELECT 1 FROM SUAT_CHIEU s WITH (UPDLOCK, HOLDLOCK)
                 WHERE s.phong_id = r.id AND s.trang_thai <> ''HUY''
-                  AND s.bat_dau < @ketThuc AND s.ket_thuc > @batDau)
+                  AND s.bat_dau < DATEADD(MINUTE, 15, @ketThuc)
+                  AND s.ket_thuc > DATEADD(MINUTE, -15, @batDau))
             ORDER BY NEWID();
             IF @phongChon IS NOT NULL
                 INSERT INTO SUAT_CHIEU (phim_id, phong_id, bat_dau, ket_thuc, gia_co_ban, trang_thai)

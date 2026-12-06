@@ -162,7 +162,18 @@
       ghe = ds;
       hienTrangThaiGhe(ds.length ? "" : "Suất chiếu chưa được cấu hình ghế.");
       const hang = new Map();
+      const theoId = new Map(ds.map((v) => [v.id, v]));
+      const daVe = new Set();
       for (const v of ds) {
+        if (daVe.has(v.id)) continue;
+        const partner = v.type === "COUPLE" ? theoId.get(v.partnerId) : null;
+        const capGhe = partner?.partnerId === v.id ? [v, partner] : [v];
+        if (capGhe.length === 2) {
+          capGhe.sort((a, b) => a.code.localeCompare(b.code, "vi", { numeric: true }));
+          daVe.add(partner.id);
+        }
+        const conTrong = capGhe.every((seat) => seat.available) &&
+          (v.type !== "COUPLE" || capGhe.length === 2);
         const ma = /^[A-Za-z]+/.exec(v.code)?.[0] || "Ghế";
         if (!hang.has(ma)) {
           const row = document.createElement("div");
@@ -175,33 +186,46 @@
         }
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "nut-ghe" + (v.type === "VIP" ? " vip" : "");
-        b.dataset.gheId = v.id;
-        b.dataset.ghe = v.code;
-        b.textContent = v.code;
-        b.disabled = !v.available;
+        b.className = "nut-ghe";
+        if (v.type === "VIP") b.classList.add("vip");
+        if (capGhe.length === 2) b.classList.add("couple");
+        if (/^[A-Za-z]+7$/.test(capGhe[0].code)) b.classList.add("seat-after-aisle");
+        b.dataset.gheId = capGhe[0].id;
+        b.dataset.ghe = capGhe.map((seat) => seat.code).join("-");
+        b.dataset.seatIds = capGhe.map((seat) => seat.id).join(" ");
+        for (const seat of capGhe) {
+          const code = document.createElement("span");
+          code.textContent = seat.code;
+          if (seat.type === "VIP") {
+            const label = document.createElement("small");
+            label.textContent = "VIP";
+            code.append(label);
+          }
+          b.append(code);
+        }
+        b.disabled = !conTrong;
         if (viewOnly) b.setAttribute("aria-disabled", "true");
         b.setAttribute("aria-pressed", "false");
+        const ten = v.type === "COUPLE" ? "Couple" : v.type === "VIP" ? "VIP" : "thường";
+        const gia = capGhe.reduce((total, seat) => total + Number(seat.price), 0);
         b.setAttribute(
           "aria-label",
-          `Ghế ${v.code}, ${CineSnack.dinhDangTien(v.price)}${v.available ? ", còn trống" : ", đã đặt"}`,
+          `Ghế ${ten} ${capGhe.map((seat) => seat.code).join(" và ")}, ${CineSnack.dinhDangTien(gia)}${conTrong ? ", còn trống" : ", không còn trống"}`,
         );
         b.addEventListener("click", () => {
           if (viewOnly) return;
           loi("");
-          if (g.ghe.some((x) => x.id === v.id))
-            g.ghe = g.ghe.filter((x) => x.id !== v.id);
-          else {
-            if (g.ghe.length >= 10) {
+          const daChon = b.getAttribute("aria-pressed") === "true";
+          if (daChon) {
+            g.ghe = g.ghe.filter((x) => !capGhe.some((seat) => seat.id === x.id));
+          } else {
+            if (g.ghe.length + capGhe.length > 10) {
               o("ghe-loi").textContent = "Tối đa 10 ghế mỗi đơn.";
               return;
             }
-            g.ghe.push(v);
+            g.ghe.push(...capGhe);
           }
-          b.setAttribute(
-            "aria-pressed",
-            String(g.ghe.some((x) => x.id === v.id)),
-          );
+          b.setAttribute("aria-pressed", String(!daChon));
           capNhat();
         });
         hang.get(ma).append(b);
@@ -465,15 +489,18 @@
     hienFood();
     await doiPhim(khoiPhuc ? luu.maSuatChieu : null);
     if (khoiPhuc && g.maSuatChieu === luu.maSuatChieu) {
+      const oldIds = new Set(luu.ghe.map((seat) => seat.id));
       g.ghe = ghe.filter(
-        (v) => v.available && luu.ghe.some((old) => old.id === v.id),
+        (v) => v.available && oldIds.has(v.id) &&
+          (v.type !== "COUPLE" || oldIds.has(v.partnerId)),
       );
       document
         .querySelectorAll("[data-ghe-id]")
         .forEach((n) =>
           n.setAttribute(
             "aria-pressed",
-            String(g.ghe.some((v) => v.id === Number(n.dataset.gheId))),
+            String(n.dataset.seatIds.split(" ").every((id) =>
+              g.ghe.some((seat) => seat.id === Number(id)))),
           ),
         );
       if (g.ghe.length !== luu.ghe.length)

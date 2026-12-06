@@ -6,11 +6,11 @@
   margin: 14px 0;
   font-size: 14px;
 }
-.ticket-codes .ticket-qr {
+.ticket-codes .ticket-barcode {
   display: block;
-  width: 160px;
-  height: 160px;
+  height: auto;
   max-width: 100%;
+  shape-rendering: crispEdges;
 }
 .ticket-print-preview {
   margin-top: 24px;

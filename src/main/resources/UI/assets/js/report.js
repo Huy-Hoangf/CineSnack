@@ -3,6 +3,8 @@ window.CineSnackReport = (() => {
   const form = document.getElementById("baocao-form");
   const result = document.getElementById("baocao-result");
   const status = document.getElementById("report-status");
+  const upcomingStatus = document.getElementById("upcoming-revenue-status");
+  const upcomingResult = document.getElementById("upcoming-revenue-result");
   const money = (value) => CineSnack.dinhDangTien(value);
   const dateLabel = (date) => date.split("-").reverse().join("/");
   let generation = 0;
@@ -263,8 +265,32 @@ window.CineSnackReport = (() => {
     tablePanel.append(tableScroll);
     result.append(tablePanel);
   }
+  async function loadUpcoming(current) {
+    if (upcomingResult.hidden) upcomingStatus.textContent = "Đang tải doanh thu 7 ngày tới…";
+    try {
+      const days = await CineSnackApi.goi("/api/admin/reports/upcoming");
+      if (current !== generation) return;
+      const rows = days.map((day) => {
+        const row = node("tr");
+        row.append(node("td", dateLabel(day.date)), node("td", money(day.totalRevenue)));
+        return row;
+      });
+      upcomingResult.querySelector("tbody").replaceChildren(...rows);
+      const total = days.reduce((sum, day) => sum + Number(day.totalRevenue), 0);
+      upcomingStatus.replaceChildren(
+        dateLabel(days[0].date) + " – " + dateLabel(days[days.length - 1].date) + " · Đã thu ",
+        node("strong", money(total)),
+      );
+      upcomingResult.hidden = false;
+    } catch {
+      if (current !== generation) return;
+      upcomingResult.hidden = true;
+      upcomingStatus.textContent = "Không tải được doanh thu 7 ngày tới. Bấm Xem báo cáo để thử lại.";
+    }
+  }
   async function load() {
     const current = ++generation;
+    loadUpcoming(current);
     result.removeAttribute("aria-busy");
     if (!form.reportValidity()) return;
     const from = form.elements.from.value,

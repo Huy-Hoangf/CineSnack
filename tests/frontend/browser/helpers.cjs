@@ -1,5 +1,14 @@
 const { chromium } = require("playwright");
 const { taoMayChu } = require("../fixtures/api-server.cjs");
+const { mkdir } = require("node:fs/promises");
+const { join } = require("node:path");
+
+async function chupNeuYeuCau(target, name, options) {
+  const directory = process.env.CINESNACK_SCREENSHOT_DIR;
+  if (!directory) return;
+  await mkdir(directory, { recursive: true });
+  await target.screenshot({ ...options, path: join(directory, name) });
+}
 async function chuanBi(t) {
   const fixture = taoMayChu();
   await new Promise((r) => fixture.server.listen(0, "127.0.0.1", r));
@@ -39,4 +48,4 @@ async function chuanBi(t) {
   }
   return { ...fixture, browser, goc, loi, trangMoi, mo, dangNhap };
 }
-module.exports = { chuanBi };
+module.exports = { chuanBi, chupNeuYeuCau };

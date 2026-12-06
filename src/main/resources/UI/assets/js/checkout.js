@@ -339,8 +339,12 @@
             openQr.textContent = "Xem đơn đã thanh toán";
             document.querySelector("#checkout-order-link").textContent =
               "Xem đơn đã thanh toán";
-            note.hidden = true;
-            qrStatus.textContent = "Thanh toán thành công.";
+            if (qrDialog.open) qrDialog.close();
+            CineSnackOrderQr.showSuccess({
+              hasEmail: Boolean(email.value.trim()),
+              hasTickets: g.ghe.length > 0,
+              orderUrl,
+            });
           },
         );
       }

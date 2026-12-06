@@ -42,7 +42,10 @@ class AdminCatalogServiceTest {
         120,
         "T13",
         "",
-        "DANG_CHIEU"
+        "DANG_CHIEU",
+        null,
+        null,
+        "2D"
     );
     private final AdminCatalog.ShowRequest request =
         new AdminCatalog.ShowRequest(
@@ -59,7 +62,7 @@ class AdminCatalogServiceTest {
             new User(1, "admin", "hash", "QUAN_TRI", "HOAT_DONG")
         );
         when(repo.lockMovie(1)).thenReturn(movie);
-        when(repo.lockRoom(2)).thenReturn(true);
+        when(repo.lockActiveRoomType(2)).thenReturn("2D");
         when(repo.hasActiveSeat(2)).thenReturn(true);
     }
 
@@ -134,12 +137,12 @@ class AdminCatalogServiceTest {
     }
 
     @Test
-    void overlappingShowIsRejectedBeforeWriting() {
+    void showWithoutFifteenMinutesForCleaningIsRejectedBeforeWriting() {
         when(
             repo.overlaps(
                 2,
-                request.startsAt().toLocalDateTime(),
-                request.startsAt().toLocalDateTime().plusMinutes(120),
+                LocalDateTime.parse("2026-10-15T09:45:00"),
+                LocalDateTime.parse("2026-10-15T12:15:00"),
                 0
             )
         ).thenReturn(true);
@@ -152,6 +155,60 @@ class AdminCatalogServiceTest {
                 .value()
         );
         verify(repo, never()).insertShow(any(), any(), any());
+    }
+
+    @Test
+    void cannotScheduleMovieInRoomWithDifferentFormat() {
+        when(repo.lockActiveRoomType(2)).thenReturn("3D");
+        var error = assertThrows(ResponseStatusException.class, () -> service.saveShow(null, request, "admin"));
+        assertEquals(409, error.getStatusCode().value());
+        verify(repo, never()).insertShow(any(), any(), any());
+    }
+
+    @Test
+    void cannotScheduleMovieBeforeChoosingFormat() {
+        when(repo.lockMovie(1)).thenReturn(new Catalog.Movie(
+            1, "Phim cũ", "Hành động", "Nội dung", "Diễn viên", 120, "T13", "", "DANG_CHIEU"
+        ));
+        var error = assertThrows(ResponseStatusException.class, () -> service.saveShow(null, request, "admin"));
+        assertEquals(409, error.getStatusCode().value());
+        verify(repo, never()).insertShow(any(), any(), any());
+    }
+
+    @Test
+    void priceOnlyEditPreservesLegacyCleaningGap() {
+        when(repo.lockShow(3)).thenReturn(new Catalog.Show(
+            3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
+            new BigDecimal("70000"), "SAP_CHIEU"
+        ));
+        service.saveShow(3L, request, "admin");
+        verify(repo, never()).overlaps(anyLong(), any(), any(), anyLong());
+        verify(repo).updateShow(eq(3L), eq(request), any(), any());
+    }
+
+    @Test
+    void reactivatingCancelledShowRequiresCleaningGap() {
+        when(repo.lockShow(3)).thenReturn(new Catalog.Show(
+            3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
+            request.price(), "HUY"
+        ));
+        when(repo.overlaps(
+            2, LocalDateTime.parse("2026-10-15T09:45:00"), LocalDateTime.parse("2026-10-15T12:15:00"), 3
+        )).thenReturn(true);
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveShow(3L, request, "admin"))
+            .getStatusCode().value());
+        verify(repo, never()).updateShow(anyLong(), any(), any(), any());
+    }
+
+    @Test
+    void cannotChangeMovieFormatWhenUpcomingRoomWouldConflict() {
+        when(repo.movieHasUpcomingShowsWithDifferentRoomFormat(1, "3D", LocalDateTime.now(clock))).thenReturn(true);
+        var edit = new AdminCatalog.MovieRequest(
+            "Phim", "Hành động", "Nội dung", "Diễn viên", 120, "T13", "", "DANG_CHIEU", null, null, "3D"
+        );
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveMovie(1L, edit, "admin"))
+            .getStatusCode().value());
+        verify(repo, never()).updateMovie(anyLong(), any());
     }
 
     @Test

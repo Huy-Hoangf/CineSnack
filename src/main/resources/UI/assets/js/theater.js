@@ -218,10 +218,12 @@
       b.className =
         "theater-seat" +
         (seat.type === "VIP" ? " vip" : "") +
+        (seat.type === "COUPLE" ? " couple" : "") +
         (seat.status !== "HOAT_DONG" ? " locked" : "");
+      const type = seat.type === "COUPLE" ? "Couple" : seat.type === "VIP" ? "VIP" : "thường";
       b.setAttribute(
         "aria-label",
-        `Ghế ${seat.code}, ${seat.type === "VIP" ? "VIP" : "thường"}, ${seat.status === "HOAT_DONG" ? "hoạt động" : "đang khóa"}`,
+        `Ghế ${seat.code}, ${type}, ${seat.status === "HOAT_DONG" ? "hoạt động" : "đang khóa"}`,
       );
       if (match) {
         b.style.gridRow = String(match[1].charCodeAt(0) - 64);
@@ -230,29 +232,6 @@
       map.append(b);
     }
     layPhanTu("seats-title").focus();
-  }
-  let selectWorkspaceItem;
-  async function showPanel(name, updateHash = false) {
-    stopCamera();
-    if (name === "rooms" && user?.role !== "QUAN_TRI") name = "checkin";
-    if (updateHash) {
-      const url = new URL(location.href);
-      url.hash = name === "checkin" ? "#check-in" : "";
-      history.replaceState(history.state, "", url);
-    }
-    selectWorkspaceItem?.(name === "rooms" ? "phong" : "ve");
-    layPhanTu("rooms-panel").hidden = name !== "rooms";
-    layPhanTu("checkin-panel").hidden = name !== "checkin";
-    layPhanTu("tab-rooms").setAttribute(
-      "aria-pressed",
-      String(name === "rooms"),
-    );
-    layPhanTu("tab-checkin").setAttribute(
-      "aria-pressed",
-      String(name === "checkin"),
-    );
-    if (name === "rooms") await loadRooms();
-    else layPhanTu(layPhanTu("issue-panel").hidden ? "ticket-code" : "issue-code").focus({ preventScroll: true });
   }
   function chooseTicketMode(issue) {
     stopCamera();
@@ -264,12 +243,6 @@
   }
   layPhanTu("choose-issue").addEventListener("click", () => chooseTicketMode(true));
   layPhanTu("choose-scan").addEventListener("click", () => chooseTicketMode(false));
-  layPhanTu("tab-rooms").addEventListener("click", () =>
-    showPanel("rooms", true).catch(error),
-  );
-  layPhanTu("tab-checkin").addEventListener("click", () =>
-    showPanel("checkin", true).catch(error),
-  );
   layPhanTu("issue-camera-start").addEventListener("click", () =>
     startCamera("issue-code"),
   );
@@ -408,17 +381,25 @@
     }
     if (!["NHAN_VIEN", "QUAN_TRI"].includes(user.role))
       throw new Error("Tài khoản không có quyền vận hành rạp.");
+    const staff = user.role === "NHAN_VIEN";
+    const title = staff ? "Nhận vé / Soát vé" : "Phòng & ghế";
+    document.title = title + " | CineSnack";
+    layPhanTu("theater-title").textContent = title;
+    layPhanTu("rooms-panel").hidden = staff;
+    layPhanTu("checkin-panel").hidden = !staff;
+    layPhanTu("ticket-modes").hidden = !staff;
+    layPhanTu("scan-panel").hidden = true;
+    if (!staff && location.hash === "#check-in") {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+    CineSnackWorkspace.attach(user.role, staff ? "ve" : "phong");
     layPhanTu("theater-workspace").hidden = false;
-    layPhanTu("tab-rooms").hidden = user.role !== "QUAN_TRI";
-    layPhanTu("issue-panel").hidden = user.role !== "NHAN_VIEN";
-    layPhanTu("ticket-modes").hidden = user.role !== "NHAN_VIEN";
-    layPhanTu("scan-panel").hidden = user.role === "NHAN_VIEN";
-    const currentPanel = () => location.hash === "#check-in" || user.role === "NHAN_VIEN"
-      ? "checkin" : "rooms";
-    selectWorkspaceItem = CineSnackWorkspace.attach(user.role, currentPanel() === "rooms" ? "phong" : "ve");
-    if (user.role === "QUAN_TRI") await CineSnackTheaterSettings.init();
-    window.addEventListener("hashchange", () => showPanel(currentPanel()).catch(error));
-    await showPanel(currentPanel());
+    if (staff) {
+      layPhanTu("issue-code").focus({ preventScroll: true });
+    } else {
+      await CineSnackTheaterSettings.init();
+      await loadRooms();
+    }
   } catch (err) {
     error(err);
   }

@@ -7,25 +7,25 @@
     <title>Đơn của tôi | CineSnack</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
     <link rel="stylesheet" href="../assets/css/app.css" />
-    <link rel="stylesheet" href="../assets/css/orders.css" />
+    <link rel="stylesheet" href="../assets/css/orders.css?v=2" />
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
-    <link rel="stylesheet" href="../assets/css/ticket-print.css?v=1" />
+    <link rel="stylesheet" href="../assets/css/ticket-print.css?v=2" />
     <script
       src="../assets/vendor/JsBarcode.code128-3.11.6.min.js"
       defer
     ></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
-    <script src="../assets/js/ticket-code.js" defer></script>
+    <script src="../assets/js/ticket-code.js?v=2" defer></script>
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
     <script src="../assets/js/payment-deadline.js" defer></script>
-    <script src="../assets/js/order-payment-qr.js" defer></script>
-    <script src="../assets/js/orders.js?v=11" defer></script>
+    <script src="../assets/js/order-payment-qr.js?v=3" defer></script>
+    <script src="../assets/js/orders.js?v=13" defer></script>
     <script src="../assets/js/authentication.js?v=7" defer></script>
     <link rel="stylesheet" href="../assets/css/authentication.css" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
-    <link rel="stylesheet" href="../assets/css/order-layout.css" media="screen" />
+    <link rel="stylesheet" href="../assets/css/order-layout.css?v=2" media="screen" />
   </head>
   <body class="ung-dung-trang account-enabled orders-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
@@ -43,7 +43,6 @@
           <a href="index.html">Trang chủ</a>
           <a href="movies.html">Phim</a>
           <a href="booking.html">Lịch chiếu</a>
-          <a href="index.html#bap-nuoc">Combo</a>
         </nav>
         <div class="header-tools">
           <details class="mobile-navigation">
@@ -56,7 +55,6 @@
               <a href="index.html">Trang chủ</a>
               <a href="movies.html">Phim</a>
               <a href="booking.html">Lịch chiếu</a>
-              <a href="index.html#bap-nuoc">Combo</a>
             </nav>
           </details>
           <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
@@ -88,12 +86,6 @@
       <div id="orders-content" class="orders-grid" hidden>
         <section class="khung">
           <h2>Đơn của tôi</h2>
-          <label id="orders-scope-label" for="orders-scope" hidden
-            >Nguồn đơn<select id="orders-scope">
-              <option value="account">Đơn của tài khoản</option>
-              <option value="guest">Đơn guest trong phiên này</option>
-            </select></label
-          >
           <button type="button" id="tai-danh-sach" class="chu-nut">
             Tải lại danh sách
           </button>

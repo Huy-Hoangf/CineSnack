@@ -54,3 +54,34 @@ test("customers and guests can select seats in the online booking flow", async (
   }
   assert.deepEqual(app.loi, []);
 });
+
+test("Couple is selected and priced together while available seat types remain distinguishable", async (t) => {
+  const app = await chuanBi(t);
+  const page = await app.trangMoi();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/showtimes/*/seats", (route) => route.fulfill({ json: [
+    { id: 11, code: "A1", type: "THUONG", available: true, price: 80000 },
+    { id: 12, code: "A2", type: "VIP", available: true, price: 100000 },
+    { id: 13, code: "A3", type: "COUPLE", partnerId: 14, available: true, price: 80000 },
+    { id: 14, code: "A4", type: "COUPLE", partnerId: 13, available: true, price: 80000 },
+    { id: 15, code: "A5", type: "COUPLE", partnerId: 16, available: false, price: 80000 },
+    { id: 16, code: "A6", type: "COUPLE", partnerId: 15, available: false, price: 80000 },
+  ] }));
+  await app.mo(page, "booking.html?phim=1");
+  await page.locator("#chon-gio label").first().click();
+  const couple = page.getByRole("button", { name: /Ghế Couple A3 và A4/ });
+  assert.match(await page.locator(".ghe-chu-thich").innerText(), /Thường[\s\S]+VIP[\s\S]+Couple/);
+  assert.equal(await page.getByRole("button", { name: /Ghế Couple A5 và A6/ }).isDisabled(), true);
+  assert.match(await page.getByRole("button", { name: /Ghế VIP A2/ }).innerText(), /VIP/);
+  await couple.click();
+  assert.equal(await couple.getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#tom-tat-ghe").innerText(), "A3, A4");
+  assert.match(await page.locator("#tom-tat-tienVe").innerText(), /160\.000/);
+  await couple.click();
+  assert.equal(await page.locator("#tom-tat-ghe").innerText(), "Chưa chọn ghế");
+  await couple.click();
+  await page.locator("#di-dong-tiep").click();
+  await page.waitForURL("**/checkout.html");
+  assert.match(await page.locator("#tom-tat-ghe").innerText(), /A3, A4/);
+  assert.deepEqual(app.loi, []);
+});
