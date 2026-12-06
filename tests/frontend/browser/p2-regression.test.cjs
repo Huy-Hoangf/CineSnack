@@ -45,7 +45,10 @@ test("Refresh cũ cùng đơn không ghi đè biên nhận thu tiền", async (t
     await route.fulfill({ response });
     delivered();
   });
-  await staff.locator("#tai-lai-don").click();
+  await staff.evaluate((code) => {
+    const box = document.querySelector("#don-chi-tiet");
+    void CineSnackOrders.hienChiTiet(box, code, { role: "NHAN_VIEN" });
+  }, order.code);
   await capture;
   await staff.locator("#tien-khach-dua").fill("100000");
   await staff.locator("#nhan-tien").click();

@@ -69,7 +69,7 @@ thu(
       });
       await route.fulfill({ response });
     });
-    await p.locator("#tai-lai-don").click();
+    await p.locator("#danh-sach-don button").filter({ hasText: a }).click();
     await nhan;
     await p.locator("#danh-sach-don button").filter({ hasText: b }).click();
     await p.locator("#ma-don").filter({ hasText: b }).waitFor();
@@ -129,7 +129,7 @@ thu(
       .filter({ hasText: "Đã thanh toán" })
       .waitFor();
     await nv.locator("#tien-thua").filter({ hasText: "31.000" }).waitFor();
-    await khach.locator("#tai-lai-don").click();
+    await khach.locator("#danh-sach-don button").filter({ hasText: code }).click();
     await khach.locator("#hoa-don article").nth(1).waitFor();
     kt.equal(await khach.locator("#hoa-don article").count(), 2);
     kt.equal(await khach.locator("#huy-don").isEnabled(), false);

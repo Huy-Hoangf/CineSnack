@@ -55,6 +55,11 @@ test("staff cannot open homepage but retains schedule viewing and counter sale l
 test("mobile workspace opens the authorized menu and fits the daily report", async t => {
   const app = await chuanBi(t), page = await app.trangMoi();
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.route("**/api/admin/reports/upcoming", route => route.fulfill({ json:
+    Array.from({ length: 7 }, (_, i) => ({
+      date: "2026-11-" + (20 + i), orders: 1, totalRevenue: 200000,
+    })),
+  }));
   await page.route("**/api/admin/reports/range?*", route => route.fulfill({ json: [{ date: "2026-11-19",
     orders: 27, tickets: 41, snacks: 33, ticketRevenue: 3100000,
     snackRevenue: 1400000, discountTotal: 500000, totalRevenue: 4000000,
@@ -64,6 +69,14 @@ test("mobile workspace opens the authorized menu and fits the daily report", asy
   await menu.click();
   await page.locator("[data-muc=baocao]").click();
   await page.locator("#baocao-result article").first().waitFor();
+  const upcoming = page.locator("#upcoming-revenue");
+  await upcoming.locator("summary").click();
+  await upcoming.locator("tbody tr").last().waitFor({ timeout: 3000 });
+  assert.equal(await upcoming.locator("tbody tr").count(), 7);
+  assert.match(await upcoming.innerText(), /1\.400\.000/);
+  await page.locator('[data-report-days="1"]').click();
+  await page.locator("#baocao-result article").first().waitFor();
+  assert.equal(await upcoming.locator("tbody tr").count(), 7);
   assert.equal(await menu.getAttribute("aria-expanded"), "false");
   assert.match(await page.locator("#baocao-result article").first().innerText(), /Tổng doanh thu/);
   const report = page.locator("#baocao-result");

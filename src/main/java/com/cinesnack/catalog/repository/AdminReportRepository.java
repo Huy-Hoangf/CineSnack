@@ -26,15 +26,31 @@ public class AdminReportRepository {
     ) {}
 
     public java.util.List<Daily> range(LocalDate from, LocalDate to) {
+        return range(from, to, false);
+    }
+
+    public java.util.List<Daily> range(LocalDate from, LocalDate to, boolean byShowtime) {
+        // Each ticket order belongs to one show. Group before joining to count
+        // the paid order and its discount once, even if it contains several seats.
+        String showJoin = byShowtime ? """
+              JOIN (
+                SELECT v.don_hang_id, MIN(s.bat_dau) starts_at
+                FROM VE v JOIN SUAT_CHIEU s ON s.suat_chieu_id=v.suat_chieu_id
+                WHERE v.trang_thai IN ('DA_THANH_TOAN','DA_SOAT') AND s.trang_thai<>'HUY'
+                GROUP BY v.don_hang_id
+              ) booked ON booked.don_hang_id=d.don_hang_id
+            """ : "";
+        String dateColumn = byShowtime ? "booked.starts_at" : "t.paid_at";
         var rows = db.query(
             """
             WITH paid AS (
-              SELECT d.don_hang_id, d.tien_giam, d.tong_tien, CAST(t.paid_at AS date) report_date
+              SELECT d.don_hang_id, d.tien_giam, d.tong_tien, CAST(%1$s AS date) report_date
               FROM DON_HANG d JOIN (
                 SELECT don_hang_id, MIN(thanh_toan_luc) paid_at FROM THANH_TOAN
                 WHERE trang_thai='THANH_CONG' GROUP BY don_hang_id
               ) t ON t.don_hang_id=d.don_hang_id
-              WHERE d.trang_thai='DA_THANH_TOAN' AND t.paid_at>=? AND t.paid_at<?
+              %2$s
+              WHERE d.trang_thai='DA_THANH_TOAN' AND %1$s>=? AND %1$s<?
             )
             SELECT p.report_date, COUNT(*) orders, SUM(COALESCE(v.quantity,0)) tickets,
               SUM(COALESCE(s.quantity,0)) snacks,
@@ -50,7 +66,7 @@ public class AdminReportRepository {
               WHERE trang_thai_phuc_vu IN ('CHO_NHAN','DA_NHAN') GROUP BY don_hang_id
             ) s ON s.don_hang_id=p.don_hang_id
             GROUP BY p.report_date ORDER BY p.report_date
-            """,
+            """.formatted(dateColumn, showJoin),
             (r, i) -> {
                 BigDecimal ticket = r.getBigDecimal("ticket_revenue");
                 BigDecimal snack = r.getBigDecimal("snack_revenue");

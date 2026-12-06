@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const { chuanBi } = require("./helpers.cjs");
+const { chuanBi, chupNeuYeuCau } = require("./helpers.cjs");
 const initialPrices = { weekdayRegular: 70000, weekdayVip: 90000, weekendRegular: 100000, weekendVip: 130000 };
 async function routeSettings(page) {
   let prices = { ...initialPrices }, settings = { lateCheckInMinutes: null };
@@ -32,15 +31,14 @@ test("admin saves room four prices and nullable global late cutoff on desktop an
   await policy.getByRole("button", { name: "Lưu chính sách soát vé" }).click();
   await page.locator("#theater-policy-status").filter({ hasText: "Đã lưu" }).waitFor();
   assert.deepEqual(requests[1], ["settings", { lateCheckInMinutes: 15 }]);
-  fs.mkdirSync(".review/ui", { recursive: true });
-  await page.screenshot({ path: ".review/ui/policies-desktop.png", fullPage: true });
+  await chupNeuYeuCau(page, "policies-desktop.png", { fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await policy.locator("[name=lateCheckInMinutes]").fill("");
   await policy.getByRole("button", { name: "Lưu chính sách soát vé" }).click();
   await page.waitForFunction(() => document.querySelector("#theater-policy-status").textContent.includes("Đã lưu"));
   assert.deepEqual(requests.at(-1), ["settings", { lateCheckInMinutes: null }]);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await page.screenshot({ path: ".review/ui/policies-mobile.png", fullPage: true });
+  await chupNeuYeuCau(page, "policies-mobile.png", { fullPage: true });
   assert.deepEqual(app.loi, []);
 });
 test("POLICY show sends no manual price and restores persisted mode when edited", async t => {

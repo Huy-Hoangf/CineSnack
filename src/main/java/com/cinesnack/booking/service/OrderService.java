@@ -6,6 +6,7 @@ import com.cinesnack.discount.DiscountRepository;
 import com.cinesnack.booking.dto.CreateOrderRequest;
 import com.cinesnack.booking.entity.*;
 import com.cinesnack.booking.repository.OrderRepository;
+import com.cinesnack.catalog.dto.RoomManagement;
 import com.cinesnack.catalog.repository.BookingCatalogRepository;
 import com.cinesnack.common.support.Codes;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -195,9 +196,13 @@ public class OrderService {
             ) {
                 throw loiXungDot("Suất chiếu không còn nhận đặt vé");
             }
+            if (suatChieu.batDau().isAfter(hienTai.plusDays(7))) {
+                throw loiXungDot("Chỉ được đặt vé trước giờ chiếu tối đa 7 ngày.");
+            }
             if (suatChieu.batDau().isBefore(hetHan)) hetHan =
                 suatChieu.batDau();
             BigDecimal giaVe = suatChieu.gia();
+            var coupleCodes = new HashSet<String>();
             for (long maGhe : yeuCau.dsMaGhe()) {
                 var ghe = danhMucDatVe.timGhe(maGhe);
                 if (
@@ -212,6 +217,7 @@ public class OrderService {
                 if (
                     khoDonHang.gheDaDuocDat(suatChieu.maSo(), maGhe)
                 ) throw loiXungDot("Ghế đã được giữ hoặc bán");
+                if ("COUPLE".equals(ghe.loai())) coupleCodes.add(ghe.maGhe());
                 giaTheoGhe.put(
                     maGhe,
                     giaVe.add(
@@ -220,6 +226,12 @@ public class OrderService {
                             : BigDecimal.ZERO
                     )
                 );
+            }
+            for (String code : coupleCodes) {
+                String partner = RoomManagement.couplePartnerCode(code);
+                if (partner == null || !coupleCodes.contains(partner)) {
+                    throw loiDuLieu("Vui lòng chọn đủ hai chỗ trong cặp ghế Couple.");
+                }
             }
         }
 

@@ -67,9 +67,43 @@
 }
 .booking-page .nut-ghe.vip,
 .booking-page .chu-thich-ghe.vip {
-  background: #f5d6d4;
-  color: var(--brand-hover);
-  border-color: #d99793;
+  background: #fff0d1;
+  color: #613900;
+  border-color: #ad7a24;
+}
+.booking-page .nut-ghe.couple,
+.booking-page .chu-thich-ghe.couple {
+  background: #efe0ee;
+  border-color: #997196;
+  color: #5d345d;
+}
+.booking-page .nut-ghe.couple {
+  display: inline-flex;
+  align-items: center;
+  flex-basis: 93px;
+}
+.booking-page .nut-ghe.couple > span { flex: 1; }
+.booking-page .nut-ghe.couple > span + span { border-inline-start: 1px solid currentColor; }
+.booking-page .nut-ghe.vip small {
+  display: block;
+  font-size: 9px;
+  font-weight: 750;
+}
+.booking-page .chu-thich-ghe.couple {
+  position: relative;
+  width: 25px;
+}
+.booking-page .chu-thich-ghe.couple::after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 auto;
+  border-inline-start: 1px solid currentColor;
+}
+.ung-dung-trang.booking-page .nut-ghe:nth-child(7) { margin-left: 0; }
+.ung-dung-trang.booking-page .nut-ghe.seat-after-aisle { margin-inline-start: 10px; }
+.booking-page .nut-ghe:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
 }
 .booking-page .nut-ghe[aria-pressed="true"],
 .booking-page .chu-thich-ghe.ghe-chon {

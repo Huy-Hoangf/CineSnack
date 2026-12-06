@@ -1,11 +1,13 @@
 package com.cinesnack.payment.service;
 
 import java.io.IOException;
+import java.net.SocketException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
@@ -15,6 +17,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
@@ -103,33 +108,30 @@ public class GmailEmailClient {
         this.http = http;
     }
 
+    @Bean
+    @ConditionalOnProperty(name = "mail.gmail.preflight-on-startup", havingValue = "true")
+    ApplicationRunner gmailOAuthPreflight() {
+        return args -> {
+            if (accessToken() != null) {
+                log.info("Kiểm tra Gmail: Google OAuth đã cấp access token");
+            }
+        };
+    }
+
     public Result send(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
-        if (
-            clientId.isBlank() ||
-            clientSecret.isBlank() ||
-            refreshToken.isBlank() ||
-            senderEmail.isBlank()
-        ) {
-            log.warn(
-                "Gmail chưa được cấu hình; không thể gửi email cho đơn {}",
-                payment.orderCode()
-            );
-            return Result.FAILED;
-        }
+        String accessToken = accessToken();
+        if (accessToken == null) return Result.FAILED;
+
         HttpRequest request;
         try {
-            String accessToken = accessToken();
             request = HttpRequest.newBuilder(SEND_API)
                 .timeout(Duration.ofSeconds(8))
                 .header("Authorization", "Bearer " + accessToken)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(messageJson(payment, details, pdf)))
                 .build();
-        } catch (JacksonException | IOException | IllegalArgumentException e) {
+        } catch (JacksonException | IllegalArgumentException e) {
             log.error("Không chuẩn bị được yêu cầu Gmail cho đơn {}", payment.orderCode());
-            return Result.FAILED;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
             return Result.FAILED;
         }
         try {
@@ -156,7 +158,11 @@ public class GmailEmailClient {
         }
     }
 
-    private String accessToken() throws IOException, InterruptedException {
+    private String accessToken() {
+        if (clientId.isBlank() || clientSecret.isBlank() || refreshToken.isBlank() || senderEmail.isBlank()) {
+            log.warn("Gmail chưa được cấu hình đầy đủ");
+            return null;
+        }
         String form =
             "client_id=" +
             encode(clientId) +
@@ -170,23 +176,51 @@ public class GmailEmailClient {
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(form))
             .build();
-        HttpResponse<String> response = http.send(
-            request,
-            HttpResponse.BodyHandlers.ofString()
-        );
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                "Google OAuth trả về HTTP " + response.statusCode()
-            );
+        try {
+            HttpResponse<String> response = refreshWithOneRetry(request);
+            int status = response.statusCode();
+            if (status == 400 && invalidGrant(response.body())) {
+                log.warn("Google OAuth từ chối refresh token (invalid_grant). Hãy cấp quyền lại cho Gmail và cập nhật refresh token.");
+                return null;
+            }
+            if (status != 200) {
+                log.warn("Google OAuth trả về HTTP {} khi làm mới token Gmail", status);
+                return null;
+            }
+            String token = mapper.readTree(response.body()).path("access_token").asString("");
+            if (!token.isBlank()) return token;
+            log.warn("Google OAuth không trả về access token Gmail");
+        } catch (JacksonException e) {
+            log.warn("Google OAuth trả về dữ liệu không hợp lệ");
+        } catch (IOException e) {
+            log.warn("Không kết nối được Google OAuth để làm mới token Gmail");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
-        String token = mapper
-            .readTree(response.body())
-            .path("access_token")
-            .asString();
-        if (token.isBlank()) {
-            throw new IOException("Google OAuth không trả về access token");
+        return null;
+    }
+
+    private HttpResponse<String> refreshWithOneRetry(HttpRequest request) throws IOException, InterruptedException {
+        var body = HttpResponse.BodyHandlers.ofString();
+        HttpResponse<String> response;
+        try {
+            response = http.send(request, body);
+        } catch (HttpTimeoutException | SocketException e) {
+            return http.send(request, body);
         }
-        return token;
+        return switch (response.statusCode()) {
+            case 500, 502, 503, 504 -> http.send(request, body);
+            default -> response;
+        };
+    }
+
+    private boolean invalidGrant(String body) {
+        if (body == null || body.isBlank()) return false;
+        try {
+            return "invalid_grant".equals(mapper.readTree(body).path("error").asString(""));
+        } catch (JacksonException e) {
+            return false;
+        }
     }
 
     String messageJson(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {

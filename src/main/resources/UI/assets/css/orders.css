@@ -59,23 +59,6 @@
 .orders-grid .khung {
   min-width: 0;
 }
-#orders-scope-label {
-  display: grid;
-  gap: 7px;
-  margin: 16px 0;
-  color: #65768a;
-  font-size: 13px;
-}
-#orders-scope {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px;
-  border: 1px solid var(--vien);
-  border-radius: 8px;
-  color: var(--chu);
-  background: #fff;
-  font: inherit;
-}
 .order-list {
   list-style: none;
   padding: 0;

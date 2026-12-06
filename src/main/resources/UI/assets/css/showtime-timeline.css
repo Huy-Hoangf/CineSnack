@@ -71,8 +71,42 @@
   padding: 1rem;
   border-color: var(--rule);
 }
-#giao-scan-form label, #giao-scan-form p { grid-column: 1 / -1; margin: 0; }
-#giao-scan-form input, #giao-scan-form button { grid-row: 2; }
+#giao-scan-form :is(h2, label, p) { grid-column: 1 / -1; margin: 0; }
+#giao-scan-form h2 { font-size: 1.12rem; }
+#giao-scan-form input { width: 100%; min-width: 0; }
+#giao-scan-result:not(:empty) {
+  padding: .65rem .85rem;
+  border-radius: 8px;
+  background: var(--page);
+}
+#giao-scan-result[data-state="success"] { background: var(--success-bg); color: var(--success); }
+#giao-scan-result[data-state="error"] { background: var(--danger-bg); color: var(--danger); }
+.pickup-queue { min-width: 0; }
+.pickup-queue .workspace-toolbar { flex-wrap: wrap; gap: .6rem; }
+#pickup-count { margin: .2rem 0 0; color: var(--text-muted); font-size: .85rem; }
+#pickup-count:empty { display: none; }
+.pickup-empty {
+  margin: 0;
+  padding: 1rem;
+  background: var(--page);
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+.pickup-slip-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  align-items: center;
+  margin-bottom: .75rem;
+}
+.pickup-slip-heading .pickup-code { margin: 0; }
+.pickup-slip-heading small { flex-basis: 100%; color: var(--text-muted); }
+.pickup-line .pickup-quantity {
+  padding: .2rem .5rem;
+  border-radius: 6px;
+  color: var(--brand-hover);
+  background: var(--selected);
+}
 #giao-scan-result:empty, #giao-phieu [role="status"]:empty { display: none; }
 .pickup-counter {
   display: grid;
@@ -108,7 +142,6 @@
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--rule);
-  border-top: 4px solid var(--cinema-red);
   border-radius: 6px;
 }
 #giao-phieu { margin-top: 1rem; overflow-wrap: anywhere; }
@@ -144,7 +177,6 @@
   .agenda-hours small { display: block; font-size: 0.75rem; font-weight: 400; }
   .agenda-info { display: grid; min-width: 0; gap: 0.2rem; overflow-wrap: anywhere; }
   .pickup-counter, #giao-scan-form { grid-template-columns: minmax(0, 1fr); }
-  #giao-scan-form button { grid-row: auto; }
   #showtime-timeline form.showtime-controls:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

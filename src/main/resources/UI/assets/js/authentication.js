@@ -6,7 +6,7 @@ window.CineSnackWorkspace = (() => {
     { id: "don", label: "Đơn hàng" },
     { id: "xem-lich", label: "Xem lịch & ghế", role: "NHAN_VIEN", href: "booking.html" },
     { id: "ban-tai-quay", label: "Tạo đơn tại quầy", role: "NHAN_VIEN", href: "booking.html?mode=counter" },
-    { id: "ve", label: "Nhận vé / Soát vé", href: "theater.html#check-in" },
+    { id: "ve", label: "Nhận vé / Soát vé", role: "NHAN_VIEN", href: "theater.html#check-in" },
     { id: "giao", label: "Giao bắp nước" },
     { id: "phong", label: "Phòng & ghế", role: "QUAN_TRI", href: "theater.html" },
     { id: "phim", label: "Quản lý phim", role: "QUAN_TRI" },

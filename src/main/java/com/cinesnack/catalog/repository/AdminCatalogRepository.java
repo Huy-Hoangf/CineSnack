@@ -16,7 +16,7 @@ public class AdminCatalogRepository {
 
     private final JdbcTemplate jdbc;
     private static final String SHOW_SELECT =
-        "SELECT s.*,p.ten_phim,r.ten_phong FROM SUAT_CHIEU s JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id ";
+        "SELECT s.*,p.ten_phim,p.dinh_dang,r.ten_phong FROM SUAT_CHIEU s JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id ";
 
     public AdminCatalogRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
@@ -52,23 +52,7 @@ public class AdminCatalogRepository {
     public long insertMovie(AdminCatalog.MovieRequest m) {
         return Sql.themVaLayMa(
             jdbc,
-            "INSERT INTO PHIM(ten_phim,the_loai,mo_ta,dien_vien,thoi_luong_phut,phan_loai_do_tuoi,poster_url,trang_thai,dao_dien,trailer_url) OUTPUT INSERTED.phim_id VALUES(?,?,?,?,?,?,?,?,?,?)",
-            m.name().trim(),
-            m.genre().trim(),
-            m.description() == null ? null : m.description().trim(),
-            m.actors() == null ? null : m.actors().trim(),
-            m.duration(),
-            m.ageRating(),
-            m.posterUrl(),
-            m.status(),
-            m.director() == null ? null : m.director().trim(),
-            m.trailerUrl()
-        );
-    }
-
-    public void updateMovie(long id, AdminCatalog.MovieRequest m) {
-        jdbc.update(
-            "UPDATE PHIM SET ten_phim=?,the_loai=?,mo_ta=?,dien_vien=?,thoi_luong_phut=?,phan_loai_do_tuoi=?,poster_url=?,trang_thai=?,dao_dien=?,trailer_url=? WHERE phim_id=?",
+            "INSERT INTO PHIM(ten_phim,the_loai,mo_ta,dien_vien,thoi_luong_phut,phan_loai_do_tuoi,poster_url,trang_thai,dao_dien,trailer_url,dinh_dang) OUTPUT INSERTED.phim_id VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             m.name().trim(),
             m.genre().trim(),
             m.description() == null ? null : m.description().trim(),
@@ -79,12 +63,41 @@ public class AdminCatalogRepository {
             m.status(),
             m.director() == null ? null : m.director().trim(),
             m.trailerUrl(),
+            m.format()
+        );
+    }
+
+    public void updateMovie(long id, AdminCatalog.MovieRequest m) {
+        jdbc.update(
+            "UPDATE PHIM SET ten_phim=?,the_loai=?,mo_ta=?,dien_vien=?,thoi_luong_phut=?,phan_loai_do_tuoi=?,poster_url=?,trang_thai=?,dao_dien=?,trailer_url=?,dinh_dang=COALESCE(CAST(? AS VARCHAR(2)),dinh_dang) WHERE phim_id=?",
+            m.name().trim(),
+            m.genre().trim(),
+            m.description() == null ? null : m.description().trim(),
+            m.actors() == null ? null : m.actors().trim(),
+            m.duration(),
+            m.ageRating(),
+            m.posterUrl(),
+            m.status(),
+            m.director() == null ? null : m.director().trim(),
+            m.trailerUrl(),
+            m.format(),
             id
         );
     }
 
     public boolean movieHasShows(long id) {
         return count("SELECT COUNT(*) FROM SUAT_CHIEU WHERE phim_id=?", id);
+    }
+
+    public boolean movieHasUpcomingShowsWithDifferentRoomFormat(long id, String format, LocalDateTime now) {
+        return count(
+            """
+            SELECT COUNT(*) FROM SUAT_CHIEU s JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
+            WHERE s.phim_id=? AND s.trang_thai<>'HUY' AND s.ket_thuc>?
+              AND UPPER(LTRIM(RTRIM(r.loai_phong)))<>?
+            """,
+            id, now, format
+        );
     }
 
     public boolean movieHasTickets(long id) {
@@ -149,13 +162,13 @@ public class AdminCatalogRepository {
     }
 
     // Serialize schedule writes per room; the DB overlap trigger is a second guard.
-    public boolean lockRoom(long id) {
+    public String lockActiveRoomType(long id) {
         var rows = jdbc.query(
-            "SELECT trang_thai FROM PHONG_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE phong_id=?",
+            "SELECT UPPER(LTRIM(RTRIM(loai_phong))) FROM PHONG_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE phong_id=? AND trang_thai='HOAT_DONG'",
             (r, i) -> r.getString(1),
             id
         );
-        return !rows.isEmpty() && "HOAT_DONG".equals(rows.get(0));
+        return rows.isEmpty() ? null : rows.get(0);
     }
 
     public boolean hasActiveSeat(long roomId) {
@@ -230,8 +243,8 @@ public class AdminCatalogRepository {
 
     public List<AdminCatalog.Room> rooms() {
         return jdbc.query(
-            "SELECT phong_id,ten_phong FROM PHONG_CHIEU WHERE trang_thai='HOAT_DONG' ORDER BY phong_id",
-            (r, i) -> new AdminCatalog.Room(r.getLong(1), r.getString(2))
+            "SELECT phong_id,ten_phong,UPPER(LTRIM(RTRIM(loai_phong))) FROM PHONG_CHIEU WHERE trang_thai='HOAT_DONG' ORDER BY phong_id",
+            (r, i) -> new AdminCatalog.Room(r.getLong(1), r.getString(2), r.getString(3))
         );
     }
 
@@ -251,7 +264,8 @@ public class AdminCatalogRepository {
             r.getString("poster_url"),
             r.getString("trang_thai"),
             r.getString("dao_dien"),
-            r.getString("trailer_url")
+            r.getString("trailer_url"),
+            r.getString("dinh_dang")
         );
     }
 
@@ -267,7 +281,8 @@ public class AdminCatalogRepository {
             r.getBigDecimal("gia_co_ban"),
             r.getBigDecimal("phu_thu_vip"),
             r.getString("trang_thai"),
-            r.getString("che_do_gia")
+            r.getString("che_do_gia"),
+            r.getString("dinh_dang")
         );
     }
 }

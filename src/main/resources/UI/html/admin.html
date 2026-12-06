@@ -7,32 +7,32 @@
     <link rel="stylesheet" href="../assets/css/site.css" />
     <link rel="stylesheet" href="../assets/css/app.css" />
     <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/orders.css" />
+    <link rel="stylesheet" href="../assets/css/orders.css?v=2" />
     <link rel="stylesheet" href="../assets/css/admin.css?v=2" />
-    <link rel="stylesheet" href="../assets/css/showtime-timeline.css" />
+    <link rel="stylesheet" href="../assets/css/showtime-timeline.css?v=3" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
-    <link rel="stylesheet" href="../assets/css/ticket-print.css?v=1" />
+    <link rel="stylesheet" href="../assets/css/ticket-print.css?v=2" />
     <script
       src="../assets/vendor/JsBarcode.code128-3.11.6.min.js"
       defer
     ></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
-    <script src="../assets/js/ticket-code.js" defer></script>
+    <script src="../assets/js/ticket-code.js?v=2" defer></script>
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
     <script src="../assets/js/payment-deadline.js" defer></script>
-    <script src="../assets/js/order-payment-qr.js" defer></script>
-    <script src="../assets/js/orders.js?v=10" defer></script>
+    <script src="../assets/js/order-payment-qr.js?v=3" defer></script>
+    <script src="../assets/js/orders.js?v=13" defer></script>
     <script src="../assets/js/invoice-email.js?v=1" defer></script>
     <script src="../assets/js/showtime-timeline.js?v=2" defer></script>
     <script src="../assets/js/show-pricing.js" defer></script>
-    <script src="../assets/js/report.js?v=6" defer></script>
-    <script src="../assets/js/authentication.js?v=8" defer></script>
-    <script src="../assets/js/admin.js?v=13" defer></script>
+    <script src="../assets/js/report.js?v=7" defer></script>
+    <script src="../assets/js/authentication.js?v=9" defer></script>
+    <script src="../assets/js/admin.js?v=16" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css?v=2" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
-    <link rel="stylesheet" href="../assets/css/report.css?v=2" />
+    <link rel="stylesheet" href="../assets/css/report.css?v=3" />
     <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
   </head>
   <body class="ung-dung-trang quan-tri-trang ops">
@@ -87,18 +87,23 @@
           </div>
           <section id="muc-giao" class="quan-tri-muc" hidden>
             <form id="giao-scan-form" class="workspace-form workspace-card">
-              <label for="giao-scan-code">Quét mã vạch hóa đơn bỏng nước</label>
+              <h2>Giao theo mã hóa đơn</h2>
+              <label for="giao-scan-code">Mã hóa đơn bắp nước</label>
               <input id="giao-scan-code" name="code" required maxlength="100"
-                pattern="[A-Za-z0-9]{1,100}" autocomplete="off" spellcheck="false" />
-              <p class="workspace-hint">Dùng máy quét mã vạch hoặc nhập mã hóa đơn. Chỉ xác nhận sau khi giao đủ các món còn chờ cho khách.</p>
-              <button type="submit" class="nut">Giao theo hóa đơn</button>
+                pattern="[A-Za-z0-9]{1,100}" autocomplete="off" spellcheck="false"
+                aria-describedby="giao-scan-hint" placeholder="Quét mã vạch hoặc nhập mã" />
+              <button type="submit" class="nut">Xác nhận đã giao</button>
+              <p id="giao-scan-hint" class="workspace-hint">Chỉ quét hoặc xác nhận khi đã giao đủ món của hóa đơn cho khách.</p>
               <p id="giao-scan-result" role="status" aria-live="polite"></p>
             </form>
             <div class="pickup-counter">
-              <section aria-labelledby="pickup-queue-title">
+              <section class="workspace-card pickup-queue" aria-labelledby="pickup-queue-title">
                 <header class="workspace-toolbar">
-                  <h2 id="pickup-queue-title">Đơn chờ nhận</h2>
-                  <button id="giao-refresh" type="button" class="account-button">Cập nhật</button>
+                  <div>
+                    <h2 id="pickup-queue-title">Đơn chờ nhận</h2>
+                    <p id="pickup-count" role="status"></p>
+                  </div>
+                  <button id="giao-refresh" type="button" class="account-button">Tải lại hàng chờ</button>
                 </header>
                 <div id="giao-list"></div>
               </section>
@@ -187,13 +192,29 @@
             <div id="discount-list" class="workspace-card" aria-label="Danh sách mã giảm giá"></div>
           </section>
           <section id="muc-baocao" class="quan-tri-muc" hidden>
+            <section id="upcoming-revenue" class="workspace-card" aria-labelledby="upcoming-revenue-title">
+              <h2 id="upcoming-revenue-title">Doanh thu 7 ngày tới</h2>
+              <p class="workspace-hint">Tiền đã thu cho các suất từ ngày mai, tính theo ngày chiếu.</p>
+              <p id="upcoming-revenue-status" role="status"></p>
+              <div id="upcoming-revenue-result" hidden>
+                <details>
+                  <summary>Xem doanh thu từng ngày chiếu</summary>
+                  <table class="report-upcoming-table" aria-label="Doanh thu đã thu theo ngày chiếu">
+                    <thead>
+                      <tr><th scope="col">Ngày chiếu</th><th scope="col">Đã thu</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </details>
+              </div>
+            </section>
             <form id="baocao-form" class="workspace-form workspace-card">
               <label>Từ ngày<input name="from" type="date" required /></label>
               <label>Đến ngày<input name="to" type="date" required /></label>
               <button type="submit" class="nut">Xem báo cáo</button>
               <div class="report-presets" role="group" aria-label="Khoảng báo cáo">
                 <button type="button" class="account-button" data-report-days="1">Hôm nay</button>
-                <button type="button" class="account-button" data-report-days="7">7 ngày</button>
+                <button type="button" class="account-button" data-report-days="7">7 ngày qua</button>
                 <button type="button" class="account-button" data-report-days="30">30 ngày</button>
               </div>
             </form>
@@ -416,7 +437,7 @@
         <h2 id="phim-form-title">Thêm phim</h2>
         <form id="phim-form" class="workspace-form">
           <input type="hidden" name="id" />
-          <p class="workspace-hint">Phim đã có vé chỉ sửa được mô tả, diễn viên, poster, đạo diễn và trailer.</p>
+          <p class="workspace-hint">Phim đã có vé chỉ sửa được mô tả, diễn viên, poster, đạo diễn và trailer. Có thể bổ sung định dạng còn thiếu nếu phù hợp với lịch chiếu.</p>
           <fieldset class="ops-fields">
             <legend>Thông tin phim</legend>
             <label
@@ -443,6 +464,11 @@
                 </select></label
               >
             </div>
+            <label>Định dạng chiếu<select name="format" required>
+              <option value="">Chưa chọn định dạng</option>
+              <option value="2D">2D</option>
+              <option value="3D">3D</option>
+            </select></label>
             <label
               >Trạng thái<select name="status">
                 <option value="SAP_CHIEU">Sắp chiếu</option>
@@ -512,6 +538,7 @@
               >Giờ bắt đầu<input
                 name="startsAt"
                 type="datetime-local"
+                step="1"
                 required /></label
             ><label
               >Giá vé (VND)<input
@@ -546,7 +573,7 @@
             </select></label
           >
           <p class="workspace-hint">
-            Giờ kết thúc tự tính theo thời lượng phim. Thời gian theo Việt Nam.
+            Giờ kết thúc tự tính theo thời lượng phim. Các suất trong cùng phòng cách nhau ít nhất 15 phút để dọn phòng. Thời gian theo Việt Nam.
           </p>
           <p id="suat-form-error" class="loi" role="alert"></p>
           <button type="submit" class="nut">Lưu suất chiếu</button>

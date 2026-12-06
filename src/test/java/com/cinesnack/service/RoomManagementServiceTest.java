@@ -69,6 +69,19 @@ class RoomManagementServiceTest {
     }
 
     @Test
+    void coupleRequiresAdjacentPairsAndUpdatesBothSeats() {
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.setup(
+            1, new RoomManagement.SetupRequest(1, 3, "COUPLE"), "admin"
+        )).getStatusCode().value());
+        when(repo.seat(1, 2)).thenReturn(new RoomManagement.Seat(2, "A1", "THUONG", "HOAT_DONG"));
+        when(repo.seats(1)).thenReturn(java.util.List.of(
+            new RoomManagement.Seat(3, "A2", "THUONG", "HOAT_DONG")));
+        service.saveSeat(1, 2, new RoomManagement.SeatRequest("A1", "COUPLE", "HOAT_DONG"), "admin");
+        verify(repo).updateSeat(1, 2, new RoomManagement.SeatRequest("A1", "COUPLE", "HOAT_DONG"));
+        verify(repo).updateSeat(1, 3, new RoomManagement.SeatRequest("A2", "COUPLE", "HOAT_DONG"));
+    }
+
+    @Test
     void cannotOverwriteAnExistingLayout() {
         when(repo.seatCount(1)).thenReturn(6);
         assertThrows(ResponseStatusException.class, () ->

@@ -17,9 +17,7 @@
     listGeneration = 0,
     detailGeneration = 0;
   let movies = [],
-    shows = [],
-    rooms = [],
-    movieOptions = [];
+    shows = [];
   const isAdmin = () => user?.role === "QUAN_TRI";
   const timeline = CineSnackTimeline.init({
     container: layPhanTu("showtime-timeline"),
@@ -147,7 +145,10 @@
     for (const p of movies) {
       const row = taoPhanTu("tr"),
         first = cell(row);
-      first.append(taoPhanTu("strong", p.name), taoPhanTu("small", p.genre));
+      first.append(
+        taoPhanTu("strong", p.name),
+        taoPhanTu("small", `${p.genre} · ${p.format || "Chưa có định dạng"}`),
+      );
       cell(row, p.duration + " phút");
       cell(row, p.ageRating);
       cell(row).append(
@@ -404,7 +405,8 @@
     if (submit.disabled) return;
     submit.disabled = true;
     const result = layPhanTu("giao-scan-result");
-    result.textContent = "";
+    result.dataset.state = "pending";
+    result.textContent = "Đang xác nhận hóa đơn…";
     try {
       const response = await CineSnackApi.goi(
         "/api/admin/orders/snack-pickups/scan",
@@ -413,10 +415,16 @@
           body: { code: layPhanTu("giao-scan-code").value.trim() },
         },
       );
+      result.dataset.state = "success";
       result.textContent = `Đã giao ${response.deliveredLines} dòng món còn chờ của hóa đơn.`;
       layPhanTu("giao-scan-code").value = "";
-      await loadPickups();
+      try {
+        await loadPickups();
+      } catch (err) {
+        result.textContent += " Chưa tải lại được hàng chờ: " + err.message;
+      }
     } catch (err) {
+      result.dataset.state = "error";
       result.textContent = err.message;
     } finally {
       submit.disabled = false;
@@ -445,11 +453,15 @@
     slip.replaceChildren();
     const items = pickupOrders.get(selectedPickup);
     if (!items) {
-      slip.append(taoPhanTu("p", "Chọn một mã đơn để xem các món cần giao."));
+      slip.append(taoPhanTu("p", "Chọn đơn trong hàng chờ để xem số lượng và xác nhận từng món.", "pickup-empty"));
       return;
     }
-    slip.append(taoPhanTu("strong", selectedPickup, "pickup-code"));
-    if (items[0].email) slip.append(taoPhanTu("small", items[0].email));
+    const heading = taoPhanTu("div", undefined, "pickup-slip-heading");
+    heading.append(taoPhanTu("strong", selectedPickup, "pickup-code"),
+      badge("Còn " + items.length + " dòng món"));
+    const email = items.find((item) => item.email)?.email;
+    if (email) heading.append(taoPhanTu("small", email));
+    slip.append(heading);
     const feedback = taoPhanTu("p");
     feedback.setAttribute("role", "status");
     for (const item of items) {
@@ -499,15 +511,24 @@
 
   async function loadPickups() {
     const generation = ++pickupGeneration;
-    const data = await CineSnackApi.goi("/api/admin/orders/snack-pickups");
-    if (generation !== pickupGeneration) return;
-    pickupOrders = new Map();
-    for (const item of data) {
-      if (!pickupOrders.has(item.orderCode))
-        pickupOrders.set(item.orderCode, []);
-      pickupOrders.get(item.orderCode).push(item);
+    const count = layPhanTu("pickup-count");
+    count.textContent = "Đang tải hàng chờ…";
+    try {
+      const data = await CineSnackApi.goi("/api/admin/orders/snack-pickups");
+      if (generation !== pickupGeneration) return;
+      const orders = new Map();
+      for (const item of data) {
+        if (!orders.has(item.orderCode)) orders.set(item.orderCode, []);
+        orders.get(item.orderCode).push(item);
+      }
+      pickupOrders = orders;
+      renderPickupCounter();
+    } catch (error) {
+      if (generation !== pickupGeneration) return;
+      count.textContent = "Không tải được hàng chờ. Hãy thử tải lại.";
+      throw error;
     }
-    renderPickupCounter();
+
   }
 
   function renderPickupCounter() {
@@ -515,6 +536,8 @@
       pickupSlip.contains(document.activeElement) || pickupDialog.open;
     const focusedCode = document.activeElement.dataset.pickup;
     if (!pickupOrders.has(selectedPickup)) selectedPickup = null;
+    layPhanTu("pickup-count").textContent = pickupOrders.size
+      ? `Có ${pickupOrders.size} đơn trong hàng chờ` : "";
     pickupList.replaceChildren();
     for (const [code, items] of pickupOrders) {
       const choose = taoPhanTu("button", undefined, "pickup-order");
@@ -524,7 +547,8 @@
       choose.setAttribute("aria-controls", "giao-phieu");
       choose.append(
         taoPhanTu("strong", code),
-        taoPhanTu("span", `${items.length} dòng món · Chờ nhận`),
+        taoPhanTu("span", `${items.length} dòng món`),
+        badge("Chờ nhận"),
       );
       choose.addEventListener("click", () => {
         pickupList
@@ -542,7 +566,7 @@
       pickupList.append(choose);
     }
     if (!pickupOrders.size)
-      pickupList.append(taoPhanTu("p", "Không có món đang chờ nhận."));
+      pickupList.append(taoPhanTu("p", "Không có đơn chờ nhận.", "pickup-empty"));
     renderPickupSlip();
     if (!selectedPickup && pickupDialog.open) pickupDialog.close();
     else if (wasUsingSlip)
@@ -740,7 +764,7 @@
     },
     baocao: {
       title: "Tổng quan doanh thu",
-      description: "Tổng hợp đơn, vé và bắp nước theo ngày thanh toán.",
+      description: "Doanh thu theo ngày thanh toán và tiền đã thu cho các suất sắp tới.",
       adminOnly: true,
       load: loadReport,
     },
@@ -842,6 +866,7 @@
     form.reset();
     layPhanTu("phim-form-error").textContent = "";
     field(form, "id").value = movie?.id || "";
+    field(form, "format").required = !movie || Boolean(movie.format);
     form.dataset.posterUrl = movie?.posterUrl || "";
     hienPoster(form.dataset.posterUrl || null);
     if (movie)
@@ -855,6 +880,7 @@
         "duration",
         "ageRating",
         "status",
+        "format",
       ])
         field(form, name).value = movie[name] ?? "";
     layPhanTu("phim-form-title").textContent = movie ? "Sửa phim" : "Thêm phim";
@@ -864,43 +890,62 @@
     const form = layPhanTu("suat-form");
     form.reset();
     layPhanTu("suat-form-error").textContent = "";
-    [movieOptions, rooms] = await Promise.all([
+    const [movieOptions, rooms] = await Promise.all([
       CineSnackApi.goi("/api/admin/movies?size=100"),
       CineSnackApi.goi("/api/admin/rooms"),
     ]);
     const movieSelect = field(form, "movieId"),
       roomSelect = field(form, "roomId");
     movieSelect.replaceChildren();
-    roomSelect.replaceChildren();
     for (const p of movieOptions) {
-      const option = taoPhanTu("option", p.name);
+      const option = taoPhanTu("option", `${p.name} (${p.format || "chưa có định dạng"})`);
       option.value = p.id;
       movieSelect.append(option);
     }
     if (show && !movieOptions.some((p) => p.id === show.movieId)) {
-      const option = taoPhanTu("option", show.movieName);
+      const option = taoPhanTu("option", `${show.movieName} (${show.movieFormat || "chưa có định dạng"})`);
       option.value = show.movieId;
       movieSelect.append(option);
     }
-    for (const r of rooms) {
-      const option = taoPhanTu("option", r.name);
-      option.value = r.id;
-      roomSelect.append(option);
-    }
-    if (show && !rooms.some((r) => r.id === show.roomId)) {
-      const option = taoPhanTu("option", show.roomName);
-      option.value = show.roomId;
-      roomSelect.append(option);
-    }
     field(form, "id").value = show?.id || "";
+    const startsAt = field(form, "startsAt"),
+      status = field(form, "status");
     if (show) {
-      field(form, "movieId").value = show.movieId;
-      field(form, "roomId").value = show.roomId;
-      field(form, "startsAt").value = show.startsAt.slice(0, 16);
+      movieSelect.value = show.movieId;
+      startsAt.value = show.startsAt.slice(0, 19);
       field(form, "price").value = show.price;
       field(form, "vipSurcharge").value = show.vipSurcharge || 0;
-      field(form, "status").value = show.status;
+      status.value = show.status;
     }
+    const originalStart = startsAt.value;
+    function filterRooms(selectedRoom) {
+      const movieId = Number(movieSelect.value),
+        originalMovie = show && movieId === show.movieId,
+        format = movieOptions.find((movie) => movie.id === movieId)?.format ??
+          (originalMovie ? show.movieFormat : null);
+      const matching = rooms.filter((room) => format && room.type === format);
+      const keepsOriginalSchedule = originalMovie && startsAt.value === originalStart &&
+        !(show.status === "HUY" && status.value !== "HUY");
+      if (keepsOriginalSchedule && !matching.some((room) => room.id === show.roomId)) {
+        matching.unshift({ id: show.roomId, name: `${show.roomName} (phòng hiện tại)` });
+      }
+      roomSelect.replaceChildren();
+      for (const room of matching) {
+        const option = taoPhanTu("option", room.name);
+        option.value = room.id;
+        roomSelect.append(option);
+      }
+      if (matching.some((room) => String(room.id) === selectedRoom)) {
+        roomSelect.value = selectedRoom;
+      }
+      if (!matching.length) {
+        const option = taoPhanTu("option", format ? `Chưa có phòng ${format} hoạt động` : "Hãy cập nhật định dạng 2D hoặc 3D cho phim");
+        option.value = "";
+        roomSelect.append(option);
+      }
+    }
+    filterRooms(show ? String(show.roomId) : "");
+    movieSelect.onchange = startsAt.onchange = status.onchange = () => filterRooms(roomSelect.value);
     CineSnackShowPricing.setMode(form, show?.pricingMode || "MANUAL");
     layPhanTu("suat-form-title").textContent = show
       ? "Sửa suất chiếu"
@@ -954,6 +999,7 @@
       );
       body.duration = Number(field(form, "duration").value);
       body.posterUrl = form.dataset.posterUrl || null;
+      body.format = field(form, "format").value || null;
       const file = field(form, "posterFile").files[0];
       if (file) kiemTraFilePoster(file);
       const duLieu = new FormData();

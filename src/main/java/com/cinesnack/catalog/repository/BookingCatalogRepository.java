@@ -28,9 +28,12 @@ public class BookingCatalogRepository {
         }
     }
 
-    public record Seat(long maSo, long maPhong, String trangThai, String loai) {
+    public record Seat(long maSo, long maPhong, String trangThai, String loai, String maGhe) {
         public Seat(long maSo, long maPhong, String trangThai) {
             this(maSo, maPhong, trangThai, "THUONG");
+        }
+        public Seat(long maSo, long maPhong, String trangThai, String loai) {
+            this(maSo, maPhong, trangThai, loai, null);
         }
     }
 
@@ -87,13 +90,14 @@ public class BookingCatalogRepository {
 
     public Seat timGhe(long maSo) {
         var dsGiaTri = truyVan.query(
-            "SELECT ghe_id, phong_id, trang_thai, loai_ghe FROM GHE WHERE ghe_id = ?",
+            "SELECT ghe_id, phong_id, trang_thai, loai_ghe, ma_ghe FROM GHE WHERE ghe_id = ?",
             (dong, viTri) ->
                 new Seat(
                     dong.getLong("ghe_id"),
                     dong.getLong("phong_id"),
                     dong.getString("trang_thai"),
-                    dong.getString("loai_ghe")
+                    dong.getString("loai_ghe"),
+                    dong.getString("ma_ghe")
                 ),
             maSo
         );

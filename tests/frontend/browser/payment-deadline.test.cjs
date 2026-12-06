@@ -34,9 +34,14 @@ test('checkout removes QR and shows paid order after SePay confirmation', async 
   await page.locator('#thanh-toan-bieu-mau button[type=submit]').click();
   await page.locator('#checkout-qr-image img').waitFor();
   await page.clock.fastForward(3100);
-  await page.getByText('Thanh toán thành công.', {exact:true}).waitFor();
+  const success = page.getByRole('dialog', {name:'Bạn đã thanh toán thành công'});
+  await success.getByText('Vui lòng kiểm tra email để nhận thông tin đơn hàng.').waitFor();
+  assert.equal(await page.locator('#checkout-qr-dialog').isVisible(), false);
   assert.equal(await page.locator('#checkout-qr-image img').count(), 0);
-  assert.match(await page.locator('#checkout-order-link').getAttribute('href'), /DHTIMER/);
+  assert.equal(await success.getByRole('link', {name:'Xem đơn'}).getAttribute('href'), 'orders.html?code=DHTIMER&guest=1');
+  await success.getByRole('button', {name:'Đóng'}).click();
+  await success.waitFor({state:'detached'});
+  assert.equal(await page.locator('#checkout-open-qr').textContent(), 'Xem đơn đã thanh toán');
   assert.deepEqual(app.loi, []);
 });
 test('checkout counts down and removes QR, download and copy actions at expiry',async t=>{

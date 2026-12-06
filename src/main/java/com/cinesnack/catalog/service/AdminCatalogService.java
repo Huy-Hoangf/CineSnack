@@ -16,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AdminCatalogService {
 
+    private static final int CLEANING_MINUTES = 15;
+
     private final AdminCatalogRepository repo;
     private final UserService users;
     private final Clock clock;
@@ -70,18 +72,28 @@ public class AdminCatalogService {
         String email
     ) {
         kiemTraQuyenQuanTri(email);
-        if (id == null) return repo.movie(repo.insertMovie(request));
+        if (id == null) {
+            if (request.format() == null) throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Hãy chọn định dạng phim 2D hoặc 3D."
+            );
+            return repo.movie(repo.insertMovie(request));
+        }
         Catalog.Movie old = requireMovie(id);
+        boolean changesFormat = request.format() != null && !request.format().equals(old.dinhDang());
         if (repo.movieHasTickets(id) && (
             !Objects.equals(old.ten(), request.name().trim()) ||
             !Objects.equals(old.theLoai(), request.genre().trim()) ||
             old.soPhut() != request.duration() ||
             !Objects.equals(old.doTuoi(), request.ageRating()) ||
-            !Objects.equals(old.trangThai(), request.status())
+            !Objects.equals(old.trangThai(), request.status()) ||
+            (old.dinhDang() != null && changesFormat)
         )) throw conflict("Phim đã có vé; chỉ được sửa mô tả, diễn viên, poster, đạo diễn và trailer.");
         if (
             old.soPhut() != request.duration() && repo.movieHasShows(id)
         ) throw conflict("Phim đã có suất chiếu; không thể đổi thời lượng.");
+        if (changesFormat && repo.movieHasUpcomingShowsWithDifferentRoomFormat(
+            id, request.format(), LocalDateTime.now(clock)
+        )) throw conflict("Phim còn suất chiếu trong phòng khác định dạng đã chọn.");
         repo.updateMovie(id, request);
         return repo.movie(id);
     }
@@ -115,7 +127,8 @@ public class AdminCatalogService {
                 "Suất chiếu đã có lịch sử vé; không thể sửa."
             );
         }
-        if (!repo.lockRoom(request.roomId())) throw conflict(
+        String roomType = repo.lockActiveRoomType(request.roomId());
+        if (roomType == null) throw conflict(
             "Phòng chiếu không hoạt động hoặc không tồn tại."
         );
         if ("SAP_CHIEU".equals(request.status()) && !repo.hasActiveSeat(request.roomId())) {
@@ -128,7 +141,9 @@ public class AdminCatalogService {
             .withOffsetSameInstant(ZoneOffset.ofHours(7))
             .toLocalDateTime()
             .truncatedTo(ChronoUnit.SECONDS);
-        LocalDateTime end = start.plusMinutes(movie.soPhut());
+        boolean rescheduled = old == null || old.maPhim() != request.movieId() ||
+            old.maPhong() != request.roomId() || !start.equals(old.batDau().toLocalDateTime());
+        LocalDateTime end = rescheduled ? start.plusMinutes(movie.soPhut()) : old.ketThuc().toLocalDateTime();
         if (
             (old == null || !start.equals(old.batDau().toLocalDateTime())) &&
             !start.isAfter(LocalDateTime.now(clock))
@@ -136,10 +151,16 @@ public class AdminCatalogService {
             HttpStatus.BAD_REQUEST,
             "Giờ bắt đầu mới phải ở tương lai."
         );
-        if (
-            !"HUY".equals(request.status()) &&
-            repo.overlaps(request.roomId(), start, end, id == null ? 0 : id)
-        ) throw conflict("Phòng đã có suất chiếu trùng giờ.");
+        boolean reactivated = old != null && "HUY".equals(old.trangThai()) && !"HUY".equals(request.status());
+        if (rescheduled || reactivated) {
+            if (movie.dinhDang() == null) throw conflict("Hãy cập nhật định dạng 2D hoặc 3D cho phim trước khi xếp lịch.");
+            if (!roomType.equals(movie.dinhDang())) throw conflict(
+                "Phim định dạng " + movie.dinhDang() + " phải được xếp vào phòng " + movie.dinhDang() + "."
+            );
+            if (!"HUY".equals(request.status()) && repo.overlaps(
+                request.roomId(), start.minusMinutes(CLEANING_MINUTES), end.plusMinutes(CLEANING_MINUTES), id == null ? 0 : id
+            )) throw conflict("Cần ít nhất 15 phút dọn phòng giữa hai suất chiếu trong cùng phòng.");
+        }
         if ("POLICY".equals(request.pricingMode())) {
             var prices = policy.pricesForShow(request.roomId(), request.startsAt());
             request = new AdminCatalog.ShowRequest(request.movieId(),request.roomId(),request.startsAt(),

@@ -67,7 +67,6 @@
   padding: 8px;
   border-top: 1px solid var(--border);
 }
-.orders-page .electronic-ticket .ticket-qr { flex-shrink: 0; background: white; }
 .orders-page #tong-tien-don { color: var(--brand-hover); font-weight: 700; }
 @media (max-width: 760px) {
   .orders-page #noi-dung { width: calc(100% - 24px); padding-block: 14px; }
@@ -85,5 +84,5 @@
   }
   .orders-page #noi-dung:has(.order-success) #orders-login { display: none; }
   .orders-page #noi-dung:has(.order-success) #guest-order-note { order: 1; }
-  .orders-page .electronic-ticket .ticket-codes li { display: grid; justify-items: start; }
+  .orders-page .electronic-ticket .ticket-codes li { align-items: flex-start; }
 }

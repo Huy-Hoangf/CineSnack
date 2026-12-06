@@ -10,13 +10,13 @@
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
     <script src="../assets/js/booking-summary.js" defer></script>
-    <script src="../assets/js/booking.js?v=4" defer></script>
+    <script src="../assets/js/booking.js?v=5" defer></script>
     <link rel="stylesheet" href="../assets/css/authentication.css" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
-    <script src="../assets/js/authentication.js?v=8" defer></script>
+    <script src="../assets/js/authentication.js?v=9" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
-    <link rel="stylesheet" href="../assets/css/booking-layout.css" media="screen" />
+    <link rel="stylesheet" href="../assets/css/booking-layout.css?v=2" media="screen" />
     <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
   </head>
   <body class="ung-dung-trang account-enabled booking-page">
@@ -35,7 +35,6 @@
           <a href="index.html">Trang chủ</a>
           <a href="movies.html">Phim</a>
           <a href="booking.html" class="dieu-huong-dang-chon" aria-current="page">Lịch chiếu</a>
-          <a href="index.html#bap-nuoc">Combo</a>
         </nav>
         <div class="header-tools">
           <details class="mobile-navigation">
@@ -48,7 +47,6 @@
               <a href="index.html">Trang chủ</a>
               <a href="movies.html">Phim</a>
               <a href="booking.html" class="dieu-huong-dang-chon" aria-current="page">Lịch chiếu</a>
-              <a href="index.html#bap-nuoc">Combo</a>
             </nav>
           </details>
           <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
@@ -106,6 +104,7 @@
             <div class="tom-tat-phim booking-film">
               <img
                 id="tom-tat-anh"
+                src="../assets/images/poster-placeholder.svg"
                 alt=""
                 width="80"
                 height="120"
@@ -118,6 +117,7 @@
             ><select id="chon-phim"></select>
             <fieldset class="chon-nhom">
               <legend>Ngày chiếu</legend>
+              <p class="goi-y">Đặt vé trước giờ chiếu tối đa 7 ngày.</p>
               <div
                 class="chon-ngay-dieu-huong"
                 id="chon-ngay-dieu-huong"
@@ -148,7 +148,7 @@
             <div class="khung-tieu-de">
               <div>
                 <h2 id="ghe-tieu-de" tabindex="-1">Sơ đồ ghế</h2>
-                <p>Tối đa 10 ghế mỗi đơn. Giá lấy từ suất chiếu.</p>
+                <p>Tối đa 10 ghế mỗi đơn. Chọn ghế Couple để đặt cả hai chỗ.</p>
               </div>
             </div>
             <p class="goi-y" id="ghe-trang-thai" role="status">
@@ -173,10 +173,11 @@
                 Vuốt hoặc cuộn ngang để xem thêm ghế.
               </p>
               <div class="ghe-chu-thich">
-                <span><i class="chu-thich-ghe"></i>Thường</span
-                ><span><i class="chu-thich-ghe vip"></i>VIP</span
-                ><span><i class="chu-thich-ghe ghe-chon"></i>Đang chọn</span
-                ><span><i class="chu-thich-ghe da-dat"></i>Đã đặt</span>
+                <span><i class="chu-thich-ghe" aria-hidden="true"></i>Thường</span>
+                <span><i class="chu-thich-ghe vip" aria-hidden="true"></i>VIP</span>
+                <span><i class="chu-thich-ghe couple" aria-hidden="true"></i>Couple · 2 ghế</span>
+                <span><i class="chu-thich-ghe ghe-chon" aria-hidden="true"></i>Đang chọn</span>
+                <span><i class="chu-thich-ghe da-dat" aria-hidden="true"></i>Không còn trống</span>
               </div>
             </div>
             <button type="button" class="chu-lien-ket booking-clear" id="ghe-bo-chon" hidden>Bỏ chọn tất cả ghế</button>

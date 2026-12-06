@@ -24,11 +24,17 @@ public final class AdminCatalog {
         @Pattern(regexp = "DANG_CHIEU|SAP_CHIEU|NGUNG_CHIEU")
         String status,
         @Size(max = 200) String director,
-        @Size(max = 500) String trailerUrl
+        @Size(max = 500) String trailerUrl,
+        @Pattern(regexp = "2D|3D") String format
     ) {
         public MovieRequest(String name, String genre, String description, String actors,
             int duration, String ageRating, String posterUrl, String status) {
-            this(name, genre, description, actors, duration, ageRating, posterUrl, status, null, null);
+            this(name, genre, description, actors, duration, ageRating, posterUrl, status, null, null, null);
+        }
+
+        public MovieRequest(String name, String genre, String description, String actors,
+            int duration, String ageRating, String posterUrl, String status, String director, String trailerUrl) {
+            this(name, genre, description, actors, duration, ageRating, posterUrl, status, director, trailerUrl, null);
         }
 
         @AssertTrue(message = "Trailer phải là URL HTTPS có máy chủ và không chứa tài khoản.")
@@ -84,5 +90,5 @@ public final class AdminCatalog {
         }
     }
 
-    public record Room(long id, String name) {}
+    public record Room(long id, String name, String type) {}
 }

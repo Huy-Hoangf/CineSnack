@@ -60,7 +60,8 @@ public class MoviePosterService {
             posterUrl,
             request.status(),
             request.director(),
-            request.trailerUrl()
+            request.trailerUrl(),
+            request.format()
         );
         return catalog.saveMovie(id, updated, email);
     }

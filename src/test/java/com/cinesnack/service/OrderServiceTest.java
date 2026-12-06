@@ -130,6 +130,32 @@ class OrderServiceTest {
     }
 
     @Test
+    void gheCouplePhaiDatHaiChoVoiGiaThuong() {
+        when(danhMucDatVe.timGhe(1L)).thenReturn(
+            new BookingCatalogRepository.Seat(1, 2, "HOAT_DONG", "COUPLE", "A1"));
+        when(danhMucDatVe.timGhe(2L)).thenReturn(
+            new BookingCatalogRepository.Seat(2, 2, "HOAT_DONG", "COUPLE", "A2"));
+        assertThrows(ResponseStatusException.class,
+            () -> dichVu.taoDonHang(taoYeuCau(List.of(1L)), "customer@example.com"));
+        assertEquals(0, new BigDecimal("160000").compareTo(
+            dichVu.taoDonHang(taoYeuCau(List.of(1L, 2L)), "customer@example.com").tongTien()));
+    }
+
+    @Test
+    void gioiHanDatVeToiDaBayNgay() {
+        var request = taoYeuCau(List.of(1L));
+        when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
+            new BookingCatalogRepository.Show(1, 2, new BigDecimal("80000"), hienTai.plusDays(7), "SAP_CHIEU"),
+            new BookingCatalogRepository.Show(1, 2, new BigDecimal("80000"), hienTai.plusDays(7).plusSeconds(1), "SAP_CHIEU")
+        );
+        assertEquals("CHO_THANH_TOAN", dichVu.taoDonHang(request, "customer@example.com").trangThai());
+        var error = assertThrows(ResponseStatusException.class,
+            () -> dichVu.taoDonHang(request, "customer@example.com"));
+        assertEquals(409, error.getStatusCode().value());
+        assertTrue(error.getReason().contains("7 ngày"));
+    }
+
+    @Test
     void giaVipDuocTinhTheoPhuThuCuaSuatVaLuuTrenTungVe() {
         when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
             new BookingCatalogRepository.Show(
