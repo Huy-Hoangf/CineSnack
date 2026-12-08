@@ -21,6 +21,8 @@ import com.cinesnack.payment.service.PaymentConfirmationEmailListener;
 import com.cinesnack.payment.service.PaymentEmailDetailsService;
 import com.cinesnack.payment.service.PaymentInvoicePdf;
 import com.cinesnack.payment.service.PaymentService;
+import com.cinesnack.payment.service.PaymentCompletionService;
+import com.cinesnack.payment.service.SepayPaymentService;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.List;
@@ -40,7 +42,7 @@ class PaymentTransactionTest {
 
     @Configuration
     @EnableTransactionManagement
-    @Import(InvoiceEmailDelivery.class)
+    @Import({InvoiceEmailDelivery.class, PaymentCompletionService.class, SepayPaymentService.class})
     static class Config {
 
         @Bean
@@ -129,18 +131,22 @@ class PaymentTransactionTest {
             InvoiceService dichVuHoaDon,
             UserService dichVuNguoiDung,
             Clock dongHo,
-            org.springframework.context.ApplicationEventPublisher events
+            PaymentCompletionService completion,
+            SepayPaymentService sepay
         ) {
             return new PaymentService(
                 khoDonHang,
                 khoThanhToan,
-                dichVuHoaDon,
                 dichVuNguoiDung,
                 dongHo,
-                events
+                completion,
+                sepay
             );
         }
     }
+
+    @Autowired
+    PaymentCompletionService completion;
 
     @Autowired
     PaymentService dichVu;
@@ -244,6 +250,15 @@ class PaymentTransactionTest {
         })
             .when(khoHoaDon)
             .taoHoaDon(any(), any());
+    }
+
+    @Test
+    void completionRequiresExistingTransaction() {
+        assertTrue(org.springframework.aop.support.AopUtils.isAopProxy(completion));
+        assertThrows(org.springframework.transaction.IllegalTransactionStateException.class,
+            () -> completion.hoanTatThanhToan(khoDonHang.timVaKhoa("DH01"), LocalDateTime.now(dongHo)));
+        verify(khoDonHang, never()).doiTrangThai(anyLong(), anyString(), anyString());
+        verifyNoInteractions(emailClient);
     }
 
     @Test

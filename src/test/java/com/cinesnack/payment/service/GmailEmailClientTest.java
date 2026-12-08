@@ -50,7 +50,7 @@ class GmailEmailClientTest {
             )
         ).thenReturn(tokenResponse, sendResponse);
 
-        var client = new GmailEmailClient(
+        var client = client(
             "client-id",
             "client-secret",
             "refresh-token",
@@ -85,7 +85,7 @@ class GmailEmailClientTest {
                 .orElseThrow()
         );
 
-        String mime = mime(client.messageJson(payment, details, PDF));
+        String mime = mime(new GmailMessageBuilder("sender@gmail.com", "http://localhost:8080", new ObjectMapper()).messageJson(payment, details, PDF));
         assertTrue(mime.contains("To: customer@example.com"));
         assertTrue(mime.contains("From: CineSnack <sender@gmail.com>"));
         assertTrue(
@@ -109,23 +109,14 @@ class GmailEmailClientTest {
     @Test
     void missingCredentialsDoesNotCallApi() {
         HttpClient http = mock(HttpClient.class);
-        var client = new GmailEmailClient("", "", "", "", new ObjectMapper(), http);
+        var client = client("", "", "", "", new ObjectMapper(), http);
         assertEquals(GmailEmailClient.Result.FAILED, client.send(payment, details, PDF));
         verifyNoInteractions(http);
     }
 
     @Test
     void guestEmailIncludesRecoveryLink() {
-        var client = new GmailEmailClient(
-            "id",
-            "secret",
-            "refresh",
-            "sender@gmail.com",
-            "https://cinema.example",
-            new ObjectMapper(),
-            mock(HttpClient.class)
-        );
-        String json = client.messageJson(
+        String json = new GmailMessageBuilder("sender@gmail.com", "https://cinema.example", new ObjectMapper()).messageJson(
             new PaymentConfirmed(
                 "DH01",
                 "guest@example.com",
@@ -160,7 +151,7 @@ class GmailEmailClientTest {
             )
         ).thenReturn(tokenResponse);
 
-        var client = new GmailEmailClient(
+        var client = client(
             "client-id",
             "client-secret",
             "refresh-token",
@@ -227,7 +218,8 @@ class GmailEmailClientTest {
         HttpClient http = mock(HttpClient.class);
         var token = response(200, "{\"access_token\":\"private-token\"}");
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(token);
-        var context = new ApplicationContextRunner().withBean(GmailEmailClient.class, () -> client(http));
+        var context = new ApplicationContextRunner().withBean(GmailOAuthClient.class, () ->
+            new GmailOAuthClient("id", "secret", "refresh", "sender@gmail.com", new ObjectMapper(), http));
 
         context.run(application -> assertFalse(application.containsBean("gmailOAuthPreflight")));
         verifyNoInteractions(http);
@@ -251,14 +243,26 @@ class GmailEmailClientTest {
         when(tokenResponse.body()).thenReturn("{\"access_token\":\"token\"}");
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
             .thenReturn(tokenResponse).thenThrow(new HttpTimeoutException("timeout"));
-        var client = new GmailEmailClient("id", "secret", "refresh", "sender@gmail.com",
+        var client = client("id", "secret", "refresh", "sender@gmail.com",
             new ObjectMapper(), http);
         assertEquals(GmailEmailClient.Result.UNKNOWN, client.send(payment, details, PDF));
         verify(http, times(2)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
     }
 
     private static GmailEmailClient client(HttpClient http) {
-        return new GmailEmailClient("id", "secret", "refresh", "sender@gmail.com", new ObjectMapper(), http);
+        return client("id", "secret", "refresh", "sender@gmail.com", new ObjectMapper(), http);
+    }
+
+    private static GmailEmailClient client(String clientId, String clientSecret, String refreshToken,
+        String senderEmail, ObjectMapper mapper, HttpClient http) {
+        return client(clientId, clientSecret, refreshToken, senderEmail, "http://localhost:8080", mapper, http);
+    }
+
+    private static GmailEmailClient client(String clientId, String clientSecret, String refreshToken,
+        String senderEmail, String publicBaseUrl, ObjectMapper mapper, HttpClient http) {
+        return new GmailEmailClient(
+            new GmailOAuthClient(clientId, clientSecret, refreshToken, senderEmail, mapper, http),
+            new GmailMessageBuilder(senderEmail, publicBaseUrl, mapper), http);
     }
 
     @SuppressWarnings("unchecked")

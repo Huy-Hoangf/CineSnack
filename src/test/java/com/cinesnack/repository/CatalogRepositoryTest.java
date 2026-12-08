@@ -58,7 +58,7 @@ class CatalogRepositoryTest {
         );
         assertEquals("Dien vien", kho.timPhim(1).dienVien());
         assertNull(kho.timPhim(1).daoDien());
-        var admin = new com.cinesnack.catalog.repository.AdminCatalogRepository(db);
+        var admin = new com.cinesnack.catalog.repository.AdminMovieRepository(db);
         admin.updateMovie(1, new com.cinesnack.catalog.dto.AdminCatalog.MovieRequest(
             "Phim", "Han dong", "Noi dung", "Dien vien", 90, "T13", null, "DANG_CHIEU",
             "<Đạo diễn>", "https://example.com/trailer"));

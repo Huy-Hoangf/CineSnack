@@ -8,7 +8,8 @@ import com.cinesnack.booking.dto.CreateOrderRequest;
 import com.cinesnack.booking.repository.OrderRepository;
 import com.cinesnack.booking.service.OrderService;
 import com.cinesnack.catalog.dto.AdminCatalog;
-import com.cinesnack.catalog.repository.AdminCatalogRepository;
+import com.cinesnack.catalog.repository.AdminMovieRepository;
+import com.cinesnack.catalog.repository.AdminShowtimeRepository;
 import com.cinesnack.catalog.repository.BookingCatalogRepository;
 import com.cinesnack.catalog.service.AdminCatalogService;
 import com.cinesnack.common.support.Sql;
@@ -46,11 +47,19 @@ class SqlServerPaymentIT {
         InvoiceService.class,
         UserService.class,
         OrderRepository.class,
+        com.cinesnack.booking.repository.OrderTicketRepository.class,
+        com.cinesnack.booking.repository.OrderSnackRepository.class,
+        com.cinesnack.booking.service.OrderPricingService.class,
+        com.cinesnack.booking.service.OrderQueryService.class,
+        com.cinesnack.booking.service.SnackPickupService.class,
+        com.cinesnack.payment.service.PaymentCompletionService.class,
+        com.cinesnack.payment.service.SepayPaymentService.class,
         BookingCatalogRepository.class,
         PaymentRepository.class,
         InvoiceRepository.class,
         UserRepository.class,
-        AdminCatalogRepository.class,
+        AdminMovieRepository.class,
+        AdminShowtimeRepository.class,
         AdminCatalogService.class,
         com.cinesnack.catalog.service.TheaterPolicyService.class,
         com.cinesnack.catalog.repository.TheaterPolicyRepository.class,

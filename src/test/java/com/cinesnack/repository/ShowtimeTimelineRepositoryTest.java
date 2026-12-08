@@ -2,7 +2,7 @@ package com.cinesnack.repository;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.cinesnack.catalog.repository.AdminCatalogRepository;
+import com.cinesnack.catalog.repository.AdminShowtimeRepository;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,7 +17,7 @@ class ShowtimeTimelineRepositoryTest {
         db.update("INSERT INTO SUAT_CHIEU VALUES(2,1,'2026-11-09 10:00:00','2026-11-09 12:00:00','HUY')");
         db.update("INSERT INTO SUAT_CHIEU VALUES(3,1,'2026-11-09 12:15:00','2026-11-09 14:00:00','SAP_CHIEU')");
         db.update("INSERT INTO SUAT_CHIEU VALUES(4,2,'2026-11-09 10:00:00','2026-11-09 12:00:00','SAP_CHIEU')");
-        var repo = new AdminCatalogRepository(db);
+        var repo = new AdminShowtimeRepository(db);
         var start = LocalDateTime.parse("2026-11-09T09:45:00");
         var end = LocalDateTime.parse("2026-11-09T12:15:00");
 
@@ -41,7 +41,7 @@ class ShowtimeTimelineRepositoryTest {
         db.update("INSERT INTO SUAT_CHIEU VALUES(107,1,2,?,?,80000,0,'SAP_CHIEU','MANUAL')", day.plusHours(23), day.plusHours(25));
         db.update("INSERT INTO SUAT_CHIEU VALUES(108,1,2,?,?,80000,0,'SAP_CHIEU','MANUAL')", day.minusHours(2), day);
         db.update("INSERT INTO SUAT_CHIEU VALUES(109,1,2,?,?,80000,0,'SAP_CHIEU','MANUAL')", day.plusDays(1), day.plusDays(1).plusHours(2));
-        var repo = new AdminCatalogRepository(db);
+        var repo = new AdminShowtimeRepository(db);
         var all = repo.timeline(day, day.plusDays(1), null, "");
         assertEquals(107, all.size());
         assertEquals(106, all.get(105).maSo());

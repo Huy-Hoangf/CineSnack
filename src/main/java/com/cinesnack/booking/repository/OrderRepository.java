@@ -1,13 +1,11 @@
 package com.cinesnack.booking.repository;
 
 import com.cinesnack.booking.entity.*;
-import com.cinesnack.common.support.Codes;
 import com.cinesnack.common.support.Sql;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,9 +17,22 @@ import org.springframework.stereotype.Repository;
 public class OrderRepository {
 
     private final JdbcTemplate truyVan;
+    private final OrderTicketRepository khoVe;
+    private final OrderSnackRepository khoBapNuoc;
 
     public OrderRepository(JdbcTemplate truyVan) {
+        this(truyVan, new OrderTicketRepository(truyVan), new OrderSnackRepository(truyVan));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public OrderRepository(
+        JdbcTemplate truyVan,
+        OrderTicketRepository khoVe,
+        OrderSnackRepository khoBapNuoc
+    ) {
         this.truyVan = truyVan;
+        this.khoVe = khoVe;
+        this.khoBapNuoc = khoBapNuoc;
     }
 
     public Order timVaKhoa(String ma) {
@@ -127,29 +138,11 @@ public class OrderRepository {
     }
 
     public boolean gheDaDuocDat(long maSuat, long maGhe) {
-        Integer n = truyVan.queryForObject(
-            "SELECT COUNT(*) FROM VE WHERE suat_chieu_id=? AND ghe_id=? AND trang_thai IN ('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')",
-            Integer.class,
-            maSuat,
-            maGhe
-        );
-        return n != null && n > 0;
+        return khoVe.gheDaDuocDat(maSuat, maGhe);
     }
 
     public void themVe(long maDon, long maSuat, long maGhe, BigDecimal gia) {
-        int n = truyVan.update(
-            """
-            INSERT INTO VE(don_hang_id,suat_chieu_id,ghe_id,phong_id,ma_ve,don_gia,trang_thai)
-            SELECT ?,s.suat_chieu_id,?,s.phong_id,?,?,'CHO_THANH_TOAN'
-            FROM SUAT_CHIEU s WHERE s.suat_chieu_id=?
-            """,
-            maDon,
-            maGhe,
-            Codes.taoMa("VE"),
-            gia,
-            maSuat
-        );
-        if (n != 1) throw new IllegalStateException("Thiếu suất chiếu");
+        khoVe.themVe(maDon, maSuat, maGhe, gia);
     }
 
     public void themBapNuoc(
@@ -160,68 +153,15 @@ public class OrderRepository {
         int soLuong,
         BigDecimal gia
     ) {
-        int n = truyVan.update(
-            """
-            INSERT INTO CHI_TIET_HOA_DON_BONG_NUOC(don_hang_id,san_pham_id,combo_id,ten_luc_mua,so_luong,don_gia,trang_thai_phuc_vu)
-            VALUES(?,?,?,?,?,?,'CHO_THANH_TOAN')
-            """,
-            maDon,
-            maSanPham,
-            maCombo,
-            ten,
-            soLuong,
-            gia
-        );
-        if (n != 1) throw new IllegalStateException(
-            "Không tạo được chi tiết bắp nước"
-        );
+        khoBapNuoc.themBapNuoc(maDon, maSanPham, maCombo, ten, soLuong, gia);
     }
 
     public List<Ticket> layVe(long maDon) {
-        return truyVan.query(
-            """
-            SELECT v.*,g.ma_ghe,p.ten_phim,r.ten_phong,s.bat_dau FROM VE v
-            JOIN GHE g ON g.ghe_id=v.ghe_id
-            JOIN SUAT_CHIEU s ON s.suat_chieu_id=v.suat_chieu_id
-            JOIN PHIM p ON p.phim_id=s.phim_id
-            JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
-            WHERE v.don_hang_id=? ORDER BY v.ve_id
-            """,
-            (d, i) ->
-                new Ticket(
-                    d.getLong("ve_id"),
-                    d.getLong("suat_chieu_id"),
-                    d.getLong("ghe_id"),
-                    d.getString("ma_ghe"),
-                    d.getString("ma_ve"),
-                    d.getBigDecimal("don_gia"),
-                    d.getString("trang_thai"),
-                    d.getString("ten_phim"),
-                    d.getString("ten_phong"),
-                    Sql.docThoiGian(d, "bat_dau").atOffset(
-                        ZoneOffset.ofHours(7)
-                    ),
-                    d.getTimestamp("in_ve_luc") != null
-                ),
-            maDon
-        );
+        return khoVe.layVe(maDon);
     }
 
     public List<OrderItem> layBapNuoc(long maDon) {
-        return truyVan.query(
-            "SELECT c.* FROM CHI_TIET_HOA_DON_BONG_NUOC c WHERE c.don_hang_id=? ORDER BY c.chi_tiet_id",
-            (d, i) ->
-                new OrderItem(
-                    d.getLong("chi_tiet_id"),
-                    d.getObject("san_pham_id", Long.class),
-                    d.getObject("combo_id", Long.class),
-                    d.getString("ten_luc_mua"),
-                    d.getInt("so_luong"),
-                    d.getBigDecimal("don_gia"),
-                    d.getString("trang_thai_phuc_vu")
-                ),
-            maDon
-        );
+        return khoBapNuoc.layBapNuoc(maDon);
     }
 
     public BigDecimal tinhTongChiTiet(long maDon) {
@@ -285,34 +225,11 @@ public class OrderRepository {
         long nhanVienId,
         LocalDateTime luc
     ) {
-        return truyVan.update(
-            """
-            UPDATE c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?
-            FROM CHI_TIET_HOA_DON_BONG_NUOC c
-            JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id
-            JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-            WHERE d.ma_don_hang=? AND c.chi_tiet_id=? AND c.trang_thai_phuc_vu='CHO_NHAN'
-              AND d.trang_thai='DA_THANH_TOAN' AND h.trang_thai='DA_THANH_TOAN'
-            """,
-            luc,
-            nhanVienId,
-            maDon,
-            chiTietId
-        );
+        return khoBapNuoc.giaoBapNuoc(maDon, chiTietId, nhanVienId, luc);
     }
 
     public int giaoTheoHoaDon(String code, long staffId, LocalDateTime now) {
-        return truyVan.update(
-            """
-            UPDATE c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?
-            FROM CHI_TIET_HOA_DON_BONG_NUOC c
-            JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-            JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id AND d.don_hang_id=h.don_hang_id
-            WHERE h.ma_hoa_don=? AND c.trang_thai_phuc_vu='CHO_NHAN'
-              AND h.trang_thai='DA_THANH_TOAN' AND d.trang_thai='DA_THANH_TOAN'
-            """,
-            now, staffId, code
-        );
+        return khoBapNuoc.giaoTheoHoaDon(code, staffId, now);
     }
 
     public record Pickup(
@@ -324,25 +241,7 @@ public class OrderRepository {
     ) {}
 
     public List<Pickup> choNhanBapNuoc() {
-        return truyVan.query(
-            """
-            SELECT TOP(100) d.ma_don_hang,d.email_nhan_ve,c.chi_tiet_id,c.ten_luc_mua,c.so_luong
-            FROM CHI_TIET_HOA_DON_BONG_NUOC c
-            JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id
-            JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-            WHERE c.trang_thai_phuc_vu='CHO_NHAN' AND d.trang_thai='DA_THANH_TOAN'
-              AND h.trang_thai='DA_THANH_TOAN'
-            ORDER BY d.tao_luc,c.chi_tiet_id
-            """,
-            (r, i) ->
-                new Pickup(
-                    r.getString(1),
-                    r.getString(2),
-                    r.getLong(3),
-                    r.getString(4),
-                    r.getInt(5)
-                )
-        );
+        return khoBapNuoc.choNhanBapNuoc();
     }
 
     public void dongChiTiet(long maDon, String trangThai) {

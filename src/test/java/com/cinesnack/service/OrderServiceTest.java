@@ -136,9 +136,13 @@ class OrderServiceTest {
         when(danhMucDatVe.timGhe(2L)).thenReturn(
             new BookingCatalogRepository.Seat(2, 2, "HOAT_DONG", "COUPLE", "A2"));
         assertThrows(ResponseStatusException.class,
-            () -> dichVu.taoDonHang(taoYeuCau(List.of(1L)), "customer@example.com"));
+            () -> dichVu.taoDonHang(new CreateOrderRequest(
+                "customer@example.com", 1L, List.of(1L), List.of(), List.of()
+            ), "customer@example.com"));
         assertEquals(0, new BigDecimal("160000").compareTo(
-            dichVu.taoDonHang(taoYeuCau(List.of(1L, 2L)), "customer@example.com").tongTien()));
+            dichVu.taoDonHang(new CreateOrderRequest(
+                "customer@example.com", 1L, List.of(1L, 2L), List.of(), List.of()
+            ), "customer@example.com").tongTien()));
     }
 
     @Test
