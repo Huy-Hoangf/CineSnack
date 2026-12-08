@@ -31,13 +31,11 @@ public class PaymentService {
 
     private final OrderRepository khoDonHang;
     private final PaymentRepository khoThanhToan;
-    private final InvoiceService dichVuHoaDon;
     private final UserService dichVuNguoiDung;
     private final Clock dongHo;
-    private final ApplicationEventPublisher events;
-    private final GuestOrderTokenService guestTokens;
+    private final PaymentCompletionService completion;
+    private final SepayPaymentService sepay;
 
-    @Autowired
     public PaymentService(
         OrderRepository khoDonHang,
         PaymentRepository khoThanhToan,
@@ -47,13 +45,26 @@ public class PaymentService {
         ApplicationEventPublisher events,
         GuestOrderTokenService guestTokens
     ) {
+        this(khoDonHang, khoThanhToan, dichVuNguoiDung, dongHo,
+            new PaymentCompletionService(khoDonHang, khoThanhToan, dichVuHoaDon, events, guestTokens));
+    }
+
+    private PaymentService(OrderRepository orders, PaymentRepository payments,
+        UserService users, Clock clock, PaymentCompletionService completion) {
+        this(orders, payments, users, clock, completion,
+            new SepayPaymentService(orders, payments, users, clock, completion));
+    }
+
+    @Autowired
+    public PaymentService(OrderRepository khoDonHang, PaymentRepository khoThanhToan,
+        UserService dichVuNguoiDung, Clock dongHo,
+        PaymentCompletionService completion, SepayPaymentService sepay) {
         this.khoDonHang = khoDonHang;
         this.khoThanhToan = khoThanhToan;
-        this.dichVuHoaDon = dichVuHoaDon;
         this.dichVuNguoiDung = dichVuNguoiDung;
         this.dongHo = dongHo;
-        this.events = events;
-        this.guestTokens = guestTokens;
+        this.completion = completion;
+        this.sepay = sepay;
     }
 
     public PaymentService(
@@ -72,15 +83,6 @@ public class PaymentService {
             dongHo,
             events,
             null
-        );
-    }
-
-    private PaymentConfirmed emailEvent(Order order) {
-        return new PaymentConfirmed(
-            order.ma(),
-            order.thuDienTu(),
-            order.tongTien(),
-            guestTokens == null ? null : guestTokens.tao(order)
         );
     }
 
@@ -154,7 +156,7 @@ public class PaymentService {
             donHang.tongTien(),
             hienTai
         );
-        hoanTatThanhToan(donHang, hienTai);
+        completion.hoanTatThanhToan(donHang, hienTai);
         return new Receipt(giaoDich, tienThua);
     }
 
@@ -243,69 +245,18 @@ public class PaymentService {
                 "Mã giao dịch đã được sử dụng"
             );
         }
-        hoanTatThanhToan(donHang, hienTai);
+        completion.hoanTatThanhToan(donHang, hienTai);
         return giaoDich;
     }
 
     @Transactional
     public boolean xacNhanSePay(String maDon, long idSePay, BigDecimal soTienNhan) {
-        Order don = khoDonHang.timVaKhoa(maDon);
-        LocalDateTime luc = LocalDateTime.now(dongHo).truncatedTo(ChronoUnit.SECONDS);
-        if (khoThanhToan.daNhanSePay(idSePay)) return true;
-        String lyDo = lyDoDoiSoat(don, soTienNhan, luc);
-        if (lyDo != null) {
-            khoThanhToan.luuDoiSoatSePay(idSePay, maDon, soTienNhan, don == null ? null : don.tongTien(), lyDo, luc);
-            return false;
-        }
-
-        khoThanhToan.taoThanhToanSePay(don.maSo(), soTienNhan, idSePay, luc);
-        khoThanhToan.xoaDoiSoatSePay(idSePay, maDon);
-        hoanTatThanhToan(don, luc);
-        return true;
-    }
-
-    private String lyDoDoiSoat(Order don, BigDecimal received, LocalDateTime now) {
-        if (don == null) return "KHONG_TIM_THAY_DON";
-        if ("DA_THANH_TOAN".equals(don.trangThai())) return "DON_DA_THANH_TOAN";
-        if (don.hetHanLuc() != null && !don.hetHanLuc().isAfter(now)) return "HET_HAN";
-        if (!"CHO_THANH_TOAN".equals(don.trangThai())) return "DON_KHONG_CHO_THANH_TOAN";
-        if (received.compareTo(don.tongTien()) != 0) return "SAI_SO_TIEN";
-        if (!khoDonHang.coTheThanhToan(don.maSo(), now)
-            || khoDonHang.tinhTongChiTiet(don.maSo()).compareTo(don.tongTien()) != 0) {
-            return "CHI_TIET_KHONG_KHOP";
-        }
-        return null;
-    }
-
-    private void hoanTatThanhToan(Order donHang, LocalDateTime hienTai) {
-        if (
-            khoDonHang.doiTrangThai(
-                donHang.maSo(),
-                "CHO_THANH_TOAN",
-                "DA_THANH_TOAN"
-            ) != 1
-        ) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Đơn hàng đã thay đổi"
-            );
-        }
-        khoDonHang.xacNhanChiTietDaThanhToan(donHang.maSo());
-        dichVuHoaDon.phatHanh(donHang, hienTai);
-        if (
-            donHang.thuDienTu() != null && !donHang.thuDienTu().isBlank()
-        ) {
-            khoThanhToan.choGuiHoaDon(donHang.maSo(), hienTai);
-            events.publishEvent(emailEvent(donHang));
-        }
+        return sepay.xacNhanSePay(maDon, idSePay, soTienNhan);
     }
 
     @Transactional(readOnly = true)
     public List<PaymentRepository.SepayReview> layDoiSoat(int page, int size, String search, String email) {
-        if (!dichVuNguoiDung.layTaiKhoanHoatDong(email).laNhanVien()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
-        return khoThanhToan.layDoiSoatSePay(page, size, search.trim());
+        return sepay.layDoiSoat(page, size, search, email);
     }
 
     @Transactional(readOnly = true)

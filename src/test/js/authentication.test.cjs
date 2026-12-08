@@ -4,21 +4,47 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const script = fs.readFileSync(
-  path.join(__dirname, "../../main/resources/UI/assets/js/authentication.js"),
-  "utf8",
-);
+const script = ["workspace-navigation.js", "account-header.js", "authentication.js"]
+  .map((file) => fs.readFileSync(
+    path.join(__dirname, "../../main/resources/UI/assets/js", file),
+    "utf8",
+  ))
+  .join("\n");
+
+function browserElement() {
+  return {
+    dataset: {},
+    classList: { add() {} },
+    append() {},
+    before() {},
+    replaceChildren() {},
+    setAttribute() {},
+    removeAttribute() {},
+    addEventListener() {},
+    querySelectorAll: () => [],
+  };
+}
+
+async function runInBrowser(context) {
+  context.window = context;
+  context.document.createElement = browserElement;
+  context.document.getElementById = () => browserElement();
+  await vm.runInNewContext(script, context);
+}
 
 async function redirectedFrom(role, pathname, search = "") {
   const destinations = [];
-  await vm.runInNewContext(script, {
+  await runInBrowser({
     CineSnackApi: {
       taiKhoan: async () => ({ role, email: "staff@example.com" }),
     },
     URLSearchParams,
     document: {
       body: { classList: { add() {} } },
-      querySelector: selector => selector.startsWith(".trang-mo-dau") || selector === "#trong-thanh-toan a" ? {} : null,
+      querySelector: (selector) =>
+        selector === ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan" ||
+        selector.startsWith(".trang-mo-dau") || selector === "#trong-thanh-toan a"
+          ? browserElement() : null,
       querySelectorAll: () => [],
     },
     location: {
@@ -81,13 +107,15 @@ test("both operators can return to the schedule after login", async () => {
       "#mat-khau": password,
       "[data-tiep-tuc-khach]": null,
     };
-    await vm.runInNewContext(script, {
+    await runInBrowser({
       CineSnackApi: {
         taiKhoan: async () => null,
         dangNhap: async () => ({ role }),
       },
       document: {
-        querySelector: (selector) => fields[selector],
+        querySelector: (selector) =>
+          selector === ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan"
+            ? form : fields[selector],
         querySelectorAll: () => [],
       },
       location,

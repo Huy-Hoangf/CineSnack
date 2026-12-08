@@ -3,7 +3,8 @@ package com.cinesnack.catalog.service;
 import com.cinesnack.account.service.UserService;
 import com.cinesnack.catalog.dto.AdminCatalog;
 import com.cinesnack.catalog.dto.Catalog;
-import com.cinesnack.catalog.repository.AdminCatalogRepository;
+import com.cinesnack.catalog.repository.AdminMovieRepository;
+import com.cinesnack.catalog.repository.AdminShowtimeRepository;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -18,18 +19,21 @@ public class AdminCatalogService {
 
     private static final int CLEANING_MINUTES = 15;
 
-    private final AdminCatalogRepository repo;
+    private final AdminMovieRepository movies;
+    private final AdminShowtimeRepository showtimes;
     private final UserService users;
     private final Clock clock;
     private final TheaterPolicyService policy;
 
     public AdminCatalogService(
-        AdminCatalogRepository repo,
+        AdminMovieRepository movies,
+        AdminShowtimeRepository showtimes,
         UserService users,
         Clock clock,
         TheaterPolicyService policy
     ) {
-        this.repo = repo;
+        this.movies = movies;
+        this.showtimes = showtimes;
         this.users = users;
         this.clock = clock;
         this.policy = policy;
@@ -38,13 +42,13 @@ public class AdminCatalogService {
     @Transactional(readOnly = true)
     public List<Catalog.Movie> movies(String email, int page, int size) {
         kiemTraQuyenQuanTri(email);
-        return repo.movies(page, size);
+        return movies.movies(page, size);
     }
 
     @Transactional(readOnly = true)
     public List<Catalog.Show> shows(String email, int page, int size) {
         kiemTraQuyenQuanTri(email);
-        return repo.shows(page, size);
+        return showtimes.shows(page, size);
     }
 
     @Transactional(readOnly = true)
@@ -56,13 +60,13 @@ public class AdminCatalogService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày, phòng hoặc trạng thái không hợp lệ.");
         }
         // SQL stores theater-local datetime; each requested date is a Vietnam calendar day.
-        return repo.timeline(date.atStartOfDay(), date.plusDays(1).atStartOfDay(), roomId, filter);
+        return showtimes.timeline(date.atStartOfDay(), date.plusDays(1).atStartOfDay(), roomId, filter);
     }
 
     @Transactional(readOnly = true)
     public List<AdminCatalog.Room> rooms(String email) {
         kiemTraQuyenQuanTri(email);
-        return repo.rooms();
+        return showtimes.rooms();
     }
 
     @Transactional
@@ -76,11 +80,11 @@ public class AdminCatalogService {
             if (request.format() == null) throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "Hãy chọn định dạng phim 2D hoặc 3D."
             );
-            return repo.movie(repo.insertMovie(request));
+            return movies.movie(movies.insertMovie(request));
         }
         Catalog.Movie old = requireMovie(id);
         boolean changesFormat = request.format() != null && !request.format().equals(old.dinhDang());
-        if (repo.movieHasTickets(id) && (
+        if (movies.movieHasTickets(id) && (
             !Objects.equals(old.ten(), request.name().trim()) ||
             !Objects.equals(old.theLoai(), request.genre().trim()) ||
             old.soPhut() != request.duration() ||
@@ -89,24 +93,24 @@ public class AdminCatalogService {
             (old.dinhDang() != null && changesFormat)
         )) throw conflict("Phim đã có vé; chỉ được sửa mô tả, diễn viên, poster, đạo diễn và trailer.");
         if (
-            old.soPhut() != request.duration() && repo.movieHasShows(id)
+            old.soPhut() != request.duration() && movies.movieHasShows(id)
         ) throw conflict("Phim đã có suất chiếu; không thể đổi thời lượng.");
-        if (changesFormat && repo.movieHasUpcomingShowsWithDifferentRoomFormat(
+        if (changesFormat && movies.movieHasUpcomingShowsWithDifferentRoomFormat(
             id, request.format(), LocalDateTime.now(clock)
         )) throw conflict("Phim còn suất chiếu trong phòng khác định dạng đã chọn.");
-        repo.updateMovie(id, request);
-        return repo.movie(id);
+        movies.updateMovie(id, request);
+        return movies.movie(id);
     }
 
     @Transactional
     public void deleteMovie(long id, String email) {
         kiemTraQuyenQuanTri(email);
         requireMovie(id);
-        if (repo.movieHasPendingTickets(id)) throw conflict(
+        if (movies.movieHasPendingTickets(id)) throw conflict(
             "Phim còn vé chờ thanh toán; chưa thể ngừng chiếu."
         );
-        if (repo.movieHasShows(id)) repo.archiveMovie(id);
-        else repo.deleteMovie(id);
+        if (movies.movieHasShows(id)) movies.archiveMovie(id);
+        else movies.deleteMovie(id);
     }
 
     @Transactional
@@ -123,15 +127,15 @@ public class AdminCatalogService {
         Catalog.Show old = null;
         if (id != null) {
             old = requireShow(id);
-            if (repo.showHasTickets(id)) throw conflict(
+            if (showtimes.showHasTickets(id)) throw conflict(
                 "Suất chiếu đã có lịch sử vé; không thể sửa."
             );
         }
-        String roomType = repo.lockActiveRoomType(request.roomId());
+        String roomType = showtimes.lockActiveRoomType(request.roomId());
         if (roomType == null) throw conflict(
             "Phòng chiếu không hoạt động hoặc không tồn tại."
         );
-        if ("SAP_CHIEU".equals(request.status()) && !repo.hasActiveSeat(request.roomId())) {
+        if ("SAP_CHIEU".equals(request.status()) && !showtimes.hasActiveSeat(request.roomId())) {
             throw conflict(
                 "Phòng chưa có ghế hoạt động. Hãy thiết lập ghế trước khi mở bán suất chiếu."
             );
@@ -157,7 +161,7 @@ public class AdminCatalogService {
             if (!roomType.equals(movie.dinhDang())) throw conflict(
                 "Phim định dạng " + movie.dinhDang() + " phải được xếp vào phòng " + movie.dinhDang() + "."
             );
-            if (!"HUY".equals(request.status()) && repo.overlaps(
+            if (!"HUY".equals(request.status()) && showtimes.overlaps(
                 request.roomId(), start.minusMinutes(CLEANING_MINUTES), end.plusMinutes(CLEANING_MINUTES), id == null ? 0 : id
             )) throw conflict("Cần ít nhất 15 phút dọn phòng giữa hai suất chiếu trong cùng phòng.");
         }
@@ -166,19 +170,19 @@ public class AdminCatalogService {
             request = new AdminCatalog.ShowRequest(request.movieId(),request.roomId(),request.startsAt(),
                 prices.regular(),prices.vip().subtract(prices.regular()),request.status(),"POLICY");
         }
-        if (id == null) id = repo.insertShow(request, start, end);
-        else repo.updateShow(id, request, start, end);
-        return repo.show(id);
+        if (id == null) id = showtimes.insertShow(request, start, end);
+        else showtimes.updateShow(id, request, start, end);
+        return showtimes.show(id);
     }
 
     @Transactional
     public void deleteShow(long id, String email) {
         kiemTraQuyenQuanTri(email);
         requireShow(id);
-        if (repo.showHasTickets(id)) throw conflict(
+        if (showtimes.showHasTickets(id)) throw conflict(
             "Suất chiếu đã có lịch sử vé; không thể xóa."
         );
-        repo.deleteShow(id);
+        showtimes.deleteShow(id);
     }
 
     public void kiemTraQuyenQuanTri(String email) {
@@ -191,7 +195,7 @@ public class AdminCatalogService {
     }
 
     private Catalog.Movie requireMovie(long id) {
-        Catalog.Movie movie = repo.lockMovie(id);
+        Catalog.Movie movie = movies.lockMovie(id);
         if (movie == null) throw new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Không tìm thấy phim."
@@ -200,7 +204,7 @@ public class AdminCatalogService {
     }
 
     private Catalog.Show requireShow(long id) {
-        Catalog.Show show = repo.lockShow(id);
+        Catalog.Show show = showtimes.lockShow(id);
         if (show == null) throw new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Không tìm thấy suất chiếu."

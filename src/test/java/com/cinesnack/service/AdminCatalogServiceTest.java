@@ -8,7 +8,8 @@ import com.cinesnack.account.entity.User;
 import com.cinesnack.account.service.UserService;
 import com.cinesnack.catalog.dto.AdminCatalog;
 import com.cinesnack.catalog.dto.Catalog;
-import com.cinesnack.catalog.repository.AdminCatalogRepository;
+import com.cinesnack.catalog.repository.AdminMovieRepository;
+import com.cinesnack.catalog.repository.AdminShowtimeRepository;
 import com.cinesnack.catalog.service.AdminCatalogService;
 import java.math.BigDecimal;
 import java.time.*;
@@ -18,9 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 class AdminCatalogServiceTest {
 
-    private final AdminCatalogRepository repo = mock(
-        AdminCatalogRepository.class
-    );
+    private final AdminMovieRepository movies = mock(AdminMovieRepository.class);
+    private final AdminShowtimeRepository showtimes = mock(AdminShowtimeRepository.class);
     private final UserService users = mock(UserService.class);
     private final Clock clock = Clock.fixed(
         Instant.parse("2026-10-14T03:00:00Z"),
@@ -28,7 +28,8 @@ class AdminCatalogServiceTest {
     );
     private final com.cinesnack.catalog.service.TheaterPolicyService policy = mock(com.cinesnack.catalog.service.TheaterPolicyService.class);
     private final AdminCatalogService service = new AdminCatalogService(
-        repo,
+        movies,
+        showtimes,
         users,
         clock,
         policy
@@ -61,25 +62,25 @@ class AdminCatalogServiceTest {
         when(users.layTaiKhoanHoatDong("admin")).thenReturn(
             new User(1, "admin", "hash", "QUAN_TRI", "HOAT_DONG")
         );
-        when(repo.lockMovie(1)).thenReturn(movie);
-        when(repo.lockActiveRoomType(2)).thenReturn("2D");
-        when(repo.hasActiveSeat(2)).thenReturn(true);
+        when(movies.lockMovie(1)).thenReturn(movie);
+        when(showtimes.lockActiveRoomType(2)).thenReturn("2D");
+        when(showtimes.hasActiveSeat(2)).thenReturn(true);
     }
 
     @Test
     void cannotOpenSalesInRoomWithoutActiveSeats() {
-        when(repo.hasActiveSeat(2)).thenReturn(false);
+        when(showtimes.hasActiveSeat(2)).thenReturn(false);
         var error = assertThrows(ResponseStatusException.class, () ->
             service.saveShow(null, request, "admin")
         );
         assertEquals(409, error.getStatusCode().value());
-        verify(repo, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).insertShow(any(), any(), any());
     }
 
     @Test
     void existingShowInRoomWithoutActiveSeatsCanBeCancelled() {
-        when(repo.hasActiveSeat(2)).thenReturn(false);
-        when(repo.lockShow(3)).thenReturn(new Catalog.Show(
+        when(showtimes.hasActiveSeat(2)).thenReturn(false);
+        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(
             3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
             request.price(), "SAP_CHIEU"
         ));
@@ -87,7 +88,7 @@ class AdminCatalogServiceTest {
             1L, 2L, request.startsAt(), request.price(), "HUY"
         );
         service.saveShow(3L, cancel, "admin");
-        verify(repo).updateShow(eq(3L), eq(cancel), any(), any());
+        verify(showtimes).updateShow(eq(3L), eq(cancel), any(), any());
     }
 
     @Test
@@ -103,13 +104,13 @@ class AdminCatalogServiceTest {
                 .getStatusCode()
                 .value()
         );
-        verifyNoInteractions(repo);
+        verifyNoInteractions(movies, showtimes);
     }
 
     @Test
     void derivesEndTimeFromMovieAndNormalizesVietnamTime() {
         service.saveShow(null, request, "admin");
-        verify(repo).insertShow(
+        verify(showtimes).insertShow(
             request,
             LocalDateTime.parse("2026-10-15T10:00:00"),
             LocalDateTime.parse("2026-10-15T12:00:00")
@@ -123,23 +124,23 @@ class AdminCatalogServiceTest {
         var fromPolicy = new AdminCatalog.ShowRequest(1L, 2L, request.startsAt(), BigDecimal.ONE, BigDecimal.ONE, "SAP_CHIEU", "POLICY");
         service.saveShow(null, fromPolicy, "admin");
         var captured = org.mockito.ArgumentCaptor.forClass(AdminCatalog.ShowRequest.class);
-        verify(repo).insertShow(captured.capture(), any(), any());
+        verify(showtimes).insertShow(captured.capture(), any(), any());
         assertEquals(new BigDecimal("100000"), captured.getValue().price());
         assertEquals(new BigDecimal("30000"), captured.getValue().vipSurcharge());
         assertEquals("POLICY", captured.getValue().pricingMode());
 
-        when(repo.lockShow(3)).thenReturn(new Catalog.Show(3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2), request.price(), "SAP_CHIEU"));
-        when(repo.showHasTickets(3)).thenReturn(true);
+        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2), request.price(), "SAP_CHIEU"));
+        when(showtimes.showHasTickets(3)).thenReturn(true);
         clearInvocations(policy);
         assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveShow(3L, fromPolicy, "admin")).getStatusCode().value());
         verifyNoInteractions(policy);
-        verify(repo, never()).updateShow(anyLong(), any(), any(), any());
+        verify(showtimes, never()).updateShow(anyLong(), any(), any(), any());
     }
 
     @Test
     void showWithoutFifteenMinutesForCleaningIsRejectedBeforeWriting() {
         when(
-            repo.overlaps(
+            showtimes.overlaps(
                 2,
                 LocalDateTime.parse("2026-10-15T09:45:00"),
                 LocalDateTime.parse("2026-10-15T12:15:00"),
@@ -154,66 +155,66 @@ class AdminCatalogServiceTest {
                 .getStatusCode()
                 .value()
         );
-        verify(repo, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).insertShow(any(), any(), any());
     }
 
     @Test
     void cannotScheduleMovieInRoomWithDifferentFormat() {
-        when(repo.lockActiveRoomType(2)).thenReturn("3D");
+        when(showtimes.lockActiveRoomType(2)).thenReturn("3D");
         var error = assertThrows(ResponseStatusException.class, () -> service.saveShow(null, request, "admin"));
         assertEquals(409, error.getStatusCode().value());
-        verify(repo, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).insertShow(any(), any(), any());
     }
 
     @Test
     void cannotScheduleMovieBeforeChoosingFormat() {
-        when(repo.lockMovie(1)).thenReturn(new Catalog.Movie(
+        when(movies.lockMovie(1)).thenReturn(new Catalog.Movie(
             1, "Phim cũ", "Hành động", "Nội dung", "Diễn viên", 120, "T13", "", "DANG_CHIEU"
         ));
         var error = assertThrows(ResponseStatusException.class, () -> service.saveShow(null, request, "admin"));
         assertEquals(409, error.getStatusCode().value());
-        verify(repo, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).insertShow(any(), any(), any());
     }
 
     @Test
     void priceOnlyEditPreservesLegacyCleaningGap() {
-        when(repo.lockShow(3)).thenReturn(new Catalog.Show(
+        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(
             3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
             new BigDecimal("70000"), "SAP_CHIEU"
         ));
         service.saveShow(3L, request, "admin");
-        verify(repo, never()).overlaps(anyLong(), any(), any(), anyLong());
-        verify(repo).updateShow(eq(3L), eq(request), any(), any());
+        verify(showtimes, never()).overlaps(anyLong(), any(), any(), anyLong());
+        verify(showtimes).updateShow(eq(3L), eq(request), any(), any());
     }
 
     @Test
     void reactivatingCancelledShowRequiresCleaningGap() {
-        when(repo.lockShow(3)).thenReturn(new Catalog.Show(
+        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(
             3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
             request.price(), "HUY"
         ));
-        when(repo.overlaps(
+        when(showtimes.overlaps(
             2, LocalDateTime.parse("2026-10-15T09:45:00"), LocalDateTime.parse("2026-10-15T12:15:00"), 3
         )).thenReturn(true);
         assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveShow(3L, request, "admin"))
             .getStatusCode().value());
-        verify(repo, never()).updateShow(anyLong(), any(), any(), any());
+        verify(showtimes, never()).updateShow(anyLong(), any(), any(), any());
     }
 
     @Test
     void cannotChangeMovieFormatWhenUpcomingRoomWouldConflict() {
-        when(repo.movieHasUpcomingShowsWithDifferentRoomFormat(1, "3D", LocalDateTime.now(clock))).thenReturn(true);
+        when(movies.movieHasUpcomingShowsWithDifferentRoomFormat(1, "3D", LocalDateTime.now(clock))).thenReturn(true);
         var edit = new AdminCatalog.MovieRequest(
             "Phim", "Hành động", "Nội dung", "Diễn viên", 120, "T13", "", "DANG_CHIEU", null, null, "3D"
         );
         assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveMovie(1L, edit, "admin"))
             .getStatusCode().value());
-        verify(repo, never()).updateMovie(anyLong(), any());
+        verify(movies, never()).updateMovie(anyLong(), any());
     }
 
     @Test
     void cannotMoveShowWithAnyTicketHistory() {
-        when(repo.lockShow(3)).thenReturn(
+        when(showtimes.lockShow(3)).thenReturn(
             new Catalog.Show(
                 3,
                 1,
@@ -226,7 +227,7 @@ class AdminCatalogServiceTest {
                 "SAP_CHIEU"
             )
         );
-        when(repo.showHasTickets(3)).thenReturn(true);
+        when(showtimes.showHasTickets(3)).thenReturn(true);
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
@@ -235,20 +236,20 @@ class AdminCatalogServiceTest {
                 .getStatusCode()
                 .value()
         );
-        verify(repo, never()).updateShow(anyLong(), any(), any(), any());
+        verify(showtimes, never()).updateShow(anyLong(), any(), any(), any());
     }
 
     @Test
     void movieWithSchedulesIsArchivedInsteadOfBreakingForeignKeys() {
-        when(repo.movieHasShows(1)).thenReturn(true);
+        when(movies.movieHasShows(1)).thenReturn(true);
         service.deleteMovie(1, "admin");
-        verify(repo).archiveMovie(1);
-        verify(repo, never()).deleteMovie(anyLong());
+        verify(movies).archiveMovie(1);
+        verify(movies, never()).deleteMovie(anyLong());
     }
 
     @Test
     void cannotArchiveMovieWithPendingTickets() {
-        when(repo.movieHasPendingTickets(1)).thenReturn(true);
+        when(movies.movieHasPendingTickets(1)).thenReturn(true);
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
@@ -257,13 +258,13 @@ class AdminCatalogServiceTest {
                 .getStatusCode()
                 .value()
         );
-        verify(repo, never()).archiveMovie(anyLong());
-        verify(repo, never()).deleteMovie(anyLong());
+        verify(movies, never()).archiveMovie(anyLong());
+        verify(movies, never()).deleteMovie(anyLong());
     }
 
     @Test
     void cannotChangeDurationOfScheduledMovie() {
-        when(repo.movieHasShows(1)).thenReturn(true);
+        when(movies.movieHasShows(1)).thenReturn(true);
         var edit = new AdminCatalog.MovieRequest(
             "Phim",
             "Hành động",
@@ -282,7 +283,7 @@ class AdminCatalogServiceTest {
                 .getStatusCode()
                 .value()
         );
-        verify(repo, never()).updateMovie(anyLong(), any());
+        verify(movies, never()).updateMovie(anyLong(), any());
     }
 
     @Test
@@ -302,6 +303,6 @@ class AdminCatalogServiceTest {
                 .getStatusCode()
                 .value()
         );
-        verify(repo, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).insertShow(any(), any(), any());
     }
 }
