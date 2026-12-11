@@ -23,12 +23,12 @@ public class RegistrationService {
         this.encoder = encoder;
     }
 
-    public void dangKy(RegisterRequest request) {
-        String hoTen = request.hoTen().trim();
-        String email = request.email().trim();
+    public void dangKy(RegisterRequest yeuCau) {
+        String hoTen = yeuCau.hoTen().trim();
+        String email = yeuCau.email().trim();
         if (
             hoTen.isEmpty() ||
-            request.matKhau().getBytes(StandardCharsets.UTF_8).length > 72
+            yeuCau.matKhau().getBytes(StandardCharsets.UTF_8).length > 72
         ) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -39,7 +39,7 @@ public class RegistrationService {
             repository.taoKhachHang(
                 hoTen,
                 email,
-                encoder.encode(request.matKhau())
+                encoder.encode(yeuCau.matKhau())
             );
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(

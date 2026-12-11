@@ -28,11 +28,11 @@ public class PaymentInvoicePdf {
     private static final float MARGIN = 52;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    private record Row(String text, float size, Color color, String barcode) {
+    private record Row(String text, float size, Color color, String maVach) {
         Row(String text, float size, Color color) { this(text, size, color, null); }
     }
 
-    public byte[] render(PaymentConfirmed payment, PaymentEmailDetails details) throws IOException {
+    public byte[] taoPdf(PaymentConfirmed payment, PaymentEmailDetails details) throws IOException {
         try (var document = new PDDocument();
              var bytes = new ByteArrayOutputStream();
              var fontFile = new ClassPathResource("fonts/NotoSans-Regular.ttf").getInputStream()) {
@@ -40,9 +40,9 @@ public class PaymentInvoicePdf {
             int pageNumber = 0;
             for (var invoice : details.invoices()) {
                 var rows = new ArrayList<Row>();
-                for (Row row : rows(payment, details, invoice)) {
-                    if (row.barcode() != null) rows.add(row);
-                    else for (String line : wrap(font, row)) rows.add(new Row(line, row.size(), row.color()));
+                for (Row row : taoCacDong(payment, details, invoice)) {
+                    if (row.maVach() != null) rows.add(row);
+                    else for (String line : ngatDong(font, row)) rows.add(new Row(line, row.size(), row.color()));
                 }
                 int index = 0;
                 while (index < rows.size()) {
@@ -51,7 +51,7 @@ public class PaymentInvoicePdf {
                     document.addPage(page);
                     try (var stream = new PDPageContentStream(document, page)) {
                         float y = PDRectangle.A4.getHeight() - MARGIN;
-                        draw(stream, font, new Row("CINESNACK  /  XÁC NHẬN THANH TOÁN", 11, BLUE), y);
+                        veChu(stream, font, new Row("CINESNACK  /  XÁC NHẬN THANH TOÁN", 11, BLUE), y);
                         stream.setStrokingColor(BLUE);
                         stream.moveTo(MARGIN, y - 12);
                         stream.lineTo(PDRectangle.A4.getWidth() - MARGIN, y - 12);
@@ -59,14 +59,14 @@ public class PaymentInvoicePdf {
                         y -= 28;
                         while (index < rows.size()) {
                             Row row = rows.get(index);
-                            float leading = row.barcode() == null ? row.size() + 6 : 98;
+                            float leading = row.maVach() == null ? row.size() + 6 : 98;
                             if (y - leading < MARGIN) break;
-                            if (row.barcode() == null) draw(stream, font, row, y - row.size());
-                            else barcode(stream, font, row.barcode(), y);
+                            if (row.maVach() == null) veChu(stream, font, row, y - row.size());
+                            else maVach(stream, font, row.maVach(), y);
                             y -= leading;
                             index++;
                         }
-                        draw(stream, font, new Row("Trang " + pageNumber, 9, BLUE), 28);
+                        veChu(stream, font, new Row("Trang " + pageNumber, 9, BLUE), 28);
                     }
                 }
             }
@@ -75,20 +75,20 @@ public class PaymentInvoicePdf {
         }
     }
 
-    private List<Row> rows(PaymentConfirmed payment, PaymentEmailDetails details, Invoice invoice) {
+    private List<Row> taoCacDong(PaymentConfirmed payment, PaymentEmailDetails details, Invoice invoice) {
         var rows = new ArrayList<Row>();
         rows.add(new Row("VE".equals(invoice.loai()) ? "Vé xem phim & hóa đơn" : "Phiếu nhận bắp nước", 23, BLUE));
         rows.add(new Row("Mã đơn " + payment.orderCode(), 11, INK));
-        rows.add(new Row("Đã thanh toán • Tổng đơn " + money(payment.total()), 12, BLUE));
+        rows.add(new Row("Đã thanh toán • Tổng đơn " + dinhDangTien(payment.total()), 12, BLUE));
         boolean tickets = "VE".equals(invoice.loai());
         rows.add(new Row("", 4, INK));
         rows.add(new Row(tickets ? "Hóa đơn vé" : "Hóa đơn bắp nước", 15, BLUE));
         rows.add(new Row("Mã hóa đơn " + invoice.ma() + "  •  " + TIME.format(invoice.phatHanhLuc()), 10, INK));
         for (var item : invoice.dsDong()) {
             rows.add(new Row(item.soLuong() + " × " + item.moTa() + "  •  "
-                + money(item.donGia().multiply(BigDecimal.valueOf(item.soLuong()))), 11, INK));
+                + dinhDangTien(item.donGia().multiply(BigDecimal.valueOf(item.soLuong()))), 11, INK));
         }
-        rows.add(new Row("Số tiền đã thanh toán " + money(invoice.tongTien()), 12, BLUE));
+        rows.add(new Row("Số tiền đã thanh toán " + dinhDangTien(invoice.tongTien()), 12, BLUE));
         if (tickets) {
             for (var ticket : details.tickets()) {
                 rows.add(new Row("", 5, INK));
@@ -107,7 +107,7 @@ public class PaymentInvoicePdf {
         return rows;
     }
 
-    private static void barcode(PDPageContentStream stream, PDType0Font font, String code, float y) throws IOException {
+    private static void maVach(PDPageContentStream stream, PDType0Font font, String code, float y) throws IOException {
         boolean[] modules = new Code128Writer().encode(code);
         float pitch = Math.min(1.2f, (PDRectangle.A4.getWidth() - 2 * MARGIN) / (modules.length + 24));
         float width = (modules.length + 24) * pitch;
@@ -127,11 +127,11 @@ public class PaymentInvoicePdf {
         stream.endText();
     }
 
-    private static String money(BigDecimal amount) {
+    private static String dinhDangTien(BigDecimal amount) {
         return NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).format(amount) + " VND";
     }
 
-    private static List<String> wrap(PDType0Font font, Row row) throws IOException {
+    private static List<String> ngatDong(PDType0Font font, Row row) throws IOException {
         float maxWidth = PDRectangle.A4.getWidth() - 2 * MARGIN;
         var lines = new ArrayList<String>();
         var current = new StringBuilder();
@@ -161,7 +161,7 @@ public class PaymentInvoicePdf {
         return lines;
     }
 
-    private static void draw(PDPageContentStream stream, PDType0Font font, Row row, float y) throws IOException {
+    private static void veChu(PDPageContentStream stream, PDType0Font font, Row row, float y) throws IOException {
         stream.beginText();
         stream.setFont(font, row.size());
         stream.setNonStrokingColor(row.color());

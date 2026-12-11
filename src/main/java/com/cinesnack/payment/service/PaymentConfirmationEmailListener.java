@@ -17,7 +17,7 @@ public class PaymentConfirmationEmailListener {
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void onPaymentConfirmed(PaymentConfirmed payment) {
+    public void khiThanhToanXacNhan(PaymentConfirmed payment) {
         try {
             delivery.guiSauThanhToan(payment);
         } catch (RuntimeException e) {

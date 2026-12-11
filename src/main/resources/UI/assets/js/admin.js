@@ -9,7 +9,7 @@
   };
   const { showOrder, loadOrders } = CineSnackAdmin.orders(context);
   const { loadMovies } = CineSnackAdmin.movies(context);
-  const { loadShows } = CineSnackAdmin.showtimes(context);
+  const { taiDanhSachSuatChieu } = CineSnackAdmin.showtimes(context);
   const { loadSnacks } = CineSnackAdmin.snacks(context);
   const { loadPickups } = CineSnackAdmin.pickups(context);
   const { loadDiscounts } = CineSnackAdmin.discounts(context);
@@ -23,7 +23,7 @@
     toggle.setAttribute("aria-expanded", String(opening));
     if (opening) form.querySelector("input:not([type=hidden]), select").focus();
   });
-  const loadReport = () => CineSnackReport.load();
+  const taiBaoCao = () => CineSnackReport.taiBaoCao();
   const cacMucQuanTri = {
     don: {
       title: "Đơn hàng",
@@ -42,7 +42,7 @@
       title: "Lịch chiếu",
       description: "Xếp lịch theo phòng, giữ nguyên sơ đồ ghế có sẵn.",
       adminOnly: true,
-      load: loadShows,
+      load: taiDanhSachSuatChieu,
     },
     bap: {
       title: "Bắp nước",
@@ -60,7 +60,7 @@
       title: "Tổng quan doanh thu",
       description: "Doanh thu theo ngày thanh toán và tiền đã thu cho các suất sắp tới.",
       adminOnly: true,
-      load: loadReport,
+      load: taiBaoCao,
     },
     nhanvien: {
       title: "Nhân sự",

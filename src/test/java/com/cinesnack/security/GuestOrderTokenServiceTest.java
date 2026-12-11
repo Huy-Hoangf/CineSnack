@@ -10,17 +10,17 @@ import org.junit.jupiter.api.Test;
 
 class GuestOrderTokenServiceTest {
 
-    private final Clock clock = Clock.fixed(
+    private final Clock dongHo = Clock.fixed(
         Instant.parse("2026-11-03T03:00:00Z"),
         ZoneOffset.UTC
     );
     private final GuestOrderTokenService tokens = new GuestOrderTokenService(
         "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        clock
+        dongHo
     );
 
     @Test
-    void paidGuestCanReadWithValidTokenButNotWithAnotherOrderOrExpiredToken() {
+    void khachDaTraTienDocDuocBangTokenHopLeNhungKhongBangDonKhacHayTokenHetHan() {
         Order paid = order("DH01", null, "DA_THANH_TOAN");
         String token = tokens.tao(paid);
         assertTrue(tokens.hopLe(paid, token));
@@ -32,8 +32,8 @@ class GuestOrderTokenServiceTest {
             "other@example.com",
             BigDecimal.TEN,
             "DA_THANH_TOAN",
-            LocalDateTime.now(clock),
-            LocalDateTime.now(clock)
+            LocalDateTime.now(dongHo),
+            LocalDateTime.now(dongHo)
         );
         assertFalse(tokens.hopLe(otherEmail, token));
         assertFalse(tokens.hopLe(order("DH01", null, "CHO_THANH_TOAN"), token));
@@ -42,7 +42,7 @@ class GuestOrderTokenServiceTest {
         assertFalse(
             new GuestOrderTokenService(
                 "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-                Clock.offset(clock, Duration.ofDays(91))
+                Clock.offset(dongHo, Duration.ofDays(91))
             ).hopLe(paid, token)
         );
     }
@@ -55,8 +55,8 @@ class GuestOrderTokenServiceTest {
             "guest@example.com",
             BigDecimal.TEN,
             status,
-            LocalDateTime.now(clock),
-            LocalDateTime.now(clock)
+            LocalDateTime.now(dongHo),
+            LocalDateTime.now(dongHo)
         );
     }
 }

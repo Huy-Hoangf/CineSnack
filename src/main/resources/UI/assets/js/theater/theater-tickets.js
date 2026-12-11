@@ -1,54 +1,54 @@
 "use strict";
 window.CineSnackTheater = window.CineSnackTheater || {};
-window.CineSnackTheater.tickets = (context) => {
-  const { layPhanTu, field, node, busy, stopCamera } = context;
-  function chooseTicketMode(issue) {
-    stopCamera();
-    layPhanTu("issue-panel").hidden = !issue;
-    layPhanTu("scan-panel").hidden = issue;
-    layPhanTu("choose-issue").setAttribute("aria-pressed", String(issue));
-    layPhanTu("choose-scan").setAttribute("aria-pressed", String(!issue));
-    layPhanTu(issue ? "issue-code" : "ticket-code").focus();
+window.CineSnackTheater.tickets = (nguCanh) => {
+  const { layPhanTu, field: truong, node: phanTu, busy: dangBan, stopCamera: dungCamera } = nguCanh;
+  function chonCheDoVe(phatVe) {
+    dungCamera();
+    layPhanTu("issue-panel").hidden = !phatVe;
+    layPhanTu("scan-panel").hidden = phatVe;
+    layPhanTu("choose-issue").setAttribute("aria-pressed", String(phatVe));
+    layPhanTu("choose-scan").setAttribute("aria-pressed", String(!phatVe));
+    layPhanTu(phatVe ? "issue-code" : "ticket-code").focus();
   }
-  layPhanTu("choose-issue").addEventListener("click", () => chooseTicketMode(true));
-  layPhanTu("choose-scan").addEventListener("click", () => chooseTicketMode(false));
-  layPhanTu("checkin-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const f = event.currentTarget;
-    busy(f.querySelector('[type="submit"]'), async () => {
+  layPhanTu("choose-issue").addEventListener("click", () => chonCheDoVe(true));
+  layPhanTu("choose-scan").addEventListener("click", () => chonCheDoVe(false));
+  layPhanTu("checkin-form").addEventListener("submit", (suKien) => {
+    suKien.preventDefault();
+    const bieuMau = suKien.currentTarget;
+    dangBan(bieuMau.querySelector('[type="submit"]'), async () => {
       layPhanTu("checkin-result").replaceChildren();
-      const result = await CineSnackApi.goi("/api/staff/tickets/scan", {
+      const ketQua = await CineSnackApi.goi("/api/staff/tickets/scan", {
         method: "POST",
-        body: { code: field(f, "code").value.trim() },
+        body: { code: truong(bieuMau, "code").value.trim() },
       });
-      const t = result.ticket;
+      const ve = ketQua.ticket;
       layPhanTu("checkin-result").append(
-        node("strong", "Đã soát vé · Ghế " + t.seatCode),
-        node("h3", t.movieName),
-        node("p", t.roomName + " · " + CineSnack.dinhDangSuat(t.startsAt)),
-        node("p", "Mã vé: " + t.code),
-        node("p", "Soát lúc: " + CineSnack.dinhDangSuat(result.checkedAt)),
+        phanTu("strong", "Đã soát vé · Ghế " + ve.seatCode),
+        phanTu("h3", ve.movieName),
+        phanTu("p", ve.roomName + " · " + CineSnack.dinhDangSuat(ve.startsAt)),
+        phanTu("p", "Mã vé: " + ve.code),
+        phanTu("p", "Soát lúc: " + CineSnack.dinhDangSuat(ketQua.checkedAt)),
       );
-      field(f, "code").value = "";
-      field(f, "code").focus();
+      truong(bieuMau, "code").value = "";
+      truong(bieuMau, "code").focus();
     }, layPhanTu("checkin-error"));
   });
-  layPhanTu("issue-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const f = event.currentTarget;
-    busy(f.querySelector('[type="submit"]'), async () => {
+  layPhanTu("issue-form").addEventListener("submit", (suKien) => {
+    suKien.preventDefault();
+    const bieuMau = suKien.currentTarget;
+    dangBan(bieuMau.querySelector('[type="submit"]'), async () => {
       layPhanTu("issue-result").replaceChildren();
-      const result = await CineSnackApi.goi("/api/staff/tickets/issue", {
+      const ketQua = await CineSnackApi.goi("/api/staff/tickets/issue", {
         method: "POST",
-        body: { code: field(f, "code").value.trim() },
+        body: { code: truong(bieuMau, "code").value.trim() },
       });
       layPhanTu("issue-result").append(
-        node("strong", "Đã cấp lượt in cho vé " + result.ticket.code),
+        phanTu("strong", "Đã cấp lượt in cho vé " + ketQua.ticket.code),
       );
-      field(f, "code").value = "";
-      field(f, "code").focus();
-      await CineSnackPrint.printIssued(result.ticket);
+      truong(bieuMau, "code").value = "";
+      truong(bieuMau, "code").focus();
+      await CineSnackPrint.printIssued(ketQua.ticket);
     }, layPhanTu("issue-error"));
   });
-  return { chooseTicketMode };
+  return { chooseTicketMode: chonCheDoVe };
 };

@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.RowMapper;
 class BookingCatalogLockOrderTest {
 
     @Test
-    void locksMovieBeforeShowWhenBookingSeats() {
+    void khoaPhimTruocSuatChieuKhiDatGhe() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         doReturn(
             List.of(9L),

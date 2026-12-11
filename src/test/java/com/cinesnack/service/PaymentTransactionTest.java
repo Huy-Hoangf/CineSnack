@@ -196,7 +196,7 @@ class PaymentTransactionTest {
         truyVan.update("INSERT INTO TX_ORDER VALUES (1, 'CHO_THANH_TOAN')");
         LocalDateTime hienTai = LocalDateTime.now(dongHo);
         when(khoThanhToan.batDauGuiHoaDon("DH01", hienTai)).thenReturn(1L);
-        when(emailClient.send(any(), any(), any())).thenReturn(GmailEmailClient.Result.SENT);
+        when(emailClient.guiThu(any(), any(), any())).thenReturn(GmailEmailClient.Result.SENT);
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new User(2, "staff", "hash", "NHAN_VIEN", "HOAT_DONG")
         );
@@ -322,7 +322,7 @@ class PaymentTransactionTest {
                 String.class
             )
         );
-        verify(emailClient).send(
+        verify(emailClient).guiThu(
             eq(new com.cinesnack.payment.service.PaymentConfirmed(
                 "DH01",
                 "email@example.com",
@@ -334,7 +334,7 @@ class PaymentTransactionTest {
     }
 
     @Test
-    void sepayReplaySendsOnlyOneEmailAfterCommit() {
+    void sePayGuiLaiChiMotThuSauKhiGhiThanhCong() {
         when(khoDonHang.timVaKhoa("DH01")).thenAnswer(call -> khoDonHang.timTheoMa("DH01"));
         when(khoThanhToan.daNhanSePay(45L)).thenAnswer(call ->
             truyVan.queryForObject("SELECT COUNT(*) FROM TX_PAYMENT", Integer.class) == 1);
@@ -342,6 +342,6 @@ class PaymentTransactionTest {
             .when(khoThanhToan).taoThanhToanSePay(1L, BigDecimal.TEN, 45L, LocalDateTime.now(dongHo));
         assertTrue(dichVu.xacNhanSePay("DH01", 45L, BigDecimal.TEN));
         assertTrue(dichVu.xacNhanSePay("DH01", 45L, BigDecimal.TEN));
-        verify(emailClient, times(1)).send(any(), any(), any(byte[].class));
+        verify(emailClient, times(1)).guiThu(any(), any(), any(byte[].class));
     }
 }

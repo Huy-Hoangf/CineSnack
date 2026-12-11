@@ -137,6 +137,35 @@ public class OrderRepository {
         truyVan.update("UPDATE DON_HANG SET ma_giam_gia=?,tien_giam=? WHERE don_hang_id=?", code, amount, id);
     }
 
+    public record HangThanhVien(String maHang, String tenHang, BigDecimal tongChiTieu,
+        BigDecimal chiTieuToiThieu, BigDecimal phanTramGiam, BigDecimal giamToiDa) {}
+
+    // Don da thanh toan la nguon su that. Chua co nghiep vu hoan tien.
+    public HangThanhVien layHangThanhVien(long maNguoiDung) {
+        var dsHang = truyVan.query("""
+            SELECT TOP (1) h.*, c.tong_chi_tieu
+            FROM HANG_THANH_VIEN h
+            CROSS JOIN (
+                SELECT COALESCE(SUM(tong_tien),0) AS tong_chi_tieu
+                FROM DON_HANG WHERE nguoi_dung_id=? AND trang_thai='DA_THANH_TOAN'
+            ) c
+            WHERE h.chi_tieu_toi_thieu <= c.tong_chi_tieu
+            ORDER BY h.chi_tieu_toi_thieu DESC
+            """, (dong, viTri) -> new HangThanhVien(dong.getString("ma_hang"),
+                dong.getString("ten_hang"), dong.getBigDecimal("tong_chi_tieu"),
+                dong.getBigDecimal("chi_tieu_toi_thieu"), dong.getBigDecimal("phan_tram_giam"),
+                dong.getBigDecimal("giam_toi_da")), maNguoiDung);
+        if (dsHang.isEmpty()) throw new IllegalStateException("Thiếu cấu hình hạng thành viên.");
+        return dsHang.get(0);
+    }
+
+    public void luuUuDai(long maDonHang, String maGiamGia, BigDecimal tienGiam, String maHang) {
+        truyVan.update("""
+            UPDATE DON_HANG SET ma_giam_gia=?,tien_giam=?,hang_thanh_vien_luc_mua=?
+            WHERE don_hang_id=?
+            """, maGiamGia, tienGiam, maHang, maDonHang);
+    }
+
     public boolean gheDaDuocDat(long maSuat, long maGhe) {
         return khoVe.gheDaDuocDat(maSuat, maGhe);
     }

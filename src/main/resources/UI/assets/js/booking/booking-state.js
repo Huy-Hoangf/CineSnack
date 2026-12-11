@@ -1,16 +1,16 @@
 "use strict";
 window.CineSnackBooking = {};
-CineSnackBooking.createState = () => {
+CineSnackBooking.taoTrangThai = () => {
   let phim = [],
     suat = [],
     ghe = [],
-    food,
+    monAn,
     lanTai = 0,
     dangTai = true;
   let ngay = [],
     batDauTuan = 0,
     ngayChon = null;
-  let g = {
+  let gio = {
     version: 2,
     maSuatChieu: null,
     phim: null,
@@ -20,22 +20,22 @@ CineSnackBooking.createState = () => {
     combos: [],
   };
   function luuGio() {
-    sessionStorage.setItem(CineSnack.khoaGio, JSON.stringify(g));
+    sessionStorage.setItem(CineSnack.khoaGio, JSON.stringify(gio));
   }
-  function khoiPhucMon(food, luu) {
-    for (const [key, idKey, ds] of [
-      ["combos", "comboId", food.combos],
-      ["snacks", "productId", food.products],
+  function khoiPhucMon(monAn, luu) {
+    for (const [khoa, khoaMa, danhSach] of [
+      ["combos", "comboId", monAn.combos],
+      ["snacks", "productId", monAn.products],
     ]) {
-      g[key] = ds.flatMap((h) => {
-        const chon = luu[key].find((v) => v[idKey] === h.id);
+      gio[khoa] = danhSach.flatMap((mon) => {
+        const chon = luu[khoa].find((muc) => muc[khoaMa] === mon.id);
         return chon
           ? [
               {
-                [idKey]: h.id,
-                name: h.name,
+                [khoaMa]: mon.id,
+                name: mon.name,
                 quantity: chon.quantity,
-                unitPrice: h.price,
+                unitPrice: mon.price,
               },
             ]
           : [];
@@ -43,46 +43,46 @@ CineSnackBooking.createState = () => {
     }
   }
   function khoiPhucGhe(ghe, luu) {
-    const oldIds = new Set(luu.ghe.map((seat) => seat.id));
-    g.ghe = ghe.filter(
-      (v) => v.available && oldIds.has(v.id) &&
-        (v.type !== "COUPLE" || oldIds.has(v.partnerId)),
+    const maGheCu = new Set(luu.ghe.map((gheDon) => gheDon.id));
+    gio.ghe = ghe.filter(
+      (muc) => muc.available && maGheCu.has(muc.id) &&
+        (muc.type !== "COUPLE" || maGheCu.has(muc.partnerId)),
     );
   }
-  return { phim, suat, ghe, food, lanTai, dangTai, ngay, batDauTuan, ngayChon, g, luuGio, khoiPhucMon, khoiPhucGhe };
+  return { phim, suat, ghe, food: monAn, lanTai, dangTai, ngay, batDauTuan, ngayChon, g: gio, luuGio, khoiPhucMon, khoiPhucGhe };
 };
 "use strict";
-CineSnackBooking.createSummary = ({ state, o, viewOnly }) => {
-  const { g } = state;
+CineSnackBooking.taoTomTat = ({ state: trangThai, o: layPhanTu, viewOnly: chiXem }) => {
+  const { g: gio } = trangThai;
   function capNhat() {
-    CineSnack.hienTomTat(g);
-    o("tom-tat-anh").hidden = !g.phim;
-    o("tom-tat-tieu-de").textContent = g.phim?.name || "Chọn phim hoặc bắp nước";
-    o("booking-summary-movie").textContent = g.phim?.name || "—";
-    o("booking-room").hidden = !g.suat?.roomName;
-    o("booking-room").textContent = g.suat?.roomName ? "Phòng chiếu · " + g.suat.roomName : "";
-    o("ghe-bo-chon").hidden = viewOnly || !g.ghe.length;
-    const phimDaChon = o("chon-phim").value;
+    CineSnack.hienTomTat(gio);
+    layPhanTu("tom-tat-anh").hidden = !gio.phim;
+    layPhanTu("tom-tat-tieu-de").textContent = gio.phim?.name || "Chọn phim hoặc bắp nước";
+    layPhanTu("booking-summary-movie").textContent = gio.phim?.name || "—";
+    layPhanTu("booking-room").hidden = !gio.suat?.roomName;
+    layPhanTu("booking-room").textContent = gio.suat?.roomName ? "Phòng chiếu · " + gio.suat.roomName : "";
+    layPhanTu("ghe-bo-chon").hidden = chiXem || !gio.ghe.length;
+    const phimDaChon = layPhanTu("chon-phim").value;
     const chiBapNuoc = phimDaChon === "snacks";
-    const coMon = g.combos.length > 0 || g.snacks.length > 0;
-    const tiep = o("tiep-dat-ve");
+    const coMon = gio.combos.length > 0 || gio.snacks.length > 0;
+    const tiep = layPhanTu("tiep-dat-ve");
     tiep.disabled =
-      viewOnly || state.dangTai || !phimDaChon || !CineSnack.gioHopLe(g);
-    o("di-dong-tiep").disabled = tiep.disabled;
-    const luaChon = g.ghe.length
-      ? `${g.ghe.length} ghế đã chọn`
+      chiXem || trangThai.dangTai || !phimDaChon || !CineSnack.gioHopLe(gio);
+    layPhanTu("di-dong-tiep").disabled = tiep.disabled;
+    const luaChon = gio.ghe.length
+      ? `${gio.ghe.length} ghế đã chọn`
       : coMon ? "Đã chọn bắp nước"
       : chiBapNuoc ? "Chưa chọn bắp nước" : "Chưa chọn ghế";
-    o("di-dong-so-ghe").textContent = luaChon;
-    o("di-dong-tong").textContent = CineSnack.dinhDangTien(
-      CineSnack.tinhTien(g).tong,
+    layPhanTu("di-dong-so-ghe").textContent = luaChon;
+    layPhanTu("di-dong-tong").textContent = CineSnack.dinhDangTien(
+      CineSnack.tinhTien(gio).tong,
     );
-    o("tiep-goi-y").textContent = !tiep.disabled
+    layPhanTu("tiep-goi-y").textContent = !tiep.disabled
       ? luaChon + "."
-      : state.dangTai ? "Đang tải lựa chọn…"
+      : trangThai.dangTai ? "Đang tải lựa chọn…"
       : chiBapNuoc ? "Chọn món để tiếp tục."
-      : !g.phim ? "Chọn phim hoặc chỉ mua bắp nước."
-      : !g.suat ? "Chọn suất chiếu để tiếp tục."
+      : !gio.phim ? "Chọn phim hoặc chỉ mua bắp nước."
+      : !gio.suat ? "Chọn suất chiếu để tiếp tục."
       : "Chọn ghế hoặc bắp nước để tiếp tục.";
   }
 

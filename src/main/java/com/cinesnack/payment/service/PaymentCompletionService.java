@@ -34,7 +34,7 @@ public class PaymentCompletionService {
         this.guestTokens = guestTokens;
     }
 
-    private PaymentConfirmed emailEvent(Order order) {
+    private PaymentConfirmed suKienThu(Order order) {
         return new PaymentConfirmed(
             order.ma(),
             order.thuDienTu(),
@@ -63,7 +63,7 @@ public class PaymentCompletionService {
             donHang.thuDienTu() != null && !donHang.thuDienTu().isBlank()
         ) {
             khoThanhToan.choGuiHoaDon(donHang.maSo(), hienTai);
-            events.publishEvent(emailEvent(donHang));
+            events.publishEvent(suKienThu(donHang));
         }
     }
 }

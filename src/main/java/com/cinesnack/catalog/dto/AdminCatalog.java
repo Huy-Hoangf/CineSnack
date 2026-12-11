@@ -1,6 +1,7 @@
 package com.cinesnack.catalog.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -89,6 +90,12 @@ public final class AdminCatalog {
             return vipSurcharge == null ? BigDecimal.ZERO : vipSurcharge;
         }
     }
+
+    public record ShowBatchRequest(
+        @NotEmpty @Size(max = 30) java.util.List<@NotNull @Valid ShowRequest> dsSuat
+    ) {}
+
+    public record KhungGioTrong(String somNhat, String muonNhat) {}
 
     public record Room(long id, String name, String type) {}
 }

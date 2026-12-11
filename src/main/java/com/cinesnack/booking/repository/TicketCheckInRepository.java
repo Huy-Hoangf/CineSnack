@@ -10,16 +10,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TicketCheckInRepository {
 
-    private final JdbcTemplate db;
+    private final JdbcTemplate truyVan;
 
-    public TicketCheckInRepository(JdbcTemplate db) {
-        this.db = db;
+    public TicketCheckInRepository(JdbcTemplate truyVan) {
+        this.truyVan = truyVan;
     }
 
     // A single conditional update prevents two scanners from admitting the same
     // ticket.
-    public int checkIn(String code, long staff, LocalDateTime now, Integer lateCheckInMinutes) {
-        return db.update(
+    public int kiemVe(String code, long staff, LocalDateTime now, Integer lateCheckInMinutes) {
+        return truyVan.update(
             """
             UPDATE VE SET trang_thai='DA_SOAT',soat_ve_luc=?,nhan_vien_soat_id=?
             WHERE UPPER(ma_ve)=UPPER(?) AND trang_thai='DA_THANH_TOAN'
@@ -41,8 +41,8 @@ public class TicketCheckInRepository {
     }
 
     // Claim the sole physical print before opening the browser print dialog.
-    public int claimPrint(String code, long staff, LocalDateTime now) {
-        return db.update(
+    public int danhDauDaIn(String code, long staff, LocalDateTime now) {
+        return truyVan.update(
             """
             UPDATE VE SET in_ve_luc=?,nhan_vien_in_id=?
             WHERE UPPER(ma_ve)=UPPER(?) AND trang_thai='DA_THANH_TOAN' AND in_ve_luc IS NULL
@@ -58,8 +58,8 @@ public class TicketCheckInRepository {
         );
     }
 
-    public Ticket ticket(String code) {
-        var tickets = db.query(
+    public Ticket timThongTinVe(String code) {
+        var tickets = truyVan.query(
             """
             SELECT v.*,g.ma_ghe,p.ten_phim,r.ten_phong,s.bat_dau FROM VE v
             JOIN GHE g ON g.ghe_id=v.ghe_id JOIN SUAT_CHIEU s ON s.suat_chieu_id=v.suat_chieu_id

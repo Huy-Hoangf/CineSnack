@@ -25,7 +25,7 @@ test("admin creates both discount types and pauses a code on mobile", async t =>
   await page.getByText("Chưa có mã giảm giá.").waitFor();
   await page.getByText("Tạo mã giảm giá", { exact: true }).click();
   const form = page.locator("#discount-create");
-  assert.equal(await form.locator("[name=cap], [name=minimum]").count(), 0);
+  assert.equal(await form.locator("[name=cap], [name=minimum]").count(), 2);
   for (const [code, type, value] of [
     ["GIAM10", "PHAN_TRAM", "10"], ["TIEN", "SO_TIEN", "10000"],
   ]) {
@@ -40,7 +40,8 @@ test("admin creates both discount types and pauses a code on mobile", async t =>
     assert.deepEqual(discounts.at(-1), {
       code, type, value: Number(value), cap: null,
       minimum: 0, usageLimit: 9, startsAt: "2027-01-01T08:00", endsAt: "2027-02-01T08:00",
-      active: true, used: 0,
+      active: true, used: 0, tenChuongTrinh: null, hangToiThieu: null,
+      gioiHanMoiNguoi: null, guiThongBao: false,
     });
   }
   const row = page.locator("#discount-list article").filter({ hasText: "GIAM10" });

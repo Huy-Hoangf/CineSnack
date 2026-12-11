@@ -14,14 +14,15 @@ window.CineSnackAdmin.showtimes = (context) => {
     onEdit: editShow,
     onError: error,
   });
-  async function loadShows() {
+  async function taiDanhSachSuatChieu() {
     shows = await CineSnackApi.goi(
       `/api/admin/showtimes?page=${showPage}&size=100`,
     );
     layPhanTu("quan-tri-suat").replaceChildren();
-    for (const s of shows) {
-      const row = taoPhanTu("tr"),
-        first = cell(row);
+    for (const [viTri, s] of shows.entries()) {
+      const row = taoPhanTu("tr");
+      cell(row, showPage * 100 + viTri + 1);
+      const first = cell(row);
       first.append(
         taoPhanTu("strong", s.movieName),
         taoPhanTu("small", s.roomName),
@@ -55,7 +56,7 @@ window.CineSnackAdmin.showtimes = (context) => {
                 await CineSnackApi.goi(`/api/admin/showtimes/${s.id}`, {
                   method: "DELETE",
                 });
-                await loadShows();
+                await taiDanhSachSuatChieu();
                 notice("Đã cập nhật lịch chiếu.");
               },
             ),
@@ -87,25 +88,23 @@ window.CineSnackAdmin.showtimes = (context) => {
       option.value = p.id;
       movieSelect.append(option);
     }
-    if (show && !movieOptions.some((p) => p.id === show.movieId)) {
+    if (!movieOptions.some((p) => p.id === show.movieId)) {
       const option = taoPhanTu("option", `${show.movieName} (${show.movieFormat || "chưa có định dạng"})`);
       option.value = show.movieId;
       movieSelect.append(option);
     }
-    field(form, "id").value = show?.id || "";
+    field(form, "id").value = show.id;
     const startsAt = field(form, "startsAt"),
       status = field(form, "status");
-    if (show) {
-      movieSelect.value = show.movieId;
-      startsAt.value = show.startsAt.slice(0, 19);
-      field(form, "price").value = show.price;
-      field(form, "vipSurcharge").value = show.vipSurcharge || 0;
-      status.value = show.status;
-    }
+    movieSelect.value = show.movieId;
+    startsAt.value = show.startsAt.slice(0, 19);
+    field(form, "price").value = show.price;
+    field(form, "vipSurcharge").value = show.vipSurcharge || 0;
+    status.value = show.status;
     const originalStart = startsAt.value;
     function filterRooms(selectedRoom) {
       const movieId = Number(movieSelect.value),
-        originalMovie = show && movieId === show.movieId,
+        originalMovie = movieId === show.movieId,
         format = movieOptions.find((movie) => movie.id === movieId)?.format ??
           (originalMovie ? show.movieFormat : null);
       const matching = rooms.filter((room) => format && room.type === format);
@@ -129,12 +128,9 @@ window.CineSnackAdmin.showtimes = (context) => {
         roomSelect.append(option);
       }
     }
-    filterRooms(show ? String(show.roomId) : "");
+    filterRooms(String(show.roomId));
     movieSelect.onchange = startsAt.onchange = status.onchange = () => filterRooms(roomSelect.value);
-    CineSnackShowPricing.setMode(form, show?.pricingMode || "MANUAL");
-    layPhanTu("suat-form-title").textContent = show
-      ? "Sửa suất chiếu"
-      : "Thêm suất chiếu";
+    CineSnackShowPricing.datCheDo(form, show.pricingMode || "MANUAL");
     layPhanTu("suat-hop").showModal();
   }
   layPhanTu("suat-form").addEventListener("submit", async (event) => {
@@ -142,28 +138,28 @@ window.CineSnackAdmin.showtimes = (context) => {
     if (!isAdmin()) return;
     const form = event.currentTarget,
       submit = form.querySelector("button[type=submit]");
-    if (submit.disabled || !form.reportValidity()) return;
+    const id = field(form, "id").value;
+    if (!id || submit.disabled || !form.reportValidity()) return;
     const nhanBanDau = submit.textContent;
     submit.disabled = true;
     submit.textContent = "Đang lưu suất chiếu…";
     submit.setAttribute("aria-busy", "true");
     layPhanTu("suat-form-error").textContent = "";
     try {
-      const id = field(form, "id").value,
-        raw = field(form, "startsAt").value;
+      const raw = field(form, "startsAt").value;
       const body = {
         movieId: Number(field(form, "movieId").value),
         roomId: Number(field(form, "roomId").value),
         startsAt: raw + (raw.length === 16 ? ":00" : "") + "+07:00",
-        ...CineSnackShowPricing.request(form),
+        ...CineSnackShowPricing.taoYeuCau(form),
         status: field(form, "status").value,
       };
-      await CineSnackApi.goi("/api/admin/showtimes" + (id ? "/" + id : ""), {
-        method: id ? "PUT" : "POST",
+      await CineSnackApi.goi("/api/admin/showtimes/" + id, {
+        method: "PUT",
         body,
       });
       layPhanTu("suat-hop").close();
-      await loadShows();
+      await taiDanhSachSuatChieu();
       notice("Đã lưu suất chiếu.");
     } catch (err) {
       layPhanTu("suat-form-error").textContent = err.message;
@@ -173,16 +169,14 @@ window.CineSnackAdmin.showtimes = (context) => {
       submit.removeAttribute("aria-busy");
     }
   });
-  layPhanTu("them-suat").addEventListener("click", () => {
-    if (isAdmin()) editShow(null).catch(error);
-  });
+  CineSnackAdmin.ganTaoNhieuSuat(context, taiDanhSachSuatChieu);
   for (const [id, delta] of [
     ["suat-truoc", -1],
     ["suat-sau", 1],
   ])
     layPhanTu(id).addEventListener("click", () => {
       showPage = Math.max(0, showPage + delta);
-      loadShows().catch(error);
+      taiDanhSachSuatChieu().catch(error);
     });
-  return { loadShows, editShow };
+  return { taiDanhSachSuatChieu, editShow };
 };

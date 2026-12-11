@@ -53,7 +53,7 @@ public class ApiSecurityConfig {
                 )
             ))
             .exceptionHandling(errors -> errors.accessDeniedHandler(
-                (request, response, exception) -> response.sendRedirect(request.getContextPath() + "/html/admin.html")
+                (yeuCau, response, exception) -> response.sendRedirect(yeuCau.getContextPath() + "/html/admin.html")
             ))
             .build();
     }
@@ -106,6 +106,8 @@ public class ApiSecurityConfig {
                             "/api/admin/staff/**"
                         )
                         .hasRole("QUAN_TRI")
+                        .requestMatchers("/api/membership/me", "/api/notifications", "/api/notifications/**")
+                        .hasRole("KHACH_HANG")
                         .requestMatchers("/api/staff/**")
                         .hasAnyRole("NHAN_VIEN", "QUAN_TRI")
                         .requestMatchers(

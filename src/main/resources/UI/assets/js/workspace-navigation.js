@@ -1,7 +1,7 @@
 "use strict";
 
 window.CineSnackWorkspace = (() => {
-  const items = [
+  const cacMuc = [
     { id: "baocao", label: "Tổng quan", role: "QUAN_TRI" },
     { id: "don", label: "Đơn hàng" },
     { id: "xem-lich", label: "Xem lịch & ghế", role: "NHAN_VIEN", href: "booking.html" },
@@ -15,68 +15,68 @@ window.CineSnackWorkspace = (() => {
     { id: "giamgia", label: "Mã giảm giá", role: "QUAN_TRI" },
     { id: "nhanvien", label: "Nhân sự", role: "QUAN_TRI" },
   ];
-  function render(nav, role, inAdmin = false) {
-    const links = items.filter((item) => !item.role || item.role === role).map((item) => {
-      const isSection = inAdmin && !item.href;
-      const link = document.createElement(isSection ? "button" : "a");
-      link.className = "workspace-nav";
-      link.dataset.workspaceItem = item.id;
-      link.textContent = item.label;
-      if (isSection) {
-        link.type = "button";
-        link.dataset.muc = item.id;
-        link.setAttribute("aria-controls", "muc-" + item.id);
-        link.setAttribute("aria-pressed", "false");
+  function hienThi(dieuHuong, vaiTro, trongQuanTri = false) {
+    const lienKet = cacMuc.filter((muc) => !muc.role || muc.role === vaiTro).map((muc) => {
+      const laMuc = trongQuanTri && !muc.href;
+      const lienKet = document.createElement(laMuc ? "button" : "a");
+      lienKet.className = "workspace-nav";
+      lienKet.dataset.workspaceItem = muc.id;
+      lienKet.textContent = muc.label;
+      if (laMuc) {
+        lienKet.type = "button";
+        lienKet.dataset.muc = muc.id;
+        lienKet.setAttribute("aria-controls", "muc-" + muc.id);
+        lienKet.setAttribute("aria-pressed", "false");
       } else {
-        link.href = item.href || "admin.html?muc=" + item.id;
+        lienKet.href = muc.href || "admin.html?muc=" + muc.id;
       }
-      return link;
+      return lienKet;
     });
-    nav.replaceChildren(...links);
+    dieuHuong.replaceChildren(...lienKet);
   }
-  function attach(role, current) {
-    const content = document.getElementById("noi-dung");
-    const grid = document.createElement("div");
-    const sidebar = document.createElement("aside");
-    const caption = document.createElement("p");
+  function gan(vaiTro, hienTai) {
+    const noiDung = document.getElementById("noi-dung");
+    const luoi = document.createElement("div");
+    const thanhBen = document.createElement("aside");
+    const chuThich = document.createElement("p");
     const menu = document.createElement("button");
-    const nav = document.createElement("nav");
-    grid.className = "workspace-grid workspace-route-grid";
-    sidebar.className = "workspace-sidebar";
-    caption.className = "workspace-caption";
-    caption.textContent = "CINESNACK · VẬN HÀNH";
+    const dieuHuong = document.createElement("nav");
+    luoi.className = "workspace-grid workspace-route-grid";
+    thanhBen.className = "workspace-sidebar";
+    chuThich.className = "workspace-caption";
+    chuThich.textContent = "CINESNACK · VẬN HÀNH";
     menu.type = "button";
     menu.id = "ops-menu";
     menu.setAttribute("aria-controls", "ops-navigation");
-    nav.id = "ops-navigation";
-    nav.className = "quan-tri-dieu-huong";
-    nav.setAttribute("aria-label", "Không gian làm việc");
-    render(nav, role);
-    sidebar.append(caption, menu, nav);
-    content.before(grid);
-    grid.append(sidebar, content);
+    dieuHuong.id = "ops-navigation";
+    dieuHuong.className = "quan-tri-dieu-huong";
+    dieuHuong.setAttribute("aria-label", "Không gian làm việc");
+    hienThi(dieuHuong, vaiTro);
+    thanhBen.append(chuThich, menu, dieuHuong);
+    noiDung.before(luoi);
+    luoi.append(thanhBen, noiDung);
     document.body.classList.add("workspace-route-page");
     const logo = document.querySelector(".web-dau .thuong-hieu");
     if (logo) logo.href = "admin.html";
-    const roleLabel = role === "QUAN_TRI" ? "Quản trị viên" : "Nhân viên quầy";
-    function select(id) {
-      const item = items.find((entry) => entry.id === id);
-      menu.textContent = item ? roleLabel + " · " + item.label : roleLabel;
+    const nhanVaiTro = vaiTro === "QUAN_TRI" ? "Quản trị viên" : "Nhân viên quầy";
+    function oChon(ma) {
+      const muc = cacMuc.find((muc) => muc.id === ma);
+      menu.textContent = muc ? nhanVaiTro + " · " + muc.label : nhanVaiTro;
       menu.setAttribute("aria-expanded", "false");
-      for (const link of nav.querySelectorAll("a")) {
-        if (link.dataset.workspaceItem === id) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
+      for (const lienKet of dieuHuong.querySelectorAll("a")) {
+        if (lienKet.dataset.workspaceItem === ma) lienKet.setAttribute("aria-current", "page");
+        else lienKet.removeAttribute("aria-current");
       }
     }
-    select(current);
+    oChon(hienTai);
     menu.addEventListener("click", () => {
       menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
     });
-    nav.addEventListener("click", (event) => {
-      if (event.target.closest("a")) menu.setAttribute("aria-expanded", "false");
+    dieuHuong.addEventListener("click", (suKien) => {
+      if (suKien.target.closest("a")) menu.setAttribute("aria-expanded", "false");
     });
-    return select;
+    return oChon;
   }
-  return { render, attach };
+  return { render: hienThi, attach: gan };
 })();
 

@@ -17,29 +17,29 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/admin/movies")
 public class MoviePosterController {
 
-    private final MoviePosterService service;
+    private final MoviePosterService dichVu;
 
-    public MoviePosterController(MoviePosterService service) {
-        this.service = service;
+    public MoviePosterController(MoviePosterService dichVu) {
+        this.dichVu = dichVu;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public Catalog.Movie create(
+    public Catalog.Movie taoAnhPhim(
         @Valid @RequestPart("movie") AdminCatalog.MovieRequest movie,
         @RequestPart(value = "poster", required = false) MultipartFile poster,
         Principal principal
     ) {
-        return service.save(null, movie, poster, principal.getName());
+        return dichVu.luuAnhPhim(null, movie, poster, principal.getName());
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Catalog.Movie update(
+    public Catalog.Movie capNhatAnhPhim(
         @PathVariable @Positive long id,
         @Valid @RequestPart("movie") AdminCatalog.MovieRequest movie,
         @RequestPart(value = "poster", required = false) MultipartFile poster,
         Principal principal
     ) {
-        return service.save(id, movie, poster, principal.getName());
+        return dichVu.luuAnhPhim(id, movie, poster, principal.getName());
     }
 }

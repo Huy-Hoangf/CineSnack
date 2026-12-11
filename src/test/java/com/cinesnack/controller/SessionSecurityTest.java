@@ -171,7 +171,7 @@ class SessionSecurityTest {
     }
 
     @Test
-    void tokenCsrfCuSauLoginKhongDungDuocVaTokenMoiDungDuoc() throws Exception {
+    void tokenCsrfCuSauDangNhapKhongDungVaTokenMoiDungDuoc() throws Exception {
         var truoc = http
             .perform(get("/api/csrf"))
             .andExpect(status().isOk())

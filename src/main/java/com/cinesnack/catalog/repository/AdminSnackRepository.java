@@ -12,19 +12,19 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AdminSnackRepository {
 
-    private final JdbcTemplate db;
+    private final JdbcTemplate truyVan;
 
-    public AdminSnackRepository(JdbcTemplate db) {
-        this.db = db;
+    public AdminSnackRepository(JdbcTemplate truyVan) {
+        this.truyVan = truyVan;
     }
 
-    public List<AdminSnack> list() {
-        var products = db.query(
+    public List<AdminSnack> danhSach() {
+        var products = truyVan.query(
             "SELECT san_pham_id,ten_san_pham,gia_ban,trang_thai,loai_san_pham FROM SAN_PHAM ORDER BY san_pham_id",
             (row, index) -> map(row, true)
         );
         products.addAll(
-            db.query(
+            truyVan.query(
                 "SELECT combo_id,ten_combo,gia_ban,trang_thai FROM COMBO ORDER BY combo_id",
                 (row, index) -> map(row, false)
             )
@@ -32,7 +32,7 @@ public class AdminSnackRepository {
         return products;
     }
 
-    public AdminSnack create(
+    public AdminSnack taoMatHang(
         boolean product,
         String name,
         String productType,
@@ -44,7 +44,7 @@ public class AdminSnackRepository {
             : "INSERT INTO COMBO(ten_combo,gia_ban,trang_thai) VALUES(?,?,?)";
         String idColumn = product ? "san_pham_id" : "combo_id";
         var key = new GeneratedKeyHolder();
-        db.update(connection -> {
+        truyVan.update(connection -> {
             var statement = connection.prepareStatement(sql, new String[] {
                 idColumn,
             });
@@ -62,7 +62,7 @@ public class AdminSnackRepository {
         return find(product, key.getKey().longValue());
     }
 
-    public AdminSnack update(
+    public AdminSnack capNhatMatHang(
         boolean product,
         long id,
         String name,
@@ -71,7 +71,7 @@ public class AdminSnackRepository {
         String status
     ) {
         int count = product
-            ? db.update(
+            ? truyVan.update(
                   "UPDATE SAN_PHAM SET ten_san_pham=COALESCE(?,ten_san_pham),loai_san_pham=COALESCE(?,loai_san_pham),gia_ban=?,trang_thai=? WHERE san_pham_id=?",
                   name,
                   productType,
@@ -79,7 +79,7 @@ public class AdminSnackRepository {
                   status,
                   id
               )
-            : db.update(
+            : truyVan.update(
                   "UPDATE COMBO SET ten_combo=COALESCE(?,ten_combo),gia_ban=?,trang_thai=? WHERE combo_id=?",
                   name,
                   price,
@@ -89,9 +89,9 @@ public class AdminSnackRepository {
         return count == 1 ? find(product, id) : null;
     }
 
-    public boolean usedInOrder(boolean product, long id) {
+    public boolean daDuocDatTrongDon(boolean product, long id) {
         String column = product ? "san_pham_id" : "combo_id";
-        Integer count = db.queryForObject(
+        Integer count = truyVan.queryForObject(
             "SELECT COUNT(*) FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE " +
                 column +
                 "=?",
@@ -101,8 +101,8 @@ public class AdminSnackRepository {
         return count != null && count > 0;
     }
 
-    public boolean usedInCombo(long productId) {
-        Integer count = db.queryForObject(
+    public boolean daDungTrongCombo(long productId) {
+        Integer count = truyVan.queryForObject(
             "SELECT COUNT(*) FROM COMBO_SAN_PHAM WHERE san_pham_id=?",
             Integer.class,
             productId
@@ -110,21 +110,21 @@ public class AdminSnackRepository {
         return count != null && count > 0;
     }
 
-    public void deleteComboItems(long comboId) {
-        db.update("DELETE FROM COMBO_SAN_PHAM WHERE combo_id=?", comboId);
+    public void xoaChiTietCombo(long comboId) {
+        truyVan.update("DELETE FROM COMBO_SAN_PHAM WHERE combo_id=?", comboId);
     }
 
-    public int delete(boolean product, long id) {
+    public int xoaMatHang(boolean product, long id) {
         return product
-            ? db.update("DELETE FROM SAN_PHAM WHERE san_pham_id=?", id)
-            : db.update("DELETE FROM COMBO WHERE combo_id=?", id);
+            ? truyVan.update("DELETE FROM SAN_PHAM WHERE san_pham_id=?", id)
+            : truyVan.update("DELETE FROM COMBO WHERE combo_id=?", id);
     }
 
     private AdminSnack find(boolean product, long id) {
         String sql = product
             ? "SELECT san_pham_id,ten_san_pham,gia_ban,trang_thai,loai_san_pham FROM SAN_PHAM WHERE san_pham_id=?"
             : "SELECT combo_id,ten_combo,gia_ban,trang_thai FROM COMBO WHERE combo_id=?";
-        return db.queryForObject(sql, (row, index) -> map(row, product), id);
+        return truyVan.queryForObject(sql, (row, index) -> map(row, product), id);
     }
 
     private AdminSnack map(ResultSet row, boolean product) throws SQLException {

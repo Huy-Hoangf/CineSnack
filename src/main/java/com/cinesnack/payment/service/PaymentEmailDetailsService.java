@@ -18,7 +18,7 @@ public class PaymentEmailDetailsService {
     }
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public PaymentEmailDetails loadPaidOrder(String code) {
+    public PaymentEmailDetails taiDonDaThanhToan(String code) {
         var order = orders.timTheoMa(code);
         if (order == null || !"DA_THANH_TOAN".equals(order.trangThai())) {
             throw new IllegalStateException("Không tìm thấy đơn đã thanh toán");

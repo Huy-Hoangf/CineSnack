@@ -31,7 +31,7 @@ public class PosterService {
     }
 
     public String luu(MultipartFile file) {
-        if (file.isEmpty() || file.getSize() > MAX_BYTES) throw bad(
+        if (file.isEmpty() || file.getSize() > MAX_BYTES) throw loiDuLieu(
             "Ảnh phải có dung lượng tối đa 5 MB."
         );
         BufferedImage image = doc(file);
@@ -83,15 +83,15 @@ public class PosterService {
             InputStream input = file.getInputStream();
             ImageInputStream stream = ImageIO.createImageInputStream(input)
         ) {
-            if (stream == null) throw bad("Ảnh không hợp lệ.");
+            if (stream == null) throw loiDuLieu("Ảnh không hợp lệ.");
             Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
-            if (!readers.hasNext()) throw bad(
+            if (!readers.hasNext()) throw loiDuLieu(
                 "Chỉ hỗ trợ ảnh JPG hoặc PNG hợp lệ."
             );
             ImageReader reader = readers.next();
             try {
                 String format = reader.getFormatName().toLowerCase(Locale.ROOT);
-                if (!format.equals("jpeg") && !format.equals("png")) throw bad(
+                if (!format.equals("jpeg") && !format.equals("png")) throw loiDuLieu(
                     "Chỉ hỗ trợ ảnh JPG hoặc PNG."
                 );
                 reader.setInput(stream, true, true);
@@ -99,9 +99,9 @@ public class PosterService {
                     height = reader.getHeight(0);
                 if (
                     width <= 0 || height <= 0 || width > 4000 || height > 4000
-                ) throw bad("Kích thước ảnh tối đa là 4000 × 4000 pixel.");
+                ) throw loiDuLieu("Kích thước ảnh tối đa là 4000 × 4000 pixel.");
                 BufferedImage image = reader.read(0);
-                if (image == null) throw bad("Ảnh không hợp lệ.");
+                if (image == null) throw loiDuLieu("Ảnh không hợp lệ.");
                 return image;
             } finally {
                 reader.dispose();
@@ -115,7 +115,7 @@ public class PosterService {
         }
     }
 
-    private ResponseStatusException bad(String message) {
+    private ResponseStatusException loiDuLieu(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 }

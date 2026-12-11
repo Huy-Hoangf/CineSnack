@@ -1,131 +1,139 @@
 (function () {
   "use strict";
   const khoaGio = "cinesnack-gio-v2";
-  const idHopLe = (n) => Number.isSafeInteger(n) && n > 0;
-  const giaHopLe = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
-  function boDau(s) {
-    return String(s)
+  const idHopLe = (so) => Number.isSafeInteger(so) && so > 0;
+  const giaHopLe = (so) =>
+    typeof so === "number" && Number.isFinite(so) && so >= 0;
+  function boDau(chuoi) {
+    return String(chuoi)
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/đ/gi, "d")
       .toLowerCase()
       .trim();
   }
-  function layNgay(now = new Date()) {
-    return [0, 1, 2].map((n) => {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function layNgay(hienTai = new Date()) {
+    return [0, 1, 2].map((so) => {
+      const ngay = new Date(
+        hienTai.getFullYear(),
+        hienTai.getMonth(),
+        hienTai.getDate() + so,
+      );
+      return `${ngay.getFullYear()}-${String(ngay.getMonth() + 1).padStart(2, "0")}-${String(ngay.getDate()).padStart(2, "0")}`;
     });
   }
-  function dinhDangNgay(s) {
+  function dinhDangNgay(chuoi) {
     return new Intl.DateTimeFormat("vi-VN", {
       dateStyle: "short",
       timeZone: "Asia/Ho_Chi_Minh",
-    }).format(new Date(s.length === 10 ? s + "T00:00:00+07:00" : s));
+    }).format(
+      new Date(chuoi.length === 10 ? chuoi + "T00:00:00+07:00" : chuoi),
+    );
   }
-  function dinhDangSuat(s) {
+  function dinhDangSuat(chuoi) {
     return new Intl.DateTimeFormat("vi-VN", {
       dateStyle: "short",
       timeStyle: "short",
       timeZone: "Asia/Ho_Chi_Minh",
-    }).format(new Date(s));
+    }).format(new Date(chuoi));
   }
-  function ngaySuat(s) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
+  function ngaySuat(chuoi) {
+    const cacPhan = new Intl.DateTimeFormat("en-CA", {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
       timeZone: "Asia/Ho_Chi_Minh",
-    }).formatToParts(new Date(s));
-    const get = (key) => parts.find((p) => p.type === key).value;
-    return `${get("year")}-${get("month")}-${get("day")}`;
+    }).formatToParts(new Date(chuoi));
+    const lay = (khoa) => cacPhan.find((phan) => phan.type === khoa).value;
+    return `${lay("year")}-${lay("month")}-${lay("day")}`;
   }
-  function gioSuat(s) {
+  function gioSuat(chuoi) {
     return new Intl.DateTimeFormat("vi-VN", {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: "Asia/Ho_Chi_Minh",
-    }).format(new Date(s));
+    }).format(new Date(chuoi));
   }
-  function dinhDangTien(n) {
+  function dinhDangTien(so) {
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
-    }).format(n);
+    }).format(so);
   }
-  function tinhTien(g) {
-    const tienVe = g.ghe.reduce((a, v) => a + v.price, 0);
-    const tienBap = [...g.snacks, ...g.combos].reduce(
-      (a, v) => a + v.unitPrice * v.quantity,
+  function tinhTien(gio) {
+    const tienVe = gio.ghe.reduce((tong, muc) => tong + muc.price, 0);
+    const tienBap = [...gio.snacks, ...gio.combos].reduce(
+      (tong, muc) => tong + muc.unitPrice * muc.quantity,
       0,
     );
     return { tienVe, tienBap, tong: tienVe + tienBap };
   }
-  function gioHopLe(g, now = new Date()) {
+  function gioHopLe(gio, hienTai = new Date()) {
     if (
-      !g ||
-      g.version !== 2 ||
-      !Array.isArray(g.ghe) ||
-      !Array.isArray(g.snacks) ||
-      !Array.isArray(g.combos) ||
-      g.ghe.length > 10 ||
-      g.snacks.length > 20 ||
-      g.combos.length > 20
+      !gio ||
+      gio.version !== 2 ||
+      !Array.isArray(gio.ghe) ||
+      !Array.isArray(gio.snacks) ||
+      !Array.isArray(gio.combos) ||
+      gio.ghe.length > 10 ||
+      gio.snacks.length > 20 ||
+      gio.combos.length > 20
     )
       return false;
-    if (!g.ghe.length && !g.snacks.length && !g.combos.length) return false;
-    if (g.ghe.length) {
+    if (!gio.ghe.length && !gio.snacks.length && !gio.combos.length)
+      return false;
+    if (gio.ghe.length) {
       if (
-        !idHopLe(g.maSuatChieu) ||
-        g.suat?.id !== g.maSuatChieu ||
-        !idHopLe(g.phim?.id) ||
-        !(Date.parse(g.suat.startsAt) > now.getTime())
+        !idHopLe(gio.maSuatChieu) ||
+        gio.suat?.id !== gio.maSuatChieu ||
+        !idHopLe(gio.phim?.id) ||
+        !(Date.parse(gio.suat.startsAt) > hienTai.getTime())
       )
         return false;
-    } else if (g.maSuatChieu !== null) return false;
+    } else if (gio.maSuatChieu !== null) return false;
     if (
-      new Set(g.ghe.map((v) => v?.id)).size !== g.ghe.length ||
-      g.ghe.some(
-        (v) =>
-          !v ||
-          !idHopLe(v.id) ||
-          typeof v.code !== "string" ||
-          !giaHopLe(v.price),
+      new Set(gio.ghe.map((muc) => muc?.id)).size !== gio.ghe.length ||
+      gio.ghe.some(
+        (muc) =>
+          !muc ||
+          !idHopLe(muc.id) ||
+          typeof muc.code !== "string" ||
+          !giaHopLe(muc.price),
       )
     )
       return false;
-    for (const [list, key] of [
-      [g.snacks, "productId"],
-      [g.combos, "comboId"],
+    for (const [danhSach, khoa] of [
+      [gio.snacks, "productId"],
+      [gio.combos, "comboId"],
     ]) {
       if (
-        new Set(list.map((v) => v?.[key])).size !== list.length ||
-        list.some(
-          (v) =>
-            !v ||
-            !idHopLe(v[key]) ||
-            !Number.isInteger(v.quantity) ||
-            v.quantity < 1 ||
-            v.quantity > 10 ||
-            !giaHopLe(v.unitPrice),
+        new Set(danhSach.map((muc) => muc?.[khoa])).size !== danhSach.length ||
+        danhSach.some(
+          (muc) =>
+            !muc ||
+            !idHopLe(muc[khoa]) ||
+            !Number.isInteger(muc.quantity) ||
+            muc.quantity < 1 ||
+            muc.quantity > 10 ||
+            !giaHopLe(muc.unitPrice),
         )
       )
         return false;
     }
     return true;
   }
-  function taoYeuCau(g, email) {
+  function taoYeuCau(gio, email) {
     return {
       email,
-      showTimeId: g.maSuatChieu,
-      seatIds: g.ghe.map((v) => v.id),
-      snacks: g.snacks.map((v) => ({
-        productId: v.productId,
-        quantity: v.quantity,
+      showTimeId: gio.maSuatChieu,
+      seatIds: gio.ghe.map((muc) => muc.id),
+      snacks: gio.snacks.map((muc) => ({
+        productId: muc.productId,
+        quantity: muc.quantity,
       })),
-      combos: g.combos.map((v) => ({
-        comboId: v.comboId,
-        quantity: v.quantity,
+      combos: gio.combos.map((muc) => ({
+        comboId: muc.comboId,
+        quantity: muc.quantity,
       })),
     };
   }
@@ -136,38 +144,41 @@
       return null;
     }
   }
-  function poster(url) {
-    if (url) {
+  function poster(duongDan) {
+    if (duongDan) {
       try {
-        if (url.startsWith("/assets/"))
-          return new URL(".." + url, location.href).href;
-        const u = new URL(url, location.href);
+        const urlAnh = new URL(duongDan, location.href);
+
         if (
-          ["http:", "https:"].includes(u.protocol) &&
-          !u.username &&
-          !u.password
-        )
-          return u.href;
-      } catch {}
+          ["http:", "https:"].includes(urlAnh.protocol) &&
+          !urlAnh.username &&
+          !urlAnh.password
+        ) {
+          return urlAnh.href;
+        }
+      } catch (loi) {
+        console.warn("Đường dẫn poster không hợp lệ:", duongDan, loi);
+      }
     }
+
     return "../assets/images/poster-placeholder.svg";
   }
   function qrPngUrl(anh) {
     if (!anh.complete || !anh.naturalWidth)
       throw new Error("Ảnh QR chưa tải xong.");
-    const canvas = document.createElement("canvas");
-    canvas.width = anh.naturalWidth;
-    canvas.height = anh.naturalHeight;
-    const context = canvas.getContext("2d");
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(anh, 0, 0);
-    return new Promise((resolve, reject) =>
-      canvas.toBlob(
-        (blob) =>
-          blob
-            ? resolve(URL.createObjectURL(blob))
-            : reject(new Error("Không thể tạo ảnh PNG.")),
+    const khungVe = document.createElement("canvas");
+    khungVe.width = anh.naturalWidth;
+    khungVe.height = anh.naturalHeight;
+    const nguCanh = khungVe.getContext("2d");
+    nguCanh.fillStyle = "#fff";
+    nguCanh.fillRect(0, 0, khungVe.width, khungVe.height);
+    nguCanh.drawImage(anh, 0, 0);
+    return new Promise((hoanTat, tuChoi) =>
+      khungVe.toBlob(
+        (tepAnh) =>
+          tepAnh
+            ? hoanTat(URL.createObjectURL(tepAnh))
+            : tuChoi(new Error("Không thể tạo ảnh PNG.")),
         "image/png",
       ),
     );

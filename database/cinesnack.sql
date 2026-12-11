@@ -21,15 +21,16 @@ IF OBJECT_ID(N'VE',N'U') IS NOT NULL AND
     THROW 50010, N'Schema hiện có chưa tương thích hóa đơn tách; chưa thay đổi dữ liệu.', 1;
 
 -- NULL: nạp cơ bản khi tạo schema lần đầu. 1: nạp thêm dữ liệu mẫu còn thiếu. 0: bỏ qua.
-DECLARE @TaoDuLieuDemo bit = NULL;
+DECLARE @TaoDuLieuDemo bit = 1;
 -- 1: thêm lịch demo từ hôm nay đến 30 ngày tới, giữ nguyên các suất hiện có.
-DECLARE @TaoLichDemoMoRong bit = 0;
+DECLARE @TaoLichDemoMoRong bit = 1;
 IF @TaoDuLieuDemo IS NULL
     SET @TaoDuLieuDemo = CASE WHEN OBJECT_ID(N'dbo.DON_HANG', N'U') IS NULL THEN 1 ELSE 0 END;
 
 BEGIN TRY
     BEGIN TRANSACTION;
 
+    RAISERROR(N'[1/7] Kiem tra cau truc hoa don cu', 10, 1) WITH NOWAIT;
     -- 1. Chuyển hóa đơn cũ còn dùng liên kết trước thanh toán.
     IF OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL
        AND OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC', N'U') IS NOT NULL
@@ -173,6 +174,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''CHI_TIET_HO
 ';
     END;
 
+    RAISERROR(N'[2/7] Chuan hoa trang thai', 10, 1) WITH NOWAIT;
     -- 2. Chuẩn hóa trạng thái cũ trước khi tạo các CHECK mới.
     IF OBJECT_ID(N'dbo.DON_HANG', N'U') IS NOT NULL
        AND OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL
@@ -238,6 +240,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
 ';
     END;
 
+    RAISERROR(N'[3/7] Tao bang rap, don hang, hoa don', 10, 1) WITH NOWAIT;
     -- 3. Tạo cấu trúc rạp, đơn và hóa đơn.
     -- Các khối EXEC biên dịch sau khi các bảng hoặc cột mà chúng dùng đã tồn tại.
     EXEC(N'USE [CineSnack];
@@ -380,6 +383,16 @@ END;
     IF NOT EXISTS (SELECT 1 FROM dbo.CHINH_SACH_RAP WITH (UPDLOCK, HOLDLOCK) WHERE chinh_sach_id = 1)
         INSERT INTO dbo.CHINH_SACH_RAP(chinh_sach_id, gioi_han_soat_muon_phut) VALUES (1, NULL);
 
+IF OBJECT_ID(N''dbo.HANG_THANH_VIEN'', N''U'') IS NULL BEGIN
+CREATE TABLE dbo.HANG_THANH_VIEN (
+    ma_hang VARCHAR(16) NOT NULL PRIMARY KEY,
+    ten_hang NVARCHAR(50) NOT NULL,
+    chi_tieu_toi_thieu DECIMAL(19,2) NOT NULL UNIQUE CHECK (chi_tieu_toi_thieu >= 0),
+    phan_tram_giam DECIMAL(5,2) NOT NULL CHECK (phan_tram_giam BETWEEN 0 AND 100),
+    giam_toi_da DECIMAL(12,2) NOT NULL CHECK (giam_toi_da >= 0)
+);
+END;
+
 IF OBJECT_ID(N''DON_HANG'', N''U'') IS NULL BEGIN
 CREATE TABLE DON_HANG (
     don_hang_id BIGINT IDENTITY(1, 1) PRIMARY KEY,
@@ -390,6 +403,7 @@ CREATE TABLE DON_HANG (
     trang_thai VARCHAR(20) NOT NULL,
     het_han_luc DATETIME2(0) NULL,
     tao_luc DATETIME2(0) NOT NULL,
+    hang_thanh_vien_luc_mua VARCHAR(16) NULL REFERENCES dbo.HANG_THANH_VIEN(ma_hang),
     FOREIGN KEY (nguoi_dung_id) REFERENCES NGUOI_DUNG (nguoi_dung_id),
     CHECK (tong_tien >= 0)
 );
@@ -664,6 +678,7 @@ IF NOT EXISTS (
 CREATE INDEX IX_SUAT_CHIEU_PHONG_THOI_GIAN ON SUAT_CHIEU (phong_id, bat_dau) INCLUDE (ket_thuc, trang_thai);
 ');
 
+    RAISERROR(N'[3.1/7] Dang tao trigger', 10, 1) WITH NOWAIT;
     EXEC(N'USE [CineSnack];
 IF OBJECT_ID(N''TR_SUAT_CHIEU_KHONG_TRUNG_GIO'') IS NULL EXEC(N''
 
@@ -699,6 +714,7 @@ END;
 '');
 ');
 
+    RAISERROR(N'[3.2/7] Dang tao procedure SOAT_VE', 10, 1) WITH NOWAIT;
     EXEC(N'USE [CineSnack];
 IF OBJECT_ID(N''SOAT_VE'') IS NULL EXEC(N''
 
@@ -760,6 +776,7 @@ END;
 '');
 ');
 
+    RAISERROR(N'[3.3/7] Dang tao procedure NHAN_BONG_NUOC', 10, 1) WITH NOWAIT;
     EXEC(N'USE [CineSnack];
 IF OBJECT_ID(N''NHAN_BONG_NUOC'') IS NULL EXEC(N''
 
@@ -818,6 +835,7 @@ END;
 '');
 ');
 
+    RAISERROR(N'[3.4/7] Dang tao cot va index hoa don', 10, 1) WITH NOWAIT;
     EXEC(N'
 USE [CineSnack];
 
@@ -965,6 +983,7 @@ END CATCH;
 ');
 
 
+    RAISERROR(N'[4/7] Cau hinh email don hang', 10, 1) WITH NOWAIT;
     -- 4. Cho phép bỏ trống email khi tạo đơn tại quầy.
     IF EXISTS (
         SELECT 1
@@ -975,7 +994,30 @@ END CATCH;
     )
         ALTER TABLE DON_HANG ALTER COLUMN email_nhan_ve VARCHAR(150) NULL;
 
-    -- 5. Thêm mã giảm giá, đối soát SePay và lịch sử gửi hóa đơn.
+    RAISERROR(N'[5/7] Hang thanh vien, khuyen mai, thong bao', 10, 1) WITH NOWAIT;
+    -- 5. Hạng thành viên, khuyến mãi, thông báo, đối soát SePay và lịch sử gửi hóa đơn.
+    -- Dữ liệu cấu hình mặc định, không ghi đè hạng đã có.
+    EXEC sys.sp_executesql N'
+        IF EXISTS (
+            SELECT 1
+            FROM (VALUES (''CLASSIC'',0),(''SILVER'',1000000),
+                (''GOLD'',3000000),(''DIAMOND'',7000000)) v(ma_hang,nguong)
+            JOIN dbo.HANG_THANH_VIEN h WITH (UPDLOCK,HOLDLOCK)
+              ON h.chi_tieu_toi_thieu=v.nguong AND h.ma_hang<>v.ma_hang
+            WHERE NOT EXISTS (SELECT 1 FROM dbo.HANG_THANH_VIEN x WITH (UPDLOCK,HOLDLOCK)
+                WHERE x.ma_hang=v.ma_hang)
+        ) RAISERROR (N''Ngưỡng hạng mặc định trùng với hạng tùy chỉnh; cần xử lý cấu hình trước khi chạy script.'', 16, 1);
+        INSERT INTO dbo.HANG_THANH_VIEN(ma_hang,ten_hang,chi_tieu_toi_thieu,phan_tram_giam,giam_toi_da)
+        SELECT v.ma_hang,v.ten_hang,v.nguong,v.phan_tram,v.muc_giam_toi_da
+        FROM (VALUES (''CLASSIC'',N''Cơ bản'',0,0,0),(''SILVER'',N''Bạc'',1000000,3,50000),
+            (''GOLD'',N''Vàng'',3000000,5,50000),(''DIAMOND'',N''Kim cương'',7000000,10,50000))
+            v(ma_hang,ten_hang,nguong,phan_tram,muc_giam_toi_da)
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.HANG_THANH_VIEN h WITH (UPDLOCK,HOLDLOCK) WHERE h.ma_hang=v.ma_hang);
+    ';
+    IF COL_LENGTH('dbo.DON_HANG','hang_thanh_vien_luc_mua') IS NULL
+        ALTER TABLE dbo.DON_HANG ADD hang_thanh_vien_luc_mua VARCHAR(16) NULL
+            REFERENCES dbo.HANG_THANH_VIEN(ma_hang);
+
     IF OBJECT_ID(N'dbo.MA_GIAM_GIA', N'U') IS NULL
         CREATE TABLE dbo.MA_GIAM_GIA (
             ma VARCHAR(32) PRIMARY KEY,
@@ -987,10 +1029,32 @@ END CATCH;
             ket_thuc DATETIME2 NOT NULL,
             gioi_han_luot INT NOT NULL CHECK (gioi_han_luot > 0),
             dang_hoat_dong BIT NOT NULL DEFAULT 1,
+            ten_chuong_trinh NVARCHAR(120) NULL,
+            hang_toi_thieu VARCHAR(16) NULL REFERENCES dbo.HANG_THANH_VIEN(ma_hang),
+            gioi_han_moi_nguoi INT NULL CHECK (gioi_han_moi_nguoi > 0),
+            gui_thong_bao BIT NOT NULL DEFAULT 0,
             CHECK (ket_thuc > bat_dau),
             CHECK (loai <> 'PHAN_TRAM' OR gia_tri <= 100),
             CHECK (giam_toi_da IS NULL OR (loai='PHAN_TRAM' AND giam_toi_da > 0))
         );
+    IF COL_LENGTH('dbo.MA_GIAM_GIA','ten_chuong_trinh') IS NULL
+        ALTER TABLE dbo.MA_GIAM_GIA ADD ten_chuong_trinh NVARCHAR(120) NULL;
+    IF COL_LENGTH('dbo.MA_GIAM_GIA','hang_toi_thieu') IS NULL
+        ALTER TABLE dbo.MA_GIAM_GIA ADD hang_toi_thieu VARCHAR(16) NULL
+            REFERENCES dbo.HANG_THANH_VIEN(ma_hang);
+    IF COL_LENGTH('dbo.MA_GIAM_GIA','gioi_han_moi_nguoi') IS NULL
+        ALTER TABLE dbo.MA_GIAM_GIA ADD gioi_han_moi_nguoi INT NULL CHECK (gioi_han_moi_nguoi > 0);
+    IF COL_LENGTH('dbo.MA_GIAM_GIA','gui_thong_bao') IS NULL
+        ALTER TABLE dbo.MA_GIAM_GIA ADD gui_thong_bao BIT NOT NULL DEFAULT 0;
+
+    IF OBJECT_ID(N'dbo.THONG_BAO_DA_DOC', N'U') IS NULL
+        CREATE TABLE dbo.THONG_BAO_DA_DOC (
+            ma_giam_gia VARCHAR(32) NOT NULL REFERENCES dbo.MA_GIAM_GIA(ma),
+            nguoi_dung_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            doc_luc DATETIME2(0) NOT NULL,
+            PRIMARY KEY (ma_giam_gia,nguoi_dung_id)
+        );
+
     IF COL_LENGTH('dbo.DON_HANG','ma_giam_gia') IS NULL
         ALTER TABLE dbo.DON_HANG ADD ma_giam_gia VARCHAR(32) NULL REFERENCES dbo.MA_GIAM_GIA(ma);
     IF COL_LENGTH('dbo.DON_HANG','tien_giam') IS NULL
@@ -1049,6 +1113,7 @@ END CATCH;
         WHERE p.dinh_dang IS NULL;
     ');
 
+    RAISERROR(N'[6/7] Du lieu demo co ban', 10, 1) WITH NOWAIT;
     -- 6. Nạp dữ liệu demo cơ bản. Tài khoản mẫu chỉ dùng ở máy phát triển.
     IF @TaoDuLieuDemo = 1
     BEGIN
@@ -1464,6 +1529,7 @@ END CATCH;
     ');
     END;
 
+    RAISERROR(N'[7/7] Lich chieu demo mo rong', 10, 1) WITH NOWAIT;
     -- 7. Nạp thêm các suất chiếu demo.
     IF @TaoLichDemoMoRong = 1
     BEGIN
@@ -1534,8 +1600,21 @@ END CATCH;
     END;
 
     COMMIT;
+    RAISERROR(N'HOAN TAT: Da cap nhat database CineSnack.', 10, 1) WITH NOWAIT;
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK;
+    SELECT ERROR_NUMBER() AS MaLoi,
+           ERROR_LINE() AS DongLoi,
+           ERROR_PROCEDURE() AS ThuTuc,
+           ERROR_MESSAGE() AS NoiDungLoi;
     THROW;
 END CATCH;
+
+
+USE CineSnack;
+GO
+
+SELECT * FROM dbo.HANG_THANH_VIEN;
+SELECT * FROM dbo.THONG_BAO_DA_DOC;
+SELECT * FROM dbo.MA_GIAM_GIA;

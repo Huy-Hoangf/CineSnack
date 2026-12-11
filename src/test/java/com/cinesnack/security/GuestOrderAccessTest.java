@@ -12,7 +12,7 @@ import org.springframework.mock.web.MockHttpSession;
 class GuestOrderAccessTest {
 
     @Test
-    void keepsOnlyTheMostRecentHundredGuestOrdersInSession() {
+    void chiGiuMotTramDonKhachGanNhatTrongPhien() {
         var access = new GuestOrderAccess();
         var session = new MockHttpSession();
 

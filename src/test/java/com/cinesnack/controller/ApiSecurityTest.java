@@ -164,7 +164,7 @@ class ApiSecurityTest {
     private MockMvc kiemThuHttp;
 
     @Test
-    void sepayAcknowledgesSignedConnectionTestWithoutConfirmingPayment() throws Exception {
+    void sePayChapNhanKiemTraKetNoiCoChuKyMaKhongXacNhanThanhToan() throws Exception {
         long timestamp = SEPAY_TEST_TIME.getEpochSecond();
         byte[] body = new String(sepayBody("DH" + "a".repeat(28), "0000000001", "in"),
             StandardCharsets.UTF_8).replace("\"id\":42", "\"id\":0").getBytes(StandardCharsets.UTF_8);
@@ -182,7 +182,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void sepayChapNhanWebhookCoChuKyMaKhongCanPhienHayCsrf() throws Exception {
+    void sePayChapNhanWebhookCoChuKyKhongCanPhienHayCsrf() throws Exception {
         String ma = "DH" + "a".repeat(28);
         byte[] body = sepayBody(ma.toUpperCase(java.util.Locale.ROOT), "0000000001", "in");
         long timestamp = SEPAY_TEST_TIME.getEpochSecond();
@@ -197,7 +197,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void sepayTuChoiChuKySaiVaChuKyHetHan() throws Exception {
+    void sePayTuChoiChuKySaiVaChuKyHetHan() throws Exception {
         long timestamp = SEPAY_TEST_TIME.getEpochSecond();
         String ma = "DH" + "a".repeat(28);
         byte[] body = sepayBody(ma, "0000000001", "in");
@@ -218,7 +218,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void sepayBoQuaTienRaVaSaiTaiKhoan() throws Exception {
+    void sePayBoQuaTienRaVaSaiTaiKhoan() throws Exception {
         String ma = "DH" + "a".repeat(28);
         long timestamp = SEPAY_TEST_TIME.getEpochSecond();
         for (byte[] body : new byte[][] {
@@ -241,7 +241,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void sepayNhanDienMaDayDuTuNoiDungKhiCodeRong() throws Exception {
+    void sePayNhanDienMaDayDuTuNoiDungKhiMaRong() throws Exception {
         String ma = "DH" + "a".repeat(28);
         long timestamp = SEPAY_TEST_TIME.getEpochSecond();
         byte[] body = """
@@ -264,7 +264,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void workersAreRedirectedAwayFromPublicHomeWhileBuyersPassThrough() throws Exception {
+    void nhanVienBiChuyenKhoiTrangChuCongKhaiConKhachDuocVao() throws Exception {
         for (String path : new String[] {"/", "/index.html", "/html/index.html"}) {
             for (String role : new String[] {"QUAN_TRI", "NHAN_VIEN"}) {
                 kiemThuHttp.perform(get(path).with(user("worker").roles(role)))
@@ -280,7 +280,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void workersCannotUseOnlineOrGuestCreationEndpoints() throws Exception {
+    void nhanVienKhongDuocTaoDonOnlineHoacDonKhach() throws Exception {
         String body = "{\"email\":\"buyer@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
         for (String role : new String[] {"NHAN_VIEN", "QUAN_TRI"}) {
             for (String path : new String[] {"/api/orders", "/api/guest/orders"}) {
@@ -292,7 +292,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void policyEndpointsValidateAndRequireAdminAndCsrf() throws Exception {
+    void duongDanChinhSachKiemTraDuLieuQuyenQuanTriVaCsrf() throws Exception {
         var policyService = nguCanh.getBean(com.cinesnack.catalog.service.TheaterPolicyService.class);
         reset(policyService);
         String valid = "{\"weekdayRegular\":70000,\"weekdayVip\":90000,\"weekendRegular\":100000,\"weekendVip\":130000}";
@@ -309,13 +309,13 @@ class ApiSecurityTest {
         }
         verifyNoInteractions(policyService);
         kiemThuHttp.perform(put("/api/admin/rooms/1/pricing").with(user("admin").roles("QUAN_TRI")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(valid)).andExpect(status().isOk());
-        verify(policyService).savePricing(eq(1L), any(), eq("admin"));
+        verify(policyService).luuBangGia(eq(1L), any(), eq("admin"));
         kiemThuHttp.perform(put("/api/admin/theater-policy").with(user("admin").roles("QUAN_TRI")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"lateCheckInMinutes\":null}")).andExpect(status().isOk());
-        verify(policyService).savePolicy(new com.cinesnack.catalog.dto.TheaterPolicy.Settings(null), "admin");
+        verify(policyService).luuChinhSach(new com.cinesnack.catalog.dto.TheaterPolicy.Settings(null), "admin");
     }
 
     @Test
-    void multipartMovieRequiresAdminAndCsrf() throws Exception {
+    void taiPhimNhieuPhanCanQuanTriVaCsrf() throws Exception {
         var movie = new org.springframework.mock.web.MockMultipartFile(
             "movie",
             "",
@@ -361,7 +361,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void guestGetsSessionOrdersAndStillNeedsCsrfToCreate() throws Exception {
+    void khachLayDonTheoPhienVaCanCsrfKhiTao() throws Exception {
         kiemThuHttp
             .perform(get("/api/guest/orders"))
             .andExpect(status().isOk());
@@ -398,7 +398,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void movieAndShowManagementOnlyAllowsAdmin() throws Exception {
+    void chiQuanTriDuocQuanLyPhimVaSuatChieu() throws Exception {
         for (String path : new String[] {
             "/api/admin/movies",
             "/api/admin/showtimes",
@@ -459,7 +459,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void guestDuocXemDanhMucNhungThamSoSaiBiChan() throws Exception {
+    void khachDuocXemDanhMucNhungThamSoSaiBiChan() throws Exception {
         kiemThuHttp
             .perform(get("/api/movies"))
             .andExpect(status().isOk())
@@ -480,7 +480,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void guestDuocLayPhimTheoMa() throws Exception {
+    void khachDuocLayPhimTheoMa() throws Exception {
         kiemThuHttp.perform(get("/api/movies/1")).andExpect(status().isOk());
         kiemThuHttp
             .perform(get("/api/movies/0"))

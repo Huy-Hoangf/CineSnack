@@ -390,6 +390,20 @@ function taoMayChu() {
         return gui(204);
       }
       xuLyHetHan();
+      if (url.pathname === "/api/membership/me" && req.method === "GET") {
+        if (session?.user?.role !== "KHACH_HANG") loi(403, "Chỉ dành cho khách hàng.");
+        return gui(200, { maHang: "CLASSIC", phanTramGiam: 0, tongChiTieu: 0 });
+      }
+      if (url.pathname === "/api/notifications" && req.method === "GET") {
+        if (session?.user?.role !== "KHACH_HANG") loi(403, "Chỉ dành cho khách hàng.");
+        return gui(200, []);
+      }
+      if (url.pathname === "/api/discounts/preview" && req.method === "POST" && !body?.discountCode) {
+        const dongHang = kiemTraDon({ ...body, email: body.email || "xem-truoc@example.test" });
+        const tamTinh = body.seatIds.length * catalog.showTime.price +
+          dongHang.reduce((tong, dong) => tong + dong.quantity * dong.unitPrice, 0);
+        return gui(200, { subtotal: tamTinh, discount: 0, total: tamTinh, nguonUuDai: "KHONG" });
+      }
       if (
         url.pathname === "/api/guest/orders" &&
         req.method === "GET" &&
@@ -551,7 +565,7 @@ function taoMayChu() {
           (!movies.has(body.movieId) ||
             body.roomId !== 1 ||
             !Number.isFinite(Date.parse(body.startsAt)) ||
-            !Number.isFinite(body.price))
+            (body.pricingMode !== "POLICY" && !Number.isFinite(body.price)))
         )
           loi(400, "Suất không hợp lệ.");
         const id = rawId
@@ -562,7 +576,13 @@ function taoMayChu() {
         if (req.method === "PUT" && !records.has(id))
           loi(404, "Không tìm thấy.");
         const value = { ...body, id };
-        if (kind === "showtimes")
+        if (kind === "showtimes") {
+          if (body.pricingMode === "POLICY") {
+            const ngayChieu = new Date(Date.parse(body.startsAt) + 7 * 3600000).getUTCDay();
+            const cuoiTuan = ngayChieu === 0 || ngayChieu === 6;
+            value.price = cuoiTuan ? 100000 : 70000;
+            value.vipSurcharge = cuoiTuan ? 30000 : 20000;
+          }
           Object.assign(value, {
             roomName: rooms[0].name,
             movieName: movies.get(body.movieId).name,
@@ -571,6 +591,7 @@ function taoMayChu() {
                 movies.get(body.movieId).duration * 60000,
             ).toISOString(),
           });
+        }
         records.set(id, value);
         return gui(req.method === "POST" ? 201 : 200, value);
       }

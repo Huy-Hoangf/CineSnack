@@ -27,55 +27,55 @@ public class InvoiceEmailDelivery {
     private static final Logger LOG = LoggerFactory.getLogger(InvoiceEmailDelivery.class);
     private final PaymentRepository payments;
     private final OrderRepository orders;
-    private final UserService users;
+    private final UserService dichVuNguoiDung;
     private final GuestOrderTokenService guestTokens;
     private final GmailEmailClient gmail;
     private final PaymentEmailDetailsService details;
     private final PaymentInvoicePdf pdf;
     private final TransactionTemplate transaction;
-    private final Clock clock;
+    private final Clock dongHo;
 
-    public InvoiceEmailDelivery(PaymentRepository payments, OrderRepository orders, UserService users,
+    public InvoiceEmailDelivery(PaymentRepository payments, OrderRepository orders, UserService dichVuNguoiDung,
         GuestOrderTokenService guestTokens, GmailEmailClient gmail, PaymentEmailDetailsService details,
-        PaymentInvoicePdf pdf, PlatformTransactionManager manager, Clock clock) {
+        PaymentInvoicePdf pdf, PlatformTransactionManager manager, Clock dongHo) {
         this.payments = payments;
         this.orders = orders;
-        this.users = users;
+        this.dichVuNguoiDung = dichVuNguoiDung;
         this.guestTokens = guestTokens;
         this.gmail = gmail;
         this.details = details;
         this.pdf = pdf;
         this.transaction = new TransactionTemplate(manager);
-        this.clock = clock;
+        this.dongHo = dongHo;
     }
 
     private record SendClaim(long attemptId, PaymentConfirmed payment) {}
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void guiSauThanhToan(PaymentConfirmed payment) {
-        Long attemptId = payments.batDauGuiHoaDon(payment.orderCode(), now());
-        if (attemptId != null) send(attemptId, payment);
+        Long attemptId = payments.batDauGuiHoaDon(payment.orderCode(), hienTai());
+        if (attemptId != null) guiThu(attemptId, payment);
     }
 
     @Transactional(readOnly = true)
     public List<EmailAttempt> lichSu(String code, String staffEmail) {
-        staffId(staffEmail);
-        Order order = requirePaid(orders.timTheoMa(code));
-        LocalDateTime cutoff = now().minusMinutes(2);
+        maNhanVien(staffEmail);
+        Order order = yeuCauDaThanhToan(orders.timTheoMa(code));
+        LocalDateTime cutoff = hienTai().minusMinutes(2);
         return payments.lichSuGuiHoaDon(order.maSo(), 25).stream()
-            .map(attempt -> statusForDisplay(attempt, cutoff))
+            .map(attempt -> trangThaiHienThi(attempt, cutoff))
             .toList();
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void guiLai(String code, long expectedAttemptId, String staffEmail) {
         SendClaim claim = transaction.execute(status -> {
-            long staffId = staffId(staffEmail);
-            Order order = requirePaid(orders.timVaKhoa(code));
+            long staffId = maNhanVien(staffEmail);
+            Order order = yeuCauDaThanhToan(orders.timVaKhoa(code));
             if (order.thuDienTu() == null || order.thuDienTu().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn chưa có email nhận hóa đơn");
             }
-            LocalDateTime now = now();
+            LocalDateTime now = hienTai();
             var last = payments.lichSuGuiHoaDon(order.maSo(), 1).stream().findFirst().orElse(null);
             if (last == null || last.id() != expectedAttemptId) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Trạng thái gửi đã thay đổi hoặc chưa thể gửi lại");
@@ -90,31 +90,31 @@ public class InvoiceEmailDelivery {
             var payment = new PaymentConfirmed(order.ma(), order.thuDienTu(), order.tongTien(), guestTokens.tao(order));
             return new SendClaim(payments.taoLanGuiLai(order.maSo(), staffId, now), payment);
         });
-        if (claim != null) send(claim.attemptId(), claim.payment());
+        if (claim != null) guiThu(claim.attemptId(), claim.payment());
     }
 
-    private void send(long attemptId, PaymentConfirmed payment) {
+    private void guiThu(long attemptId, PaymentConfirmed payment) {
         PaymentEmailDetails emailDetails;
         byte[] attachment;
         try {
-            emailDetails = details.loadPaidOrder(payment.orderCode());
-            attachment = pdf.render(payment, emailDetails);
+            emailDetails = details.taiDonDaThanhToan(payment.orderCode());
+            attachment = pdf.taoPdf(payment, emailDetails);
         } catch (IOException | RuntimeException e) {
             LOG.error("Không chuẩn bị được hóa đơn cho đơn {}", payment.orderCode(), e);
-            payments.ketThucGuiHoaDon(attemptId, "FAILED", now());
+            payments.ketThucGuiHoaDon(attemptId, "FAILED", hienTai());
             return;
         }
         GmailEmailClient.Result result;
         try {
-            result = java.util.Objects.requireNonNull(gmail.send(payment, emailDetails, attachment));
+            result = java.util.Objects.requireNonNull(gmail.guiThu(payment, emailDetails, attachment));
         } catch (RuntimeException e) {
             LOG.warn("Chưa xác định được kết quả gửi cho đơn {}", payment.orderCode(), e);
             result = GmailEmailClient.Result.UNKNOWN;
         }
-        payments.ketThucGuiHoaDon(attemptId, result.name(), now());
+        payments.ketThucGuiHoaDon(attemptId, result.name(), hienTai());
     }
 
-    private EmailAttempt statusForDisplay(EmailAttempt attempt, LocalDateTime cutoff) {
+    private EmailAttempt trangThaiHienThi(EmailAttempt attempt, LocalDateTime cutoff) {
         if (attempt.updatedAt().toLocalDateTime().isAfter(cutoff)) return attempt;
         String status = switch (attempt.status()) {
             case "PENDING" -> "FAILED";
@@ -124,7 +124,7 @@ public class InvoiceEmailDelivery {
         return new EmailAttempt(attempt.id(), attempt.staffId(), status, attempt.updatedAt());
     }
 
-    private Order requirePaid(Order order) {
+    private Order yeuCauDaThanhToan(Order order) {
         if (order == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng");
         if (!"DA_THANH_TOAN".equals(order.trangThai())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn chưa thanh toán");
@@ -132,13 +132,13 @@ public class InvoiceEmailDelivery {
         return order;
     }
 
-    private long staffId(String email) {
-        var staff = users.layTaiKhoanHoatDong(email);
+    private long maNhanVien(String email) {
+        var staff = dichVuNguoiDung.layTaiKhoanHoatDong(email);
         if (!staff.laNhanVien()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         return staff.maSo();
     }
 
-    private LocalDateTime now() {
-        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+    private LocalDateTime hienTai() {
+        return LocalDateTime.now(dongHo).truncatedTo(ChronoUnit.SECONDS);
     }
 }

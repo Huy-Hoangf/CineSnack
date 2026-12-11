@@ -76,8 +76,8 @@ public class AdminOrderController {
     public record SnackScanResult(int deliveredLines) {}
 
     @PostMapping("/snack-pickups/scan")
-    public SnackScanResult scanSnacks(@Valid @RequestBody SnackScanRequest request, Principal user) {
-        return new SnackScanResult(donHang.giaoTheoHoaDon(request.code(), user.getName()));
+    public SnackScanResult quetMaBapNuoc(@Valid @RequestBody SnackScanRequest yeuCau, Principal user) {
+        return new SnackScanResult(donHang.giaoTheoHoaDon(yeuCau.code(), user.getName()));
     }
 
     @PostMapping("/{code}/snacks/{itemId}/deliver")

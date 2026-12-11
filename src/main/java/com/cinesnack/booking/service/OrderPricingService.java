@@ -19,13 +19,13 @@ public class OrderPricingService {
     private final OrderRepository khoDonHang;
     private final BookingCatalogRepository danhMucDatVe;
     private final Clock dongHo;
-    private final DiscountRepository discounts;
+    private final DiscountRepository khoGiamGia;
 
-    public OrderPricingService(OrderRepository khoDonHang, BookingCatalogRepository danhMucDatVe, Clock dongHo, DiscountRepository discounts) {
+    public OrderPricingService(OrderRepository khoDonHang, BookingCatalogRepository danhMucDatVe, Clock dongHo, DiscountRepository khoGiamGia) {
         this.khoDonHang = khoDonHang;
         this.danhMucDatVe = danhMucDatVe;
         this.dongHo = dongHo;
-        this.discounts = discounts;
+        this.khoGiamGia = khoGiamGia;
     }
 
     record FoodLine(
@@ -35,21 +35,41 @@ public class OrderPricingService {
         int soLuong
     ) {}
 
-    record PricedCart(Map<Long, BigDecimal> seats, List<FoodLine> food,
+    record PricedCart(Map<Long, BigDecimal> dsGhe, List<FoodLine> food,
         LocalDateTime now, LocalDateTime expiresAt, BigDecimal subtotal) {}
 
-    public OrderService.Quote preview(CreateOrderRequest request) {
-        if (request.maGiamGia() == null) throw loiDuLieu("Vui lòng nhập mã giảm giá.");
-        return quote(request, priceCart(request), false);
+    public OrderService.Quote xemTruoc(CreateOrderRequest yeuCau) {
+        return xemTruocUuDai(yeuCau, null);
     }
 
-    OrderService.Quote quote(CreateOrderRequest request, PricedCart cart, boolean reserve) {
-        BigDecimal discount = request.maGiamGia() == null ? BigDecimal.ZERO :
-            discounts.calculate(request.maGiamGia().toUpperCase(Locale.ROOT), cart.subtotal(), cart.now(), reserve);
-        return new OrderService.Quote(cart.subtotal(), discount, cart.subtotal().subtract(discount));
+    public OrderService.Quote xemTruocUuDai(CreateOrderRequest yeuCau, Long maNguoiDung) {
+        return tinhUuDai(yeuCau, tinhGiaGioHang(yeuCau), false, maNguoiDung);
     }
 
-    PricedCart priceCart(CreateOrderRequest yeuCau) {
+    OrderService.Quote tinhUuDai(CreateOrderRequest yeuCau, PricedCart gioHang,
+        boolean khoaLuot, Long maNguoiDung) {
+        var hang = maNguoiDung == null ? null : khoDonHang.layHangThanhVien(maNguoiDung);
+        BigDecimal tongTien = gioHang.subtotal();
+        BigDecimal giamThanhVien = hang == null ? BigDecimal.ZERO : tinhGiamThanhVien(tongTien,
+            hang.phanTramGiam(), hang.giamToiDa());
+        String maGiamGia = yeuCau.maGiamGia() == null ? null : yeuCau.maGiamGia().toUpperCase(Locale.ROOT);
+        BigDecimal giamVoucher = maGiamGia == null ? BigDecimal.ZERO : khoGiamGia.tinhGiamGia(maGiamGia,
+            tongTien, gioHang.now(), khoaLuot, maNguoiDung, hang == null ? null : hang.tongChiTieu());
+        // Neu bang nhau, uu tien thanh vien de khong tieu hao voucher.
+        boolean dungVoucher = giamVoucher.compareTo(giamThanhVien) > 0;
+        BigDecimal tienGiam = dungVoucher ? giamVoucher : giamThanhVien;
+        String nguonUuDai = dungVoucher ? "VOUCHER" : tienGiam.signum() > 0 ? "THANH_VIEN" : "KHONG";
+        return new OrderService.Quote(tongTien, tienGiam, tongTien.subtract(tienGiam),
+            dungVoucher ? maGiamGia : null, hang == null ? null : hang.maHang(), nguonUuDai);
+    }
+
+    static BigDecimal tinhGiamThanhVien(BigDecimal tongTien, BigDecimal phanTram, BigDecimal giamToiDa) {
+        return tongTien.multiply(phanTram).movePointLeft(2)
+            .setScale(0, java.math.RoundingMode.DOWN).min(giamToiDa)
+            .min(tongTien.subtract(BigDecimal.ONE).max(BigDecimal.ZERO));
+    }
+
+    PricedCart tinhGiaGioHang(CreateOrderRequest yeuCau) {
         kiemTraLuaChon(yeuCau);
         var suatChieu = yeuCau.dsMaGhe().isEmpty()
             ? null
@@ -74,7 +94,7 @@ public class OrderPricingService {
             if (suatChieu.batDau().isBefore(hetHan)) hetHan =
                 suatChieu.batDau();
             BigDecimal giaVe = suatChieu.gia();
-            var coupleCodes = new HashSet<String>();
+            var maCacGheDoi = new HashSet<String>();
             for (long maGhe : yeuCau.dsMaGhe()) {
                 var ghe = danhMucDatVe.timGhe(maGhe);
                 if (
@@ -89,19 +109,13 @@ public class OrderPricingService {
                 if (
                     khoDonHang.gheDaDuocDat(suatChieu.maSo(), maGhe)
                 ) throw loiXungDot("Ghế đã được giữ hoặc bán");
-                if ("COUPLE".equals(ghe.loai())) coupleCodes.add(ghe.maGhe());
-                giaTheoGhe.put(
-                    maGhe,
-                    giaVe.add(
-                        "VIP".equals(ghe.loai())
-                            ? suatChieu.phuThuVip()
-                            : BigDecimal.ZERO
-                    )
-                );
+                if ("COUPLE".equals(ghe.loai())) maCacGheDoi.add(ghe.maGhe());
+                boolean tinhGiaVip = "VIP".equals(ghe.loai()) || "COUPLE".equals(ghe.loai());
+                giaTheoGhe.put(maGhe, giaVe.add(tinhGiaVip ? suatChieu.phuThuVip() : BigDecimal.ZERO));
             }
-            for (String code : coupleCodes) {
-                String partner = RoomManagement.couplePartnerCode(code);
-                if (partner == null || !coupleCodes.contains(partner)) {
+            for (String code : maCacGheDoi) {
+                String partner = RoomManagement.maGheGhepCap(code);
+                if (partner == null || !maCacGheDoi.contains(partner)) {
                     throw loiDuLieu("Vui lòng chọn đủ hai chỗ trong cặp ghế Couple.");
                 }
             }

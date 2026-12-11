@@ -17,7 +17,7 @@ class MoviePosterServiceTest {
 
     private final AdminCatalogService catalog = mock(AdminCatalogService.class);
     private final PosterService posters = mock(PosterService.class);
-    private final MoviePosterService service = new MoviePosterService(
+    private final MoviePosterService dichVu = new MoviePosterService(
         catalog,
         posters
     );
@@ -49,14 +49,14 @@ class MoviePosterServiceTest {
     }
 
     @Test
-    void removesNewPosterOnRollback() {
+    void xoaAnhMoiKhiHoanTac() {
         TransactionSynchronizationManager.initSynchronization();
         when(posters.luu(file)).thenReturn("/posters/test.png");
         doThrow(new IllegalStateException())
             .when(catalog)
-            .saveMovie(isNull(), any(), eq("admin"));
+            .luuPhim(isNull(), any(), eq("admin"));
         assertThrows(IllegalStateException.class, () ->
-            service.save(null, movie, file, "admin")
+            dichVu.luuAnhPhim(null, movie, file, "admin")
         );
         TransactionSynchronizationManager.getSynchronizations().forEach(s ->
             s.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK)
@@ -65,15 +65,15 @@ class MoviePosterServiceTest {
     }
 
     @Test
-    void keepsNewPosterOnCommit() {
+    void giuAnhMoiKhiGhiThanhCong() {
         TransactionSynchronizationManager.initSynchronization();
         when(posters.luu(file)).thenReturn("/posters/test.png");
-        service.save(null, movie, file, "admin");
+        dichVu.luuAnhPhim(null, movie, file, "admin");
         TransactionSynchronizationManager.getSynchronizations().forEach(s ->
             s.afterCompletion(TransactionSynchronization.STATUS_COMMITTED)
         );
         verify(posters, never()).xoaAnhMoi(anyString());
-        verify(catalog).saveMovie(
+        verify(catalog).luuPhim(
             isNull(),
             argThat(
                 r ->

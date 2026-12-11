@@ -19,13 +19,13 @@ public class GuestOrderTokenService {
 
     private static final Duration VALIDITY = Duration.ofDays(90);
     private final byte[] secret;
-    private final Clock clock;
+    private final Clock dongHo;
     private final OrderRepository orders;
 
     @Autowired
     public GuestOrderTokenService(
         @Value("${security.guest-link-secret:}") String encodedSecret,
-        Clock clock,
+        Clock dongHo,
         OrderRepository orders
     ) {
         this.secret = encodedSecret.isBlank()
@@ -36,12 +36,12 @@ public class GuestOrderTokenService {
                 "Khóa liên kết đơn guest phải có ít nhất 32 byte"
             );
         }
-        this.clock = clock;
+        this.dongHo = dongHo;
         this.orders = orders;
     }
 
-    public GuestOrderTokenService(String encodedSecret, Clock clock) {
-        this(encodedSecret, clock, null);
+    public GuestOrderTokenService(String encodedSecret, Clock dongHo) {
+        this(encodedSecret, dongHo, null);
     }
 
     public boolean hopLe(String code, String token) {
@@ -54,13 +54,13 @@ public class GuestOrderTokenService {
             order.maNguoiDung() != null ||
             order.thuDienTu() == null
         ) return null;
-        long expires = Instant.now(clock).plus(VALIDITY).getEpochSecond();
+        long expires = Instant.now(dongHo).plus(VALIDITY).getEpochSecond();
         return (
             expires +
             "." +
             Base64.getUrlEncoder()
                 .withoutPadding()
-                .encodeToString(sign(order, expires))
+                .encodeToString(kyToken(order, expires))
         );
     }
 
@@ -78,19 +78,19 @@ public class GuestOrderTokenService {
         try {
             long expires = Long.parseLong(token.substring(0, dot));
             if (
-                expires <= Instant.now(clock).getEpochSecond() ||
-                expires > Instant.now(clock).plus(VALIDITY).getEpochSecond()
+                expires <= Instant.now(dongHo).getEpochSecond() ||
+                expires > Instant.now(dongHo).plus(VALIDITY).getEpochSecond()
             ) return false;
             byte[] actual = Base64.getUrlDecoder().decode(
                 token.substring(dot + 1)
             );
-            return MessageDigest.isEqual(sign(order, expires), actual);
+            return MessageDigest.isEqual(kyToken(order, expires), actual);
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
-    private byte[] sign(Order order, long expires) {
+    private byte[] kyToken(Order order, long expires) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret, "HmacSHA256"));

@@ -121,7 +121,7 @@ test("4 role: default login, customer next, styled header and privileged navigat
     assert.equal(
       await p
         .locator(
-          ".account-actions a:not(.account-button), .account-actions button:not(.account-button)",
+          ".account-actions > a:not(.account-button), .account-actions > button:not(.account-button)",
         )
         .count(),
       0,
@@ -246,18 +246,34 @@ test("Admin movie/show CRUD through forms; staff API cannot mutate, no seat map 
     .waitFor();
   await admin.locator('[data-muc="suat"]').click();
   await admin.getByRole("button", { name: "Danh sách", exact: true }).click();
+  await admin.route("**/api/admin/showtimes/availability?*", route => {
+    const date = new URL(route.request().url()).searchParams.get("date");
+    return route.fulfill({ json: [{ somNhat: date + "T09:00", muonNhat: date + "T20:00" }] });
+  });
+  await admin.route("**/api/admin/showtimes/batch", async route => {
+    const [suat] = route.request().postDataJSON().dsSuat;
+    const url = new URL(route.request().url());
+    url.pathname = "/api/admin/showtimes";
+    const response = await route.fetch({ url: url.href, postData: suat });
+    await route.fulfill({ status: response.status(), json: [await response.json()] });
+  });
   await admin.locator("#them-suat").click();
-  const show = admin.locator("#suat-form");
-  await show.locator('[name="movieId"]').selectOption("2");
-  await show.locator('[name="roomId"]').selectOption("1");
-  const startsAt = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
-  await show.locator('[name="startsAt"]').fill(startsAt);
-  await show.locator('[name="price"]').fill("90000");
-  await show.locator('[name="status"]').selectOption("SAP_CHIEU");
-  await show.locator('button[type="submit"]').click();
+  const formThem = admin.locator("#nhieu-suat-form");
+  await formThem.locator("#nhieu-suat-phim").selectOption("2");
+  await formThem.locator('[data-truong="phong"]').selectOption("1");
+  const ngayChieu = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  await formThem.locator('[data-truong="ngay"]').fill(ngayChieu);
+  await formThem.locator('[data-truong="gio"]').selectOption(ngayChieu + "T09:00:00");
+  const taoSuat = admin.waitForRequest("**/api/admin/showtimes/batch");
+  await formThem.getByRole("button", { name: "Lưu suất chiếu", exact: true }).click();
+  const [noiDungSuat] = (await taoSuat).postDataJSON().dsSuat;
+  assert.equal(noiDungSuat.pricingMode, "POLICY");
+  assert.equal(noiDungSuat.status, "SAP_CHIEU");
+  assert.equal(noiDungSuat.price, undefined);
   await admin.locator('[data-edit-show="102"]').waitFor({ timeout: 5000 });
   await admin.locator('[data-edit-show="102"]').click();
-  await show.locator('[name="price"]').fill("100000");
+  const show = admin.locator("#suat-form");
+  await show.locator('[name="status"]').selectOption("HUY");
   await show.locator('button[type="submit"]').click();
   await admin.locator('[data-delete-show="102"]').click();
   await admin.locator("#confirm-delete").click();

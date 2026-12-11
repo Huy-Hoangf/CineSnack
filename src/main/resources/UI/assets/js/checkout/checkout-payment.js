@@ -1,85 +1,94 @@
 "use strict";
 window.CineSnackCheckout = window.CineSnackCheckout || {};
-CineSnackCheckout.createPayment = ({ state, g, loi, form, nut, email, voucher, codeInput, status, openQr, watchDeadline, hienQr }) => {
-  function orderBody(code) {
-    const body = CineSnack.taoYeuCau(g, email.value.trim());
-    if (code) body.discountCode = code;
-    return body;
+CineSnackCheckout.taoThanhToan = ({ state: trangThai, g: gio, loi, form: bieuMau, nut, email: oEmail, voucher: khungUuDai, codeInput: oNhapMa, status: trangThaiUuDai, openQr: nutMoQr, watchDeadline: theoDoiHan, hienQr }) => {
+  function taoNoiDungDon(maGiamGia) {
+    const noiDungDon = CineSnack.taoYeuCau(gio, oEmail.value.trim());
+    if (maGiamGia) noiDungDon.discountCode = maGiamGia;
+    return noiDungDon;
   }
-  function attach() {
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (state.gui || state.previewing || state.khongRo || nut.disabled) return;
-      if (state.maDaTao) {
+  function ganSuKien() {
+    bieuMau.addEventListener("submit", async (suKien) => {
+      suKien.preventDefault();
+      if (trangThai.gui || trangThai.previewing || trangThai.khongRo || nut.disabled) return;
+      if (trangThai.maDaTao) {
         location.href =
           "orders.html?code=" +
-          encodeURIComponent(state.maDaTao) +
-          (state.user ? "" : "&guest=1");
+          encodeURIComponent(trangThai.maDaTao) +
+          (trangThai.user ? "" : "&guest=1");
         return;
       }
-      if (!CineSnack.gioHopLe(g)) {
+      if (!CineSnack.gioHopLe(gio)) {
         loi.textContent =
           "Suất chiếu đã bắt đầu hoặc giỏ không hợp lệ. Vui lòng chọn lại.";
         return;
       }
-      if (!voucher.hidden && codeInput.value.trim() && !state.appliedCode) {
-        status.textContent = "Hãy áp dụng mã hoặc xóa mã để tiếp tục thanh toán.";
-        codeInput.focus();
+      if (!khungUuDai.hidden && oNhapMa.value.trim() && !trangThai.appliedCode) {
+        trangThaiUuDai.textContent = "Hãy áp dụng mã hoặc xóa mã để tiếp tục thanh toán.";
+        oNhapMa.focus();
         return;
       }
-      state.gui = true;
-      voucher.disabled = true;
-      email.readOnly = true;
+      trangThai.gui = true;
+      khungUuDai.disabled = true;
+      oEmail.readOnly = true;
       nut.disabled = true;
       nut.setAttribute("aria-busy", "true");
       loi.textContent = "Đang tạo đơn…";
       try {
-        const staff = state.user?.role === "NHAN_VIEN";
-        const requestedAt = Date.now();
-        const d = await CineSnackApi.goi(
-          staff
+        const nhanVien = trangThai.user?.role === "NHAN_VIEN";
+        const yeuCauLuc = Date.now();
+        const donHang = await CineSnackApi.goi(
+          nhanVien
             ? "/api/admin/orders"
-            : state.user
+            : trangThai.user
               ? "/api/orders"
               : "/api/guest/orders",
           {
             method: "POST",
-            body: orderBody(staff ? "" : state.appliedCode),
+            body: taoNoiDungDon(nhanVien ? "" : trangThai.appliedCode),
           },
         );
-        state.maDaTao = d.code;
+        trangThai.maDaTao = donHang.code;
+        // Bao gia chi de tham khao; hien thi gia server da chot truoc khi quet QR.
+        const tongDaChot = CineSnack.dinhDangTien(donHang.total);
+        document.querySelector("#tom-tat-tong").textContent = tongDaChot;
+        document.querySelector("#xac-nhan-tong").textContent = tongDaChot;
+        document.querySelector("#subtotal-row").hidden = !(Number(donHang.discount) > 0);
+        document.querySelector("#discount-row").hidden = !(Number(donHang.discount) > 0);
+        document.querySelector("#discount-subtotal").textContent = CineSnack.dinhDangTien(Number(donHang.total) + Number(donHang.discount || 0));
+        document.querySelector("#discount-amount").textContent = "−" + CineSnack.dinhDangTien(donHang.discount || 0);
+        document.querySelector("#discount-source").textContent = donHang.discountCode ? "Giảm giá · " + donHang.discountCode : "Ưu đãi thành viên";
         try {
           sessionStorage.removeItem(CineSnack.khoaGio);
         } catch {}
-        const orderUrl = staff
-          ? "admin.html?code=" + encodeURIComponent(d.code)
+        const duongDanDon = nhanVien
+          ? "admin.html?code=" + encodeURIComponent(donHang.code)
           : "orders.html?code=" +
-            encodeURIComponent(d.code) +
-            (state.user ? "" : "&guest=1");
-        if (staff && form.elements.paymentMethod.value === "cash") {
-          location.href = orderUrl;
+            encodeURIComponent(donHang.code) +
+            (trangThai.user ? "" : "&guest=1");
+        if (nhanVien && bieuMau.elements.paymentMethod.value === "cash") {
+          location.href = duongDanDon;
           return;
         }
-        history.replaceState(null, "", orderUrl);
+        history.replaceState(null, "", duongDanDon);
         nut.hidden = true;
-        openQr.hidden = false;
-        email.readOnly = true;
+        nutMoQr.hidden = false;
+        oEmail.readOnly = true;
         loi.textContent = "";
-        watchDeadline(d.expiresAt, d.createdAt, requestedAt);
-        await hienQr(d.code, orderUrl, staff);
-      } catch (error) {
-        state.khongRo = !error.status;
+        theoDoiHan(donHang.expiresAt, donHang.createdAt, yeuCauLuc);
+        await hienQr(donHang.code, duongDanDon, nhanVien);
+      } catch (loiGoi) {
+        trangThai.khongRo = !loiGoi.status;
         loi.textContent =
-          error.message + " Bạn có thể kiểm tra Đơn của tôi trước khi thử lại.";
+          loiGoi.message + " Bạn có thể kiểm tra Đơn của tôi trước khi thử lại.";
       } finally {
-        state.gui = false;
-        voucher.disabled = Boolean(state.maDaTao) || state.khongRo;
-        email.readOnly = Boolean(state.maDaTao) || state.khongRo;
-        nut.disabled = state.khongRo;
+        trangThai.gui = false;
+        khungUuDai.disabled = Boolean(trangThai.maDaTao) || trangThai.khongRo;
+        oEmail.readOnly = Boolean(trangThai.maDaTao) || trangThai.khongRo;
+        nut.disabled = trangThai.khongRo;
         nut.removeAttribute("aria-busy");
       }
     });
   }
 
-  return { orderBody, attach };
+  return { taoNoiDungDon, ganSuKien };
 };

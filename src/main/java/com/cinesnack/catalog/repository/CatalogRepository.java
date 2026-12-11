@@ -112,10 +112,10 @@ public class CatalogRepository {
     }
 
     public List<Catalog.Seat> layGhe(long maSuat, LocalDateTime luc) {
-        var seats = truyVan.query(
+        var dsGhe = truyVan.query(
             """
             SELECT g.ghe_id,g.ma_ghe,g.loai_ghe,
-              s.gia_co_ban + CASE WHEN g.loai_ghe='VIP' THEN s.phu_thu_vip ELSE 0 END AS gia_ghe,
+              s.gia_co_ban + CASE WHEN g.loai_ghe IN ('VIP', 'COUPLE') THEN s.phu_thu_vip ELSE 0 END AS gia_ghe,
               CASE WHEN g.trang_thai='HOAT_DONG' AND r.trang_thai='HOAT_DONG' AND p.trang_thai='DANG_CHIEU' AND s.trang_thai='SAP_CHIEU' AND s.bat_dau>? AND s.bat_dau<=?
                 AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.ghe_id=g.ghe_id
                   AND v.trang_thai IN('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')) THEN 1 ELSE 0 END con_trong
@@ -135,12 +135,12 @@ public class CatalogRepository {
             maSuat
         );
         var couples = new HashMap<String, Catalog.Seat>();
-        for (var seat : seats) {
+        for (var seat : dsGhe) {
             if ("COUPLE".equals(seat.loai())) couples.put(seat.ma(), seat);
         }
-        return seats.stream().map(seat -> {
+        return dsGhe.stream().map(seat -> {
             if (!"COUPLE".equals(seat.loai())) return seat;
-            var partner = couples.get(RoomManagement.couplePartnerCode(seat.ma()));
+            var partner = couples.get(RoomManagement.maGheGhepCap(seat.ma()));
             return new Catalog.Seat(seat.maSo(), seat.ma(), seat.loai(),
                 partner != null && partner.conTrong() && seat.conTrong(), seat.gia(),
                 partner == null ? null : partner.maSo());

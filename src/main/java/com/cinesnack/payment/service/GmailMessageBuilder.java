@@ -26,9 +26,9 @@ public class GmailMessageBuilder {
         this.mapper = mapper;
     }
 
-    String messageJson(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
-        String recipient = safeAddress(payment.recipient());
-        String sender = safeAddress(senderEmail);
+    String taoJsonThu(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
+        String recipient = diaChiThuHopLe(payment.recipient());
+        String sender = diaChiThuHopLe(senderEmail);
         String subject = "Xác nhận thanh toán đơn " + payment.orderCode();
         var content = new StringBuilder(
             "CineSnack xác nhận đơn " +
@@ -88,7 +88,7 @@ public class GmailMessageBuilder {
         return mapper.writeValueAsString(Map.of("raw", raw));
     }
 
-    private static String safeAddress(String value) {
+    private static String diaChiThuHopLe(String value) {
         if (
             value == null ||
             !value.matches("[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+")

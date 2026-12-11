@@ -1,133 +1,134 @@
 "use strict";
 window.CineSnackAdmin = window.CineSnackAdmin || {};
-window.CineSnackAdmin.orders = (context) => {
-  const { layPhanTu, taoPhanTu, nhan, error, button, cell, badge } = context;
-  let page = 0, listGeneration = 0, detailGeneration = 0;
-  async function showOrder(code) {
-    const generation = ++detailGeneration;
+window.CineSnackAdmin.orders = (nguCanh) => {
+  const { layPhanTu, taoPhanTu, nhan, error: loi, button: nut, cell: o, badge: nhanTrangThai } = nguCanh;
+  let trang = 0, lanTaiDanhSach = 0, lanTaiChiTiet = 0;
+  async function hienDonHang(ma) {
+    const lanTai = ++lanTaiChiTiet;
     layPhanTu("admin-loi").textContent = "";
     await CineSnackOrders.hienChiTiet(
       layPhanTu("don-chi-tiet"),
-      code,
-      context.getUser(),
-      loadOrders,
-      () => generation === detailGeneration,
+      ma,
+      nguCanh.getUser(),
+      taiDonHang,
+      () => lanTai === lanTaiChiTiet,
     );
-    if (generation !== detailGeneration) return;
-    layPhanTu("don-chi-tiet-tieu-de").textContent = "Đơn " + code;
+    if (lanTai !== lanTaiChiTiet) return;
+    layPhanTu("don-chi-tiet-tieu-de").textContent = "Đơn " + ma;
     if (!layPhanTu("don-hop").open) layPhanTu("don-hop").showModal();
   }
-  layPhanTu("don-hop").addEventListener("close", () => detailGeneration++);
-  async function loadOrders() {
-    const generation = ++listGeneration;
-    const q = layPhanTu("quan-tri-don-tim").value.trim(),
-      status = layPhanTu("don-trang-thai").value;
+  layPhanTu("don-hop").addEventListener("close", () => lanTaiChiTiet++);
+  async function taiDonHang() {
+    const lanTai = ++lanTaiDanhSach;
+    const tuKhoa = layPhanTu("quan-tri-don-tim").value.trim(),
+      trangThai = layPhanTu("don-trang-thai").value;
     const ds = await CineSnackApi.goi(
-      `/api/admin/orders?page=${page}&size=20&q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`,
+      `/api/admin/orders?page=${trang}&size=20&q=${encodeURIComponent(tuKhoa)}&status=${encodeURIComponent(trangThai)}`,
     );
-    if (generation !== listGeneration) return;
-    const tbody = layPhanTu("quan-tri-don");
-    const focusedCode = tbody.contains(document.activeElement)
+    if (lanTai !== lanTaiDanhSach) return;
+    const thanBang = layPhanTu("quan-tri-don");
+    const maDangChon = thanBang.contains(document.activeElement)
       ? document.activeElement.dataset.don
       : null;
-    tbody.replaceChildren();
+    thanBang.replaceChildren();
     if (!ds.length) {
-      const row = taoPhanTu("tr");
-      cell(row, "Không có đơn phù hợp trên trang này.").colSpan = 5;
-      tbody.append(row);
+      const hang = taoPhanTu("tr");
+      o(hang, "Không có đơn phù hợp trên trang này.").colSpan = 6;
+      thanBang.append(hang);
     }
-    for (const d of ds) {
-      const row = taoPhanTu("tr"),
-        first = cell(row);
-      first.append(
-        taoPhanTu("strong", d.code),
-        taoPhanTu("small", d.email),
-        badge(d.userId == null ? "Guest" : "User", "neutral"),
+    for (const [viTri, donHang] of ds.entries()) {
+      const hang = taoPhanTu("tr");
+      o(hang, trang * 20 + viTri + 1);
+      const dauTien = o(hang);
+      dauTien.append(
+        taoPhanTu("strong", donHang.code),
+        taoPhanTu("small", donHang.email),
+        nhanTrangThai(donHang.userId == null ? "Khách vãng lai" : "Thành viên", "neutral"),
       );
-      cell(row, CineSnack.dinhDangSuat(d.createdAt));
-      cell(row, CineSnack.dinhDangTien(d.total));
-      cell(row).append(
-        badge(
-          nhan[d.status] || d.status,
-          d.status === "DA_THANH_TOAN"
+      o(hang, CineSnack.dinhDangSuat(donHang.createdAt));
+      o(hang, CineSnack.dinhDangTien(donHang.total));
+      o(hang).append(
+        nhanTrangThai(
+          nhan[donHang.status] || donHang.status,
+          donHang.status === "DA_THANH_TOAN"
             ? "paid"
-            : d.status === "CHO_THANH_TOAN"
+            : donHang.status === "CHO_THANH_TOAN"
               ? "pending"
               : "closed",
         ),
       );
-      cell(row).append(
-        button("Xem đơn", () => showOrder(d.code), {
-          don: d.code,
+      o(hang).append(
+        nut("Xem đơn", () => hienDonHang(donHang.code), {
+          don: donHang.code,
         }),
       );
-      tbody.append(row);
+      thanBang.append(hang);
     }
-    if (focusedCode) {
-      const sameOrder = tbody.querySelector(
-        `[data-don="${CSS.escape(focusedCode)}"]`,
+    if (maDangChon) {
+      const cungDonHang = thanBang.querySelector(
+        `[data-don="${CSS.escape(maDangChon)}"]`,
       );
-      (sameOrder ?? layPhanTu("quan-tri-don-tim")).focus({
+      (cungDonHang ?? layPhanTu("quan-tri-don-tim")).focus({
         preventScroll: true,
       });
     }
-    const pending = ds.filter(
-      (order) => order.status === "CHO_THANH_TOAN",
+    const choThanhToan = ds.filter(
+      (donHang) => donHang.status === "CHO_THANH_TOAN",
     ).length;
-    const paid = ds.filter((order) => order.status === "DA_THANH_TOAN").length;
+    const daThanhToan = ds.filter((donHang) => donHang.status === "DA_THANH_TOAN").length;
     layPhanTu("don-so").textContent =
-      `Trang ${page + 1} · ${ds.length} đơn · ${pending} chờ thanh toán · ${paid} đã thanh toán`;
-    layPhanTu("admin-truoc").disabled = page === 0;
+      `Trang ${trang + 1} · ${ds.length} đơn · ${choThanhToan} chờ thanh toán · ${daThanhToan} đã thanh toán`;
+    layPhanTu("admin-truoc").disabled = trang === 0;
     layPhanTu("admin-sau").disabled = ds.length < 20;
   }
-  layPhanTu("don-search-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    page = 0;
-    loadOrders().catch(error);
+  layPhanTu("don-search-form").addEventListener("submit", (suKien) => {
+    suKien.preventDefault();
+    trang = 0;
+    taiDonHang().catch(loi);
   });
-  let searchTimer;
+  let henGioTim;
   layPhanTu("quan-tri-don-tim").addEventListener("input", () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      page = 0;
-      loadOrders().catch(error);
+    clearTimeout(henGioTim);
+    henGioTim = setTimeout(() => {
+      trang = 0;
+      taiDonHang().catch(loi);
     }, 250);
   });
   layPhanTu("don-trang-thai").addEventListener("change", () => {
-    page = 0;
+    trang = 0;
     capNhatBoLocNhanh();
-    loadOrders().catch(error);
+    taiDonHang().catch(loi);
   });
   function capNhatBoLocNhanh() {
-    document.querySelectorAll("[data-loc-don]").forEach((button) => {
-      button.setAttribute(
+    document.querySelectorAll("[data-loc-don]").forEach((nut) => {
+      nut.setAttribute(
         "aria-pressed",
-        String(button.dataset.locDon === layPhanTu("don-trang-thai").value),
+        String(nut.dataset.locDon === layPhanTu("don-trang-thai").value),
       );
     });
   }
-  document.querySelectorAll("[data-loc-don]").forEach((button) => {
-    button.addEventListener("click", () => {
-      layPhanTu("don-trang-thai").value = button.dataset.locDon;
-      page = 0;
+  document.querySelectorAll("[data-loc-don]").forEach((nut) => {
+    nut.addEventListener("click", () => {
+      layPhanTu("don-trang-thai").value = nut.dataset.locDon;
+      trang = 0;
       capNhatBoLocNhanh();
-      loadOrders().catch(error);
+      taiDonHang().catch(loi);
     });
   });
   layPhanTu("admin-refresh").addEventListener("click", () =>
-    loadOrders().catch(error),
+    taiDonHang().catch(loi),
   );
   setInterval(() => {
-    if (context.getSection() === "don" && !document.hidden && context.getUser())
-      loadOrders().catch(error);
+    if (nguCanh.getSection() === "don" && !document.hidden && nguCanh.getUser())
+      taiDonHang().catch(loi);
   }, 10000);
-  for (const [id, delta] of [
+  for (const [ma, doLech] of [
     ["admin-truoc", -1],
     ["admin-sau", 1],
   ])
-    layPhanTu(id).addEventListener("click", () => {
-      page = Math.max(0, page + delta);
-      loadOrders().catch(error);
+    layPhanTu(ma).addEventListener("click", () => {
+      trang = Math.max(0, trang + doLech);
+      taiDonHang().catch(loi);
     });
-  return { showOrder, loadOrders };
+  return { showOrder: hienDonHang, loadOrders: taiDonHang };
 };

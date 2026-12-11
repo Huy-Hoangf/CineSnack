@@ -33,10 +33,10 @@ public class OrderService {
     private final SnackPickupService pickup;
 
     public OrderService(OrderRepository orders, BookingCatalogRepository catalog,
-        UserService users, Clock clock, DiscountRepository discounts) {
-        this(orders, users, new OrderPricingService(orders, catalog, clock, discounts),
-            new OrderQueryService(orders, users),
-            new SnackPickupService(orders, users, clock, new OrderQueryService(orders, users)));
+        UserService dichVuNguoiDung, Clock dongHo, DiscountRepository khoGiamGia) {
+        this(orders, dichVuNguoiDung, new OrderPricingService(orders, catalog, dongHo, khoGiamGia),
+            new OrderQueryService(orders, dichVuNguoiDung),
+            new SnackPickupService(orders, dichVuNguoiDung, dongHo, new OrderQueryService(orders, dichVuNguoiDung)));
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -103,13 +103,15 @@ public class OrderService {
     ) {
         if (!laDonOnline && yeuCau.maGiamGia() != null)
             throw loiDuLieu("Mã giảm giá chỉ áp dụng cho đơn online.");
-        var cart = pricing.priceCart(yeuCau);
-        var quote = pricing.quote(yeuCau, cart, true);
+        var cart = pricing.tinhGiaGioHang(yeuCau);
+        if (laDonOnline && cart.subtotal().compareTo(BigDecimal.ONE) < 0)
+            throw loiDuLieu("Tổng tiền đơn online phải lớn hơn 0 đồng.");
+        var quote = pricing.tinhUuDai(yeuCau, cart, true, maNguoiDung);
         var tongTien = quote.total();
         if (laDonOnline && tongTien.compareTo(BigDecimal.ONE) < 0) {
             throw loiDuLieu("Tổng tiền đơn online phải lớn hơn 0 đồng.");
         }
-        var giaTheoGhe = cart.seats();
+        var giaTheoGhe = cart.dsGhe();
         var dsMatHang = cart.food();
         var hienTai = cart.now();
         var hetHan = cart.expiresAt();
@@ -122,8 +124,8 @@ public class OrderService {
             hetHan,
             hienTai
         );
-        if (yeuCau.maGiamGia() != null)
-            khoDonHang.luuGiamGia(maSo, yeuCau.maGiamGia().toUpperCase(Locale.ROOT), quote.discount());
+        if (quote.hangThanhVien() != null || quote.discount().signum() > 0)
+            khoDonHang.luuUuDai(maSo, quote.maGiamGiaApDung(), quote.discount(), quote.hangThanhVien());
         for (long maGhe : yeuCau.dsMaGhe())
             khoDonHang.themVe(
                 maSo,
@@ -149,12 +151,17 @@ public class OrderService {
             "CHO_THANH_TOAN",
             hetHan,
             hienTai,
-            yeuCau.maGiamGia() == null ? null : yeuCau.maGiamGia().toUpperCase(Locale.ROOT),
+            quote.maGiamGiaApDung(),
             quote.discount()
         );
     }
 
-    public record Quote(BigDecimal subtotal, BigDecimal discount, BigDecimal total) {}
+    public record Quote(BigDecimal subtotal, BigDecimal discount, BigDecimal total,
+        String maGiamGiaApDung, String hangThanhVien, String nguonUuDai) {
+        public Quote(BigDecimal subtotal, BigDecimal discount, BigDecimal total) {
+            this(subtotal,discount,total,null,null,"KHONG");
+        }
+    }
 
     @Transactional
     public Order huyDonHang(String maDonHang, String thuDienTu) {
@@ -195,8 +202,20 @@ public class OrderService {
     }
 
     @Transactional
-    public Quote preview(CreateOrderRequest request) {
-        return pricing.preview(request);
+    public Quote xemTruoc(CreateOrderRequest yeuCau) {
+        return pricing.xemTruoc(yeuCau);
+    }
+
+    @Transactional
+    public Quote xemTruocUuDai(CreateOrderRequest yeuCau, String thuDienTu) {
+        Long maNguoiDung = null;
+        if (thuDienTu != null) {
+            User nguoiDung = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+            if (!"KHACH_HANG".equals(nguoiDung.vaiTro()))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ khách hàng được nhận ưu đãi online.");
+            maNguoiDung = nguoiDung.maSo();
+        }
+        return pricing.xemTruocUuDai(yeuCau, maNguoiDung);
     }
 
     @Transactional(readOnly = true)

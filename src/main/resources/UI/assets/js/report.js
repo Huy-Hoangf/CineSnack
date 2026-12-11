@@ -1,66 +1,66 @@
 "use strict";
 window.CineSnackReport = (() => {
-  const form = document.getElementById("baocao-form");
-  const result = document.getElementById("baocao-result");
-  const status = document.getElementById("report-status");
-  const upcomingStatus = document.getElementById("upcoming-revenue-status");
-  const upcomingResult = document.getElementById("upcoming-revenue-result");
-  const money = (value) => CineSnack.dinhDangTien(value);
-  const dateLabel = (date) => date.split("-").reverse().join("/");
-  let generation = 0;
-  function node(tag, text, className) {
-    const el = document.createElement(tag);
-    if (text != null) el.textContent = text;
-    if (className) el.className = className;
-    return el;
+  const bieuMau = document.getElementById("baocao-form");
+  const ketQua = document.getElementById("baocao-result");
+  const trangThai = document.getElementById("report-status");
+  const trangThaiSapToi = document.getElementById("upcoming-revenue-status");
+  const ketQuaSapToi = document.getElementById("upcoming-revenue-result");
+  const dinhDangTien = (giaTri) => CineSnack.dinhDangTien(giaTri);
+  const nhanNgay = (ngay) => ngay.split("-").reverse().join("/");
+  let lanTai = 0;
+  function taoPhanTu(the, noiDung, tenLop) {
+    const phanTu = document.createElement(the);
+    if (noiDung != null) phanTu.textContent = noiDung;
+    if (tenLop) phanTu.className = tenLop;
+    return phanTu;
   }
-  function period(days) {
-    const today = new Intl.DateTimeFormat("en-CA", {
+  function datKhoangNgay(cacNgay) {
+    const homNay = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Ho_Chi_Minh",
     }).format(new Date());
-    form.elements.to.value = today;
-    const start = new Date(today + "T00:00:00Z");
-    start.setUTCDate(start.getUTCDate() - days + 1);
-    form.elements.from.value = start.toISOString().slice(0, 10);
+    bieuMau.elements.to.value = homNay;
+    const ngayBatDau = new Date(homNay + "T00:00:00Z");
+    ngayBatDau.setUTCDate(ngayBatDau.getUTCDate() - cacNgay + 1);
+    bieuMau.elements.from.value = ngayBatDau.toISOString().slice(0, 10);
   }
-  function netRevenueChart(days) {
-    const panel = node("section", null, "workspace-card report-net");
-    panel.append(node("h2", "Doanh thu sau giảm theo ngày"));
-    const values = days.map((day) => Number(day.totalRevenue));
-    const peak = Math.max(0, ...values);
-    const low = Math.min(0, ...values);
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("class", "report-net-graph");
-    svg.setAttribute("viewBox", "0 0 640 180");
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Đường doanh thu sau giảm. Số liệu từng ngày nằm trong bảng chi tiết.");
-    const points = values.map((value, index) => [
-      8 + 624 * index / (values.length - 1),
-      171 - 162 * (value - low) / (peak - low || 1),
+  function bieuDoDoanhThuThuc(cacNgay) {
+    const khung = taoPhanTu("section", null, "workspace-card report-net");
+    khung.append(taoPhanTu("h2", "Doanh thu sau giảm theo ngày"));
+    const cacGiaTri = cacNgay.map((ngay) => Number(ngay.totalRevenue));
+    const mucCaoNhat = Math.max(0, ...cacGiaTri);
+    const mucThapNhat = Math.min(0, ...cacGiaTri);
+    const khongGianTen = "http://www.w3.org/2000/svg";
+    const bieuDo = document.createElementNS(khongGianTen, "svg");
+    bieuDo.setAttribute("class", "report-net-graph");
+    bieuDo.setAttribute("viewBox", "0 0 640 180");
+    bieuDo.setAttribute("preserveAspectRatio", "none");
+    bieuDo.setAttribute("role", "img");
+    bieuDo.setAttribute("aria-label", "Đường doanh thu sau giảm. Số liệu từng ngày nằm trong bảng chi tiết.");
+    const cacDiem = cacGiaTri.map((giaTri, viTri) => [
+      8 + 624 * viTri / (cacGiaTri.length - 1),
+      171 - 162 * (giaTri - mucThapNhat) / (mucCaoNhat - mucThapNhat || 1),
     ]);
-    const series = points.map((point) => point.join(",")).join(" ");
-    const baseline = 171 - 162 * (0 - low) / (peak - low || 1);
-    const fill = document.createElementNS(ns, "polygon");
-    fill.setAttribute("points", "8," + baseline + " " + series + " 632," + baseline);
-    fill.setAttribute("fill", "var(--selected)");
-    const line = document.createElementNS(ns, "polyline");
-    line.setAttribute("points", series);
-    line.setAttribute("fill", "none");
-    line.setAttribute("stroke", "var(--brand)");
-    line.setAttribute("stroke-width", "2.5");
-    line.setAttribute("vector-effect", "non-scaling-stroke");
-    svg.append(fill, line);
-    const scale = node("div", null, "report-net-axis");
-    scale.append(node("span", money(low)), node("span", "Mốc cao nhất " + money(peak)));
-    const range = node("div", null, "report-net-range");
-    range.append(node("span", dateLabel(days[0].date)), node("span", dateLabel(days[days.length - 1].date)));
-    panel.append(scale, svg, range);
-    return panel;
+    const chuoiDiem = cacDiem.map((diem) => diem.join(",")).join(" ");
+    const duongGoc = 171 - 162 * (0 - mucThapNhat) / (mucCaoNhat - mucThapNhat || 1);
+    const vungTo = document.createElementNS(khongGianTen, "polygon");
+    vungTo.setAttribute("points", "8," + duongGoc + " " + chuoiDiem + " 632," + duongGoc);
+    vungTo.setAttribute("fill", "var(--selected)");
+    const duongVe = document.createElementNS(khongGianTen, "polyline");
+    duongVe.setAttribute("points", chuoiDiem);
+    duongVe.setAttribute("fill", "none");
+    duongVe.setAttribute("stroke", "var(--brand)");
+    duongVe.setAttribute("stroke-width", "2.5");
+    duongVe.setAttribute("vector-effect", "non-scaling-stroke");
+    bieuDo.append(vungTo, duongVe);
+    const thangGiaTri = taoPhanTu("div", null, "report-net-axis");
+    thangGiaTri.append(taoPhanTu("span", dinhDangTien(mucThapNhat)), taoPhanTu("span", "Mốc cao nhất " + dinhDangTien(mucCaoNhat)));
+    const khoangNgay = taoPhanTu("div", null, "report-net-range");
+    khoangNgay.append(taoPhanTu("span", nhanNgay(cacNgay[0].date)), taoPhanTu("span", nhanNgay(cacNgay[cacNgay.length - 1].date)));
+    khung.append(thangGiaTri, bieuDo, khoangNgay);
+    return khung;
   }
-  function render(days) {
-    const total = {
+  function hienThi(cacNgay) {
+    const tongCong = {
       orders: 0,
       tickets: 0,
       snacks: 0,
@@ -69,157 +69,158 @@ window.CineSnackReport = (() => {
       discountTotal: 0,
       totalRevenue: 0,
     };
-    for (const day of days)
-      for (const key of Object.keys(total)) total[key] += Number(day[key]);
-    const summary = node("div", null, "report-summary");
-    const metrics = [
-      ["Tổng doanh thu sau giảm", money(total.totalRevenue)],
-      ["Tổng tiền giảm", money(total.discountTotal)],
-      ["Đơn đã thanh toán", total.orders],
-      ["Vé bán", total.tickets],
-      ["Món bắp nước", total.snacks],
+    for (const ngay of cacNgay)
+      for (const khoa of Object.keys(tongCong)) tongCong[khoa] += Number(ngay[khoa]);
+    const tomTat = taoPhanTu("div", null, "report-summary");
+    const cacChiSo = [
+      ["Tổng doanh thu sau giảm", dinhDangTien(tongCong.totalRevenue)],
+      ["Tổng tiền giảm", dinhDangTien(tongCong.discountTotal)],
+      ["Đơn đã thanh toán", tongCong.orders],
+      ["Vé bán", tongCong.tickets],
+      ["Món bắp nước", tongCong.snacks],
     ];
-    if (total.orders)
-      metrics.push([
+    if (tongCong.orders)
+      cacChiSo.push([
         "Trung bình mỗi đơn",
-        money(total.totalRevenue / total.orders),
+        dinhDangTien(tongCong.totalRevenue / tongCong.orders),
       ]);
-    for (const [label, value] of metrics) {
-      const card = node("article", null, "workspace-stat");
-      card.append(node("span", label), node("strong", String(value)));
-      summary.append(card);
+    for (const [nhan, giaTri] of cacChiSo) {
+      const theThongKe = taoPhanTu("article", null, "workspace-stat");
+      theThongKe.append(taoPhanTu("span", nhan), taoPhanTu("strong", String(giaTri)));
+      tomTat.append(theThongKe);
     }
-    result.append(summary);
-    if (!total.orders) {
-      result.append(node("p", "Chưa có đơn đã thanh toán trong khoảng này."));
+    ketQua.append(tomTat);
+    if (!tongCong.orders) {
+      ketQua.append(taoPhanTu("p", "Chưa có đơn đã thanh toán trong khoảng này."));
     }
-    const overview = node("div", null, "report-overview");
-    if (days.length > 1) overview.append(netRevenueChart(days));
-    result.append(overview);
-    const panel = node("section", null, "workspace-card report-panel");
-    const legend = node("p", null, "report-legend");
-    legend.append(
-      node("span", "■ Vé", "tickets"),
-      node("span", "■ Bắp nước", "snacks"),
+    const tongQuan = taoPhanTu("div", null, "report-overview");
+    if (cacNgay.length > 1) tongQuan.append(bieuDoDoanhThuThuc(cacNgay));
+    ketQua.append(tongQuan);
+    const khung = taoPhanTu("section", null, "workspace-card report-panel");
+    const chuGiai = taoPhanTu("p", null, "report-legend");
+    chuGiai.append(
+      taoPhanTu("span", "■ Vé", "tickets"),
+      taoPhanTu("span", "■ Bắp nước", "snacks"),
     );
-    panel.append(
-      node("h2", "Doanh thu trước giảm theo ngày"),
-      node(
+    khung.append(
+      taoPhanTu("h2", "Doanh thu trước giảm theo ngày"),
+      taoPhanTu(
         "p",
         "Tính theo ngày thanh toán tại Việt Nam. Chọn một cột để xem chi tiết.",
         "workspace-hint",
       ),
-      legend,
+      chuGiai,
     );
-    const detail = node("p", "", "report-day-detail");
-    detail.setAttribute("role", "status");
-    const selectDay = (day) => {
-      detail.textContent =
-        dateLabel(day.date) +
+    const chiTiet = taoPhanTu("p", "", "report-day-detail");
+    chiTiet.setAttribute("role", "status");
+    const chonNgay = (ngay) => {
+      chiTiet.textContent =
+        nhanNgay(ngay.date) +
         " · Vé " +
-        money(day.ticketRevenue) +
+        dinhDangTien(ngay.ticketRevenue) +
         " · Bắp nước " +
-        money(day.snackRevenue) +
+        dinhDangTien(ngay.snackRevenue) +
         " · Tiền giảm " +
-        money(day.discountTotal) +
+        dinhDangTien(ngay.discountTotal) +
         " · Thực thu " +
-        money(day.totalRevenue) +
+        dinhDangTien(ngay.totalRevenue) +
         " · " +
-        day.orders +
+        ngay.orders +
         " đơn · " +
-        day.tickets +
+        ngay.tickets +
         " vé · " +
-        day.snacks +
+        ngay.snacks +
         " món";
     };
-    const gross = (day) => Number(day.ticketRevenue) + Number(day.snackRevenue);
-    const peak = Math.max(0, ...days.map(gross));
-    panel.append(node("p", "Mốc cao nhất " + money(peak), "workspace-hint"));
-    const scroll = node("div", null, "report-chart-scroll");
-    scroll.tabIndex = 0;
-    scroll.setAttribute("role", "region");
-    scroll.setAttribute(
+    const doanhThuTruocGiam = (ngay) => Number(ngay.ticketRevenue) + Number(ngay.snackRevenue);
+    const mucCaoNhat = Math.max(0, ...cacNgay.map(doanhThuTruocGiam));
+    khung.append(taoPhanTu("p", "Mốc cao nhất " + dinhDangTien(mucCaoNhat), "workspace-hint"));
+    const khungCuon = taoPhanTu("div", null, "report-chart-scroll");
+    khungCuon.tabIndex = 0;
+    khungCuon.setAttribute("role", "region");
+    khungCuon.setAttribute(
       "aria-label",
       "Biểu đồ doanh thu, cuộn ngang để xem các ngày",
     );
-    const chart = node("div", null, "report-chart");
-    for (const day of days) {
-      const item = node("div", null, "report-chart-day");
-      const button = node("button", null, "report-column");
-      button.type = "button";
-      button.setAttribute(
+    const bieuDoCot = taoPhanTu("div", null, "report-chart");
+    for (const ngay of cacNgay) {
+      const muc = taoPhanTu("div", null, "report-chart-day");
+      const nut = taoPhanTu("button", null, "report-column");
+      nut.type = "button";
+      nut.setAttribute(
         "aria-label",
-        dateLabel(day.date) +
+        nhanNgay(ngay.date) +
           ", trước giảm " +
-          money(gross(day)) +
+          dinhDangTien(doanhThuTruocGiam(ngay)) +
           ", thực thu " +
-          money(day.totalRevenue),
+          dinhDangTien(ngay.totalRevenue),
       );
-      button.title = button.getAttribute("aria-label");
-      for (const [type, value] of [
-        ["tickets", day.ticketRevenue],
-        ["snacks", day.snackRevenue],
+      nut.title = nut.getAttribute("aria-label");
+      for (const [loai, giaTri] of [
+        ["tickets", ngay.ticketRevenue],
+        ["snacks", ngay.snackRevenue],
       ]) {
-        const segment = node("span", null, "report-segment " + type);
-        segment.style.height = (peak ? (100 * Number(value)) / peak : 0) + "%";
-        button.append(segment);
+        const doanCot = taoPhanTu("span", null, "report-segment " + loai);
+        doanCot.style.height = (mucCaoNhat ? (100 * Number(giaTri)) / mucCaoNhat : 0) + "%";
+        nut.append(doanCot);
       }
-      button.addEventListener("click", () => {
-        chart
+      nut.addEventListener("click", () => {
+        bieuDoCot
           .querySelector('[aria-pressed="true"]')
           ?.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-pressed", "true");
-        selectDay(day);
+        nut.setAttribute("aria-pressed", "true");
+        chonNgay(ngay);
       });
-      button.setAttribute("aria-pressed", "false");
-      item.append(button, node("small", dateLabel(day.date).slice(0, 5)));
-      chart.append(item);
+      nut.setAttribute("aria-pressed", "false");
+      muc.append(nut, taoPhanTu("small", nhanNgay(ngay.date).slice(0, 5)));
+      bieuDoCot.append(muc);
     }
-    scroll.append(chart);
-    panel.append(scroll, detail);
-    if (days.length) selectDay(days[days.length - 1]);
-    result.append(panel);
-    const composition = node("section", null, "workspace-card");
-    composition.append(node("h2", "Cơ cấu doanh thu trước giảm"));
-    const grossTotal = gross(total);
-    if (grossTotal > 0) {
-      const share = (100 * total.ticketRevenue) / grossTotal;
-      const bar = node("div", null, "report-composition");
-      const ticket = node("span", null, "tickets");
-      ticket.style.width = share + "%";
-      bar.append(ticket);
-      bar.setAttribute("aria-hidden", "true");
-      composition.append(
-        bar,
-        node(
+    khungCuon.append(bieuDoCot);
+    khung.append(khungCuon, chiTiet);
+    if (cacNgay.length) chonNgay(cacNgay[cacNgay.length - 1]);
+    ketQua.append(khung);
+    const coCau = taoPhanTu("section", null, "workspace-card");
+    coCau.append(taoPhanTu("h2", "Cơ cấu doanh thu trước giảm"));
+    const tongTruocGiam = doanhThuTruocGiam(tongCong);
+    if (tongTruocGiam > 0) {
+      const tyLe = (100 * tongCong.ticketRevenue) / tongTruocGiam;
+      const thanh = taoPhanTu("div", null, "report-composition");
+      const phanVe = taoPhanTu("span", null, "tickets");
+      phanVe.style.width = tyLe + "%";
+      thanh.append(phanVe);
+      thanh.setAttribute("aria-hidden", "true");
+      coCau.append(
+        thanh,
+        taoPhanTu(
           "p",
-          "Vé " + share.toFixed(1) + "% · " + money(total.ticketRevenue),
+          "Vé " + tyLe.toFixed(1) + "% · " + dinhDangTien(tongCong.ticketRevenue),
         ),
-        node(
+        taoPhanTu(
           "p",
           "Bắp nước " +
-            (100 - share).toFixed(1) +
+            (100 - tyLe).toFixed(1) +
             "% · " +
-            money(total.snackRevenue),
+            dinhDangTien(tongCong.snackRevenue),
         ),
       );
     } else
-      composition.append(
-        node(
+      coCau.append(
+        taoPhanTu(
           "p",
           "Vé " +
-            money(total.ticketRevenue) +
+            dinhDangTien(tongCong.ticketRevenue) +
             " · Bắp nước " +
-            money(total.snackRevenue),
+            dinhDangTien(tongCong.snackRevenue),
         ),
       );
-    overview.append(composition);
-    const tablePanel = node("section", null, "workspace-card");
-    tablePanel.append(node("h2", "Chi tiết theo ngày"));
-    const table = node("table", null, "workspace-table report-table");
-    table.append(node("caption", "Doanh thu và số lượng theo ngày thanh toán"));
-    const header = node("tr");
-    const labels = [
+    tongQuan.append(coCau);
+    const khungBang = taoPhanTu("section", null, "workspace-card");
+    khungBang.append(taoPhanTu("h2", "Chi tiết theo ngày"));
+    const bang = taoPhanTu("table", null, "workspace-table report-table");
+    bang.append(taoPhanTu("caption", "Doanh thu và số lượng theo ngày thanh toán"));
+    const hangTieuDe = taoPhanTu("tr");
+    const cacNhan = [
+      "STT",
       "Ngày",
       "Đơn",
       "Vé",
@@ -229,106 +230,107 @@ window.CineSnackReport = (() => {
       "Tiền giảm",
       "Thực thu",
     ];
-    for (const label of labels) {
-      const th = node("th", label);
-      th.scope = "col";
-      header.append(th);
+    for (const nhan of cacNhan) {
+      const oTieuDe = taoPhanTu("th", nhan);
+      oTieuDe.scope = "col";
+      hangTieuDe.append(oTieuDe);
     }
-    const head = node("thead");
-    head.append(header);
-    table.append(head);
-    const body = node("tbody");
-    for (const day of days) {
-      const row = node("tr");
+    const dauBang = taoPhanTu("thead");
+    dauBang.append(hangTieuDe);
+    bang.append(dauBang);
+    const thanBang = taoPhanTu("tbody");
+    for (const [viTri, ngay] of cacNgay.entries()) {
+      const hang = taoPhanTu("tr");
+      hang.append(taoPhanTu("td", String(viTri + 1)));
       [
-        dateLabel(day.date),
-        day.orders,
-        day.tickets,
-        day.snacks,
-        money(day.ticketRevenue),
-        money(day.snackRevenue),
-        money(day.discountTotal),
-        money(day.totalRevenue),
-      ].forEach((value, index) => {
-        const cell = node("td", String(value));
-        cell.dataset.label = labels[index];
-        row.append(cell);
+        nhanNgay(ngay.date),
+        ngay.orders,
+        ngay.tickets,
+        ngay.snacks,
+        dinhDangTien(ngay.ticketRevenue),
+        dinhDangTien(ngay.snackRevenue),
+        dinhDangTien(ngay.discountTotal),
+        dinhDangTien(ngay.totalRevenue),
+      ].forEach((giaTri, viTri) => {
+        const oDuLieu = taoPhanTu("td", String(giaTri));
+        oDuLieu.dataset.label = cacNhan[viTri + 1];
+        hang.append(oDuLieu);
       });
-      body.append(row);
+      thanBang.append(hang);
     }
-    table.append(body);
-    const tableScroll = node("div", null, "bang-cuon report-table-scroll");
-    tableScroll.tabIndex = 0;
-    tableScroll.setAttribute("role", "region");
-    tableScroll.setAttribute("aria-label", "Bảng chi tiết doanh thu theo ngày");
-    tableScroll.append(table);
-    tablePanel.append(tableScroll);
-    result.append(tablePanel);
+    bang.append(thanBang);
+    const khungCuonBang = taoPhanTu("div", null, "bang-cuon report-table-scroll");
+    khungCuonBang.tabIndex = 0;
+    khungCuonBang.setAttribute("role", "region");
+    khungCuonBang.setAttribute("aria-label", "Bảng chi tiết doanh thu theo ngày");
+    khungCuonBang.append(bang);
+    khungBang.append(khungCuonBang);
+    ketQua.append(khungBang);
   }
-  async function loadUpcoming(current) {
-    if (upcomingResult.hidden) upcomingStatus.textContent = "Đang tải doanh thu 7 ngày tới…";
+  async function taiSapToi(lanHienTai) {
+    if (ketQuaSapToi.hidden) trangThaiSapToi.textContent = "Đang tải doanh thu 7 ngày tới…";
     try {
-      const days = await CineSnackApi.goi("/api/admin/reports/upcoming");
-      if (current !== generation) return;
-      const rows = days.map((day) => {
-        const row = node("tr");
-        row.append(node("td", dateLabel(day.date)), node("td", money(day.totalRevenue)));
-        return row;
+      const cacNgay = await CineSnackApi.goi("/api/admin/reports/upcoming");
+      if (lanHienTai !== lanTai) return;
+      const cacHang = cacNgay.map((ngay, viTri) => {
+        const hang = taoPhanTu("tr");
+        hang.append(taoPhanTu("td", String(viTri + 1)), taoPhanTu("td", nhanNgay(ngay.date)), taoPhanTu("td", dinhDangTien(ngay.totalRevenue)));
+        return hang;
       });
-      upcomingResult.querySelector("tbody").replaceChildren(...rows);
-      const total = days.reduce((sum, day) => sum + Number(day.totalRevenue), 0);
-      upcomingStatus.replaceChildren(
-        dateLabel(days[0].date) + " – " + dateLabel(days[days.length - 1].date) + " · Đã thu ",
-        node("strong", money(total)),
+      ketQuaSapToi.querySelector("tbody").replaceChildren(...cacHang);
+      const tongCong = cacNgay.reduce((tong, ngay) => tong + Number(ngay.totalRevenue), 0);
+      trangThaiSapToi.replaceChildren(
+        nhanNgay(cacNgay[0].date) + " – " + nhanNgay(cacNgay[cacNgay.length - 1].date) + " · Đã thu ",
+        taoPhanTu("strong", dinhDangTien(tongCong)),
       );
-      upcomingResult.hidden = false;
+      ketQuaSapToi.hidden = false;
     } catch {
-      if (current !== generation) return;
-      upcomingResult.hidden = true;
-      upcomingStatus.textContent = "Không tải được doanh thu 7 ngày tới. Bấm Xem báo cáo để thử lại.";
+      if (lanHienTai !== lanTai) return;
+      ketQuaSapToi.hidden = true;
+      trangThaiSapToi.textContent = "Không tải được doanh thu 7 ngày tới. Bấm Xem báo cáo để thử lại.";
     }
   }
-  async function load() {
-    const current = ++generation;
-    loadUpcoming(current);
-    result.removeAttribute("aria-busy");
-    if (!form.reportValidity()) return;
-    const from = form.elements.from.value,
-      to = form.elements.to.value;
-    const span = (Date.parse(to) - Date.parse(from)) / 86400000;
-    result.replaceChildren();
-    if (span < 0 || span > 365) {
-      status.textContent =
+  async function taiBaoCao() {
+    const lanHienTai = ++lanTai;
+    taiSapToi(lanHienTai);
+    ketQua.removeAttribute("aria-busy");
+    if (!bieuMau.reportValidity()) return;
+    const tuNgay = bieuMau.elements.from.value,
+      denNgay = bieuMau.elements.to.value;
+    const soNgay = (Date.parse(denNgay) - Date.parse(tuNgay)) / 86400000;
+    ketQua.replaceChildren();
+    if (soNgay < 0 || soNgay > 365) {
+      trangThai.textContent =
         "Chọn khoảng từ 1 đến 366 ngày, ngày kết thúc từ ngày bắt đầu trở đi.";
       return;
     }
-    status.textContent = "Đang tải báo cáo…";
-    result.setAttribute("aria-busy", "true");
+    trangThai.textContent = "Đang tải báo cáo…";
+    ketQua.setAttribute("aria-busy", "true");
     try {
-      const days = await CineSnackApi.goi(
-        "/api/admin/reports/range?" + new URLSearchParams({ from, to }),
+      const cacNgay = await CineSnackApi.goi(
+        "/api/admin/reports/range?" + new URLSearchParams({ from: tuNgay, to: denNgay }),
       );
-      if (current !== generation) return;
-      render(days);
-      status.textContent =
-        dateLabel(from) + " – " + dateLabel(to) + " · " + days.length + " ngày";
-    } catch (error) {
-      if (current === generation)
-        status.textContent = "Không tải được báo cáo. " + error.message;
+      if (lanHienTai !== lanTai) return;
+      hienThi(cacNgay);
+      trangThai.textContent =
+        nhanNgay(tuNgay) + " – " + nhanNgay(denNgay) + " · " + cacNgay.length + " ngày";
+    } catch (loi) {
+      if (lanHienTai === lanTai)
+        trangThai.textContent = "Không tải được báo cáo. " + loi.message;
     } finally {
-      if (current === generation) result.removeAttribute("aria-busy");
+      if (lanHienTai === lanTai) ketQua.removeAttribute("aria-busy");
     }
   }
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    load();
+  bieuMau.addEventListener("submit", (suKien) => {
+    suKien.preventDefault();
+    taiBaoCao();
   });
-  form.querySelectorAll("[data-report-days]").forEach((button) =>
-    button.addEventListener("click", () => {
-      period(Number(button.dataset.reportDays));
-      load();
+  bieuMau.querySelectorAll("[data-report-days]").forEach((nut) =>
+    nut.addEventListener("click", () => {
+      datKhoangNgay(Number(nut.dataset.reportDays));
+      taiBaoCao();
     }),
   );
-  period(7);
-  return { load };
+  datKhoangNgay(7);
+  return { taiBaoCao };
 })();

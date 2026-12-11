@@ -15,51 +15,51 @@ import org.springframework.web.server.ResponseStatusException;
 class TicketCheckInServiceTest {
 
     @Test
-    void batchPrintClaimsEachTicketAndRejectsDuplicates() {
-        when(users.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
-        when(repo.claimPrint(anyString(), eq(7L), any())).thenReturn(1);
-        assertEquals(2, service.issueBatch(java.util.List.of("VE1", "VE2"), "staff").size());
-        verify(repo).claimPrint(eq("VE1"), eq(7L), any());
-        verify(repo).claimPrint(eq("VE2"), eq(7L), any());
-        assertThrows(ResponseStatusException.class, () -> service.issueBatch(java.util.List.of("VE1", "ve1"), "staff"));
+    void inLoatNhanQuyenTungVeVaTuChoiTrung() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
+        when(khoDuLieu.danhDauDaIn(anyString(), eq(7L), any())).thenReturn(1);
+        assertEquals(2, dichVu.phatHanhLoat(java.util.List.of("VE1", "VE2"), "staff").size());
+        verify(khoDuLieu).danhDauDaIn(eq("VE1"), eq(7L), any());
+        verify(khoDuLieu).danhDauDaIn(eq("VE2"), eq(7L), any());
+        assertThrows(ResponseStatusException.class, () -> dichVu.phatHanhLoat(java.util.List.of("VE1", "ve1"), "staff"));
     }
 
-    final TicketCheckInRepository repo = mock(TicketCheckInRepository.class);
-    final UserService users = mock(UserService.class);
-    final com.cinesnack.catalog.service.TheaterPolicyService policy = mock(com.cinesnack.catalog.service.TheaterPolicyService.class);
-    final TicketCheckInService service = new TicketCheckInService(
-        repo,
-        users,
+    final TicketCheckInRepository khoDuLieu = mock(TicketCheckInRepository.class);
+    final UserService dichVuNguoiDung = mock(UserService.class);
+    final com.cinesnack.catalog.service.TheaterPolicyService chinhSach = mock(com.cinesnack.catalog.service.TheaterPolicyService.class);
+    final TicketCheckInService dichVu = new TicketCheckInService(
+        khoDuLieu,
+        dichVuNguoiDung,
         Clock.fixed(Instant.parse("2026-11-03T12:00:00Z"), ZoneOffset.UTC),
-        policy
+        chinhSach
     );
 
     @org.junit.jupiter.api.BeforeEach
-    void setupPolicy() { when(policy.currentPolicy()).thenReturn(new com.cinesnack.catalog.dto.TheaterPolicy.Settings(null)); }
+    void chuanBiChinhSach() { when(chinhSach.chinhSachHienTai()).thenReturn(new com.cinesnack.catalog.dto.TheaterPolicy.Settings(null)); }
 
     @Test
-    void rechecksCurrentRoleBeforeTouchingTicket() {
-        when(users.layTaiKhoanHoatDong("staff")).thenReturn(
+    void kiemTraLaiQuyenHienTaiTruocKhiXuLyVe() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new User(7, "staff", "", "KHACH_HANG", "HOAT_DONG")
         );
         assertEquals(
             403,
             assertThrows(ResponseStatusException.class, () ->
-                service.checkIn("VE1", "staff")
+                dichVu.kiemVe("VE1", "staff")
             )
                 .getStatusCode()
                 .value()
         );
-        verifyNoInteractions(repo);
+        verifyNoInteractions(khoDuLieu);
     }
 
     @Test
-    void recordsVietnamTimeEvenWhenClockUsesUtc() {
-        when(users.layTaiKhoanHoatDong("staff")).thenReturn(
+    void ghiNhanGioVietNamDuDongHoDungUtc() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new User(7, "staff", "", "NHAN_VIEN", "HOAT_DONG")
         );
-        when(repo.checkIn(eq("VE1"), eq(7L), any(), isNull())).thenReturn(1);
-        var result = service.checkIn(" VE1 ", "staff");
+        when(khoDuLieu.kiemVe(eq("VE1"), eq(7L), any(), isNull())).thenReturn(1);
+        var result = dichVu.kiemVe(" VE1 ", "staff");
         assertEquals(
             OffsetDateTime.parse("2026-11-03T19:00:00+07:00"),
             result.checkedAt()
@@ -68,56 +68,56 @@ class TicketCheckInServiceTest {
     }
 
     @Test
-    void passesConfiguredLateLimitToAtomicUpdate() {
-        when(users.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
-        when(policy.currentPolicy()).thenReturn(new com.cinesnack.catalog.dto.TheaterPolicy.Settings(15));
-        when(repo.checkIn(eq("VE1"), eq(7L), any(), eq(15))).thenReturn(1);
-        service.checkIn("VE1", "staff");
-        verify(repo).checkIn("VE1",7,LocalDateTime.parse("2026-11-03T19:00:00"),15);
+    void truyenGioiHanMuonDaCauHinhChoCapNhatNguyenTu() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
+        when(chinhSach.chinhSachHienTai()).thenReturn(new com.cinesnack.catalog.dto.TheaterPolicy.Settings(15));
+        when(khoDuLieu.kiemVe(eq("VE1"), eq(7L), any(), eq(15))).thenReturn(1);
+        dichVu.kiemVe("VE1", "staff");
+        verify(khoDuLieu).kiemVe("VE1",7,LocalDateTime.parse("2026-11-03T19:00:00"),15);
     }
     @Test
-    void rejectedTicketDoesNotReturnDetails() {
-        when(users.layTaiKhoanHoatDong("staff")).thenReturn(
+    void veBiTuChoiKhongTraChiTiet() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new User(7, "staff", "", "NHAN_VIEN", "HOAT_DONG")
         );
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
-                service.checkIn("VE1", "staff")
+                dichVu.kiemVe("VE1", "staff")
             )
                 .getStatusCode()
                 .value()
         );
-        verify(repo, never()).ticket(anyString());
+        verify(khoDuLieu, never()).timThongTinVe(anyString());
     }
 
     @Test
-    void onlyStaffCanClaimPrint() {
-        when(users.layTaiKhoanHoatDong("admin")).thenReturn(
+    void chiNhanVienDuocNhanQuyenIn() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("admin")).thenReturn(
             new User(9, "admin", "", "QUAN_TRI", "HOAT_DONG")
         );
         assertEquals(
             403,
             assertThrows(ResponseStatusException.class, () ->
-                service.issue("VE1", "admin")
+                dichVu.phatHanhVe("VE1", "admin")
             )
                 .getStatusCode()
                 .value()
         );
-        verifyNoInteractions(repo);
+        verifyNoInteractions(khoDuLieu);
     }
 
     @Test
-    void printClaimIsMadeBeforeTicketDetailsAreReturned() {
-        when(users.layTaiKhoanHoatDong("staff")).thenReturn(
+    void nhanQuyenInTruocKhiTraChiTietVe() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new User(7, "staff", "", "NHAN_VIEN", "HOAT_DONG")
         );
-        when(repo.claimPrint(eq("VE1"), eq(7L), any())).thenReturn(1);
-        var result = service.issue(" VE1 ", "staff");
+        when(khoDuLieu.danhDauDaIn(eq("VE1"), eq(7L), any())).thenReturn(1);
+        var result = dichVu.phatHanhVe(" VE1 ", "staff");
         assertEquals(
             OffsetDateTime.parse("2026-11-03T19:00:00+07:00"),
             result.printedAt()
         );
-        verify(repo).ticket("VE1");
+        verify(khoDuLieu).timThongTinVe("VE1");
     }
 }

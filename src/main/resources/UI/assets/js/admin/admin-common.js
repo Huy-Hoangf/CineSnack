@@ -1,7 +1,7 @@
 "use strict";
 window.CineSnackAdmin = window.CineSnackAdmin || {};
 window.CineSnackAdmin.common = () => {
-  const layPhanTu = (id) => document.getElementById(id),
+  const layPhanTu = (ma) => document.getElementById(ma),
     taoPhanTu = CineSnackOrders.taoPhanTu;
   const nhan = {
     ...CineSnackOrders.nhan,
@@ -10,55 +10,55 @@ window.CineSnackAdmin.common = () => {
     NGUNG_CHIEU: "Ngừng chiếu",
     DA_CHIEU: "Đã chiếu",
   };
-  function error(err) {
-    layPhanTu("admin-loi").textContent = err.message;
+  function loi(suCo) {
+    layPhanTu("admin-loi").textContent = suCo.message;
     layPhanTu("admin-loi").focus();
   }
-  function notice(text) {
-    layPhanTu("admin-status").textContent = text;
-    layPhanTu("admin-status").hidden = !text;
+  function thongBao(vanBan) {
+    layPhanTu("admin-status").textContent = vanBan;
+    layPhanTu("admin-status").hidden = !vanBan;
   }
-  function button(text, action, attrs = {}) {
-    const b = taoPhanTu("button", text, "account-button");
-    b.type = "button";
-    Object.assign(b.dataset, attrs);
-    b.addEventListener("click", async () => {
-      if (b.disabled) return;
-      b.disabled = true;
+  function nut(vanBan, hanhDong, thuocTinh = {}) {
+    const nut = taoPhanTu("button", vanBan, "account-button");
+    nut.type = "button";
+    Object.assign(nut.dataset, thuocTinh);
+    nut.addEventListener("click", async () => {
+      if (nut.disabled) return;
+      nut.disabled = true;
       try {
-        await action();
-      } catch (err) {
-        error(err);
+        await hanhDong();
+      } catch (suCo) {
+        loi(suCo);
       } finally {
-        b.disabled = false;
+        nut.disabled = false;
       }
     });
-    return b;
+    return nut;
   }
-  function cell(row, text) {
-    const td = taoPhanTu("td", text);
-    row.append(td);
-    return td;
+  function o(hang, vanBan) {
+    const o = taoPhanTu("td", vanBan);
+    hang.append(o);
+    return o;
   }
-  function badge(text, tone = "pending") {
-    return taoPhanTu("span", text, "workspace-badge " + tone);
+  function nhanTrangThai(vanBan, sacThai = "pending") {
+    return taoPhanTu("span", vanBan, "workspace-badge " + sacThai);
   }
-  function field(form, name) {
-    return form.elements.namedItem(name);
+  function truong(bieuMau, ten) {
+    return bieuMau.elements.namedItem(ten);
   }
-  function confirmDelete(message, action) {
-    layPhanTu("confirm-message").textContent = message;
+  function xacNhanXoa(thongDiep, hanhDong) {
+    layPhanTu("confirm-message").textContent = thongDiep;
     layPhanTu("confirm-error").textContent = "";
     layPhanTu("confirm-delete").onclick = async () => {
-      const b = layPhanTu("confirm-delete");
-      b.disabled = true;
+      const nut = layPhanTu("confirm-delete");
+      nut.disabled = true;
       try {
-        await action();
+        await hanhDong();
         layPhanTu("confirm-hop").close();
-      } catch (err) {
-        layPhanTu("confirm-error").textContent = err.message;
+      } catch (suCo) {
+        layPhanTu("confirm-error").textContent = suCo.message;
       } finally {
-        b.disabled = false;
+        nut.disabled = false;
       }
     };
     layPhanTu("confirm-hop").showModal();
@@ -67,6 +67,6 @@ window.CineSnackAdmin.common = () => {
     layPhanTu("confirm-hop").close(),
   );
   return {
-    layPhanTu, taoPhanTu, nhan, error, notice, button, cell, badge, field, confirmDelete,
+    layPhanTu, taoPhanTu, nhan, error: loi, notice: thongBao, button: nut, cell: o, badge: nhanTrangThai, field: truong, confirmDelete: xacNhanXoa,
   };
 };

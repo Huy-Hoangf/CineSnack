@@ -122,7 +122,7 @@ class SqlServerPaymentIT {
     }
 
     @Test
-    void adminGuestStaffCyclePreservesInvoicesAndProtectsHistory() {
+    void chuTrinhQuanTriKhachNhanVienGiuHoaDonVaLichSu() {
         String suffix = UUID.randomUUID().toString();
         String admin = "admin-" + suffix + "@example.com",
             staff = "staff-" + suffix + "@example.com";
@@ -157,7 +157,7 @@ class SqlServerPaymentIT {
             null,
             "2D"
         );
-        var movie = quanLy.saveMovie(null, movieRequest, admin);
+        var movie = quanLy.luuPhim(null, movieRequest, admin);
         var startsAt = OffsetDateTime.now(dongHo).plusHours(3).withNano(0);
         var showRequest = new AdminCatalog.ShowRequest(
             movie.maSo(),
@@ -166,9 +166,9 @@ class SqlServerPaymentIT {
             new BigDecimal("80000"),
             "SAP_CHIEU"
         );
-        var show = quanLy.saveShow(null, showRequest, admin);
+        var show = quanLy.luuSuatChieu(null, showRequest, admin);
         assertEquals(startsAt.plusMinutes(90), show.ketThuc());
-        show = quanLy.saveShow(
+        show = quanLy.luuSuatChieu(
             show.maSo(),
             new AdminCatalog.ShowRequest(
                 movie.maSo(),
@@ -182,7 +182,7 @@ class SqlServerPaymentIT {
         assertEquals(0, show.gia().compareTo(new BigDecimal("90000")));
         var discountCode = UUID.randomUUID().toString().replace("-", "");
         var now = LocalDateTime.now(dongHo);
-        new com.cinesnack.discount.DiscountRepository(truyVan).create(
+        new com.cinesnack.discount.DiscountRepository(truyVan).taoMaGiamGia(
             new com.cinesnack.discount.DiscountRepository.Settings(discountCode, "PHAN_TRAM",
                 BigDecimal.TEN, BigDecimal.ZERO, null, now.minusHours(1), now.plusHours(1), 2));
         var order = dichVuDonHang.taoDonKhach(
@@ -237,7 +237,7 @@ class SqlServerPaymentIT {
             409,
             assertThrows(
                 org.springframework.web.server.ResponseStatusException.class,
-                () -> quanLy.deleteShow(showId, admin)
+                () -> quanLy.xoaSuatChieu(showId, admin)
             )
                 .getStatusCode()
                 .value()
@@ -260,11 +260,11 @@ class SqlServerPaymentIT {
                 BigDecimal.valueOf(line.soLuong()))).reduce(BigDecimal.ZERO, BigDecimal::add);
             assertEquals(0, invoice.tongTien().compareTo(lineTotal));
         }
-        quanLy.deleteMovie(movie.maSo(), admin);
+        quanLy.xoaPhim(movie.maSo(), admin);
         assertEquals(
             "NGUNG_CHIEU",
             quanLy
-                .movies(admin, 0, 100)
+                .dsPhim(admin, 0, 100)
                 .stream()
                 .filter(m -> m.maSo() == movie.maSo())
                 .findFirst()
@@ -275,8 +275,8 @@ class SqlServerPaymentIT {
             invoices,
             dichVuHoaDon.layHoaDonKhach(order.ma(), ownedCodes)
         );
-        var unused = quanLy.saveMovie(null, movieRequest, admin);
-        var unusedShow = quanLy.saveShow(
+        var unused = quanLy.luuPhim(null, movieRequest, admin);
+        var unusedShow = quanLy.luuSuatChieu(
             null,
             new AdminCatalog.ShowRequest(
                 unused.maSo(),
@@ -287,11 +287,11 @@ class SqlServerPaymentIT {
             ),
             admin
         );
-        quanLy.deleteShow(unusedShow.maSo(), admin);
-        quanLy.deleteMovie(unused.maSo(), admin);
+        quanLy.xoaSuatChieu(unusedShow.maSo(), admin);
+        quanLy.xoaPhim(unused.maSo(), admin);
         assertTrue(
             quanLy
-                .movies(admin, 0, 100)
+                .dsPhim(admin, 0, 100)
                 .stream()
                 .noneMatch(m -> m.maSo() == unused.maSo())
         );
@@ -399,8 +399,8 @@ class SqlServerPaymentIT {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"SO_TIEN,12000,12000", "PHAN_TRAM,25,13000"})
-    void discountFromPreviewThroughPayment(String type, String value, String expected) {
-        var discounts = new com.cinesnack.discount.DiscountRepository(truyVan);
+    void giamGiaTuXemTruocDenThanhToan(String type, String value, String expected) {
+        var khoGiamGia = new com.cinesnack.discount.DiscountRepository(truyVan);
         String code = UUID.randomUUID().toString().replace("-", "");
         var now = LocalDateTime.now(dongHo);
         String staff = code + "@example.test";
@@ -409,19 +409,19 @@ class SqlServerPaymentIT {
             INSERT INTO SAN_PHAM(ten_san_pham,loai_san_pham,gia_ban,trang_thai)
             OUTPUT INSERTED.san_pham_id VALUES(N'Bắp IT','BONG',59000,'HOAT_DONG')
             """);
-        discounts.create(new com.cinesnack.discount.DiscountRepository.Settings(code, type,
+        khoGiamGia.taoMaGiamGia(new com.cinesnack.discount.DiscountRepository.Settings(code, type,
             new BigDecimal(value), BigDecimal.ONE, type.equals("PHAN_TRAM") ? new BigDecimal("13000") : null,
             now.minusMinutes(1), now.plusHours(1), 1));
         var cart = new CreateOrderRequest("guest@example.test", null, List.of(),
             List.of(new CreateOrderRequest.SnackChoice(product, 1)), List.of(), code);
-        var preview = dichVuDonHang.preview(cart);
-        assertEquals(0, preview.discount().compareTo(new BigDecimal(expected)));
+        var xemTruoc = dichVuDonHang.xemTruoc(cart);
+        assertEquals(0, xemTruoc.discount().compareTo(new BigDecimal(expected)));
         var order = dichVuDonHang.taoDonKhach(cart);
-        assertEquals(0, order.tongTien().compareTo(preview.total()));
+        assertEquals(0, order.tongTien().compareTo(xemTruoc.total()));
         var receipt = dichVuThanhToan.thanhToanTaiQuay(order.ma(), order.tongTien(), staff);
         assertEquals(0, receipt.tienThua().signum());
         var invoices = dichVuHoaDon.layHoaDonKhach(order.ma(), Set.of(order.ma()));
-        assertEquals(0, invoices.get(0).tongTien().compareTo(preview.total()));
+        assertEquals(0, invoices.get(0).tongTien().compareTo(xemTruoc.total()));
         var stored = dichVuDonHang.layChiTietKhach(order.ma(), Set.of(order.ma())).donHang();
         assertEquals(code.toUpperCase(Locale.ROOT), stored.maGiamGia());
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
@@ -457,7 +457,7 @@ class SqlServerPaymentIT {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void onlyOneCheckoutCanTakeLastDiscount() throws Exception {
+    void chiMotLanThanhToanLayDuocUuDaiCuoi() throws Exception {
         String code = UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT);
         long product = Sql.themVaLayMa(truyVan, """
             INSERT INTO SAN_PHAM(ten_san_pham,loai_san_pham,gia_ban,trang_thai)
@@ -465,9 +465,9 @@ class SqlServerPaymentIT {
             """, "IT-" + code);
         var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
         try {
-            var discounts = new com.cinesnack.discount.DiscountRepository(truyVan);
+            var khoGiamGia = new com.cinesnack.discount.DiscountRepository(truyVan);
             var now = LocalDateTime.now(dongHo);
-            discounts.create(new com.cinesnack.discount.DiscountRepository.Settings(code, "SO_TIEN",
+            khoGiamGia.taoMaGiamGia(new com.cinesnack.discount.DiscountRepository.Settings(code, "SO_TIEN",
                 BigDecimal.ONE, BigDecimal.ZERO, null, now.minusHours(1), now.plusHours(1), 1));
             var cart = new CreateOrderRequest("guest@example.test", null, List.of(),
                 List.of(new CreateOrderRequest.SnackChoice(product, 1)), List.of(), code);
@@ -487,7 +487,7 @@ class SqlServerPaymentIT {
             assertNotEquals(first.get(30, java.util.concurrent.TimeUnit.SECONDS),
                 second.get(30, java.util.concurrent.TimeUnit.SECONDS));
             truyVan.update("UPDATE DON_HANG SET trang_thai='HUY' WHERE ma_giam_gia=?", code);
-            assertEquals(0, dichVuDonHang.preview(cart).discount().compareTo(BigDecimal.ONE));
+            assertEquals(0, dichVuDonHang.xemTruoc(cart).discount().compareTo(BigDecimal.ONE));
         } finally {
             pool.shutdownNow();
             truyVan.update("DELETE FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE san_pham_id=?", product);

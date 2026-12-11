@@ -23,14 +23,14 @@ public class MoviePosterService {
     }
 
     @Transactional
-    public Catalog.Movie save(
+    public Catalog.Movie luuAnhPhim(
         Long id,
-        AdminCatalog.MovieRequest request,
+        AdminCatalog.MovieRequest yeuCau,
         MultipartFile poster,
         String email
     ) {
         catalog.kiemTraQuyenQuanTri(email);
-        String posterUrl = request.posterUrl();
+        String posterUrl = yeuCau.posterUrl();
         if (poster != null) {
             posterUrl = posters.luu(poster);
             String uploaded = posterUrl;
@@ -51,18 +51,18 @@ public class MoviePosterService {
             }
         }
         var updated = new AdminCatalog.MovieRequest(
-            request.name(),
-            request.genre(),
-            request.description(),
-            request.actors(),
-            request.duration(),
-            request.ageRating(),
+            yeuCau.name(),
+            yeuCau.genre(),
+            yeuCau.description(),
+            yeuCau.actors(),
+            yeuCau.duration(),
+            yeuCau.ageRating(),
             posterUrl,
-            request.status(),
-            request.director(),
-            request.trailerUrl(),
-            request.format()
+            yeuCau.status(),
+            yeuCau.director(),
+            yeuCau.trailerUrl(),
+            yeuCau.format()
         );
-        return catalog.saveMovie(id, updated, email);
+        return catalog.luuPhim(id, updated, email);
     }
 }

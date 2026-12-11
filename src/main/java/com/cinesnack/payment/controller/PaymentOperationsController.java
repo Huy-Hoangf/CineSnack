@@ -47,7 +47,7 @@ public class PaymentOperationsController {
     @PostMapping("/{code}/invoice-email/retry")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void guiLai(@PathVariable @Pattern(regexp = "[A-Za-z0-9]{1,30}") String code,
-        @Valid @RequestBody Retry request, Principal user) {
-        delivery.guiLai(code, request.attemptId(), user.getName());
+        @Valid @RequestBody Retry yeuCau, Principal user) {
+        delivery.guiLai(code, yeuCau.attemptId(), user.getName());
     }
 }

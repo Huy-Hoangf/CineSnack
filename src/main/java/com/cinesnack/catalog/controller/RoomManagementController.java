@@ -16,82 +16,82 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/admin/rooms")
 public class RoomManagementController {
 
-    private final RoomManagementService service;
+    private final RoomManagementService dichVu;
 
-    public RoomManagementController(RoomManagementService service) {
-        this.service = service;
+    public RoomManagementController(RoomManagementService dichVu) {
+        this.dichVu = dichVu;
     }
 
     @GetMapping("/management")
-    public List<Room> rooms(
+    public List<Room> dsPhong(
         @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
         @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
         Principal user
     ) {
-        return service.rooms(page, size, user.getName());
+        return dichVu.dsPhong(page, size, user.getName());
     }
 
     @GetMapping("/archived")
-    public List<Room> archived(
+    public List<Room> phongDaLuuTru(
         @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
         @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
         Principal user
     ) {
-        return service.archivedRooms(page, size, user.getName());
+        return dichVu.phongDaLuuTru(page, size, user.getName());
     }
 
     @PostMapping("/{id}/restore")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void restore(@PathVariable @Positive long id, Principal user) {
-        service.restore(id, user.getName());
+    public void khoiPhucPhong(@PathVariable @Positive long id, Principal user) {
+        dichVu.khoiPhucPhong(id, user.getName());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Long> create(
-        @Valid @RequestBody RoomRequest request,
+    public Map<String, Long> taoPhong(
+        @Valid @RequestBody RoomRequest yeuCau,
         Principal user
     ) {
-        return Map.of("id", service.save(null, request, user.getName()));
+        return Map.of("id", dichVu.luuPhong(null, yeuCau, user.getName()));
     }
 
     @PutMapping("/{id}")
-    public Map<String, Long> update(
+    public Map<String, Long> capNhatPhong(
         @PathVariable @Positive long id,
-        @Valid @RequestBody RoomRequest request,
+        @Valid @RequestBody RoomRequest yeuCau,
         Principal user
     ) {
-        return Map.of("id", service.save(id, request, user.getName()));
+        return Map.of("id", dichVu.luuPhong(id, yeuCau, user.getName()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable @Positive long id, Principal user) {
-        service.delete(id, user.getName());
+    public void xoaPhong(@PathVariable @Positive long id, Principal user) {
+        dichVu.xoaPhong(id, user.getName());
     }
 
     @GetMapping("/{id}/seats")
-    public List<Seat> seats(@PathVariable @Positive long id, Principal user) {
-        return service.seats(id, user.getName());
+    public List<Seat> dsGhe(@PathVariable @Positive long id, Principal user) {
+        return dichVu.dsGhe(id, user.getName());
     }
 
     @PostMapping("/{id}/seats/setup")
     @ResponseStatus(HttpStatus.CREATED)
-    public List<Seat> setup(
+    public List<Seat> taoSoDoGhe(
         @PathVariable @Positive long id,
-        @Valid @RequestBody SetupRequest request,
+        @Valid @RequestBody SetupRequest yeuCau,
         Principal user
     ) {
-        return service.setup(id, request, user.getName());
+        return dichVu.taoSoDoGhe(id, yeuCau, user.getName());
     }
 
     @PutMapping("/{room}/seats/{seat}")
-    public Seat seat(
+    public Seat capNhatGhe(
         @PathVariable @Positive long room,
         @PathVariable @Positive long seat,
-        @Valid @RequestBody SeatRequest request,
+        @Valid @RequestBody SeatRequest yeuCau,
         Principal user
     ) {
-        return service.saveSeat(room, seat, request, user.getName());
+        return dichVu.luuGhe(room, seat, yeuCau, user.getName());
     }
 }

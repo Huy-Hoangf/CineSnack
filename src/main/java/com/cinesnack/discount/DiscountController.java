@@ -15,45 +15,45 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api")
 public class DiscountController {
-    private final DiscountRepository discounts;
+    private final DiscountRepository khoGiamGia;
     private final OrderService orders;
-    private final UserService users;
-    private final Clock clock;
+    private final UserService dichVuNguoiDung;
+    private final Clock dongHo;
 
-    public DiscountController(DiscountRepository discounts, OrderService orders, UserService users, Clock clock) {
-        this.discounts = discounts;
+    public DiscountController(DiscountRepository khoGiamGia, OrderService orders, UserService dichVuNguoiDung, Clock dongHo) {
+        this.khoGiamGia = khoGiamGia;
         this.orders = orders;
-        this.users = users;
-        this.clock = clock;
+        this.dichVuNguoiDung = dichVuNguoiDung;
+        this.dongHo = dongHo;
     }
 
-    private void requireAdmin(Principal principal) {
-        if (!"QUAN_TRI".equals(users.layTaiKhoanHoatDong(principal.getName()).vaiTro()))
+    private void yeuCauQuanTri(Principal principal) {
+        if (!"QUAN_TRI".equals(dichVuNguoiDung.layTaiKhoanHoatDong(principal.getName()).vaiTro()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ quản trị được quản lý mã giảm giá.");
     }
 
     @PostMapping("/discounts/preview")
-    public OrderService.Quote preview(@RequestBody @Valid CreateOrderRequest request) {
-        return orders.preview(request);
+    public OrderService.Quote xemTruocUuDai(@RequestBody @Valid CreateOrderRequest yeuCau, Principal nguoiDung) {
+        return orders.xemTruocUuDai(yeuCau, nguoiDung == null ? null : nguoiDung.getName());
     }
 
     @GetMapping("/admin/discounts")
-    public List<DiscountRepository.Entry> list(Principal principal) {
-        requireAdmin(principal);
-        return discounts.list(LocalDateTime.now(clock));
+    public List<DiscountRepository.Entry> danhSach(Principal principal) {
+        yeuCauQuanTri(principal);
+        return khoGiamGia.danhSach(LocalDateTime.now(dongHo));
     }
 
     @PostMapping("/admin/discounts")
     @ResponseStatus(HttpStatus.CREATED)
-    public void create(@RequestBody @Valid DiscountRepository.Settings settings, Principal principal) {
-        requireAdmin(principal);
-        discounts.create(settings);
+    public void taoMaGiamGia(@RequestBody @Valid DiscountRepository.Settings settings, Principal principal) {
+        yeuCauQuanTri(principal);
+        khoGiamGia.taoMaGiamGia(settings);
     }
 
     @PostMapping("/admin/discounts/{code}/pause")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void pause(@PathVariable("code") String code, Principal principal) {
-        requireAdmin(principal);
-        discounts.pause(code);
+    public void tamDungMaGiamGia(@PathVariable("code") String code, Principal principal) {
+        yeuCauQuanTri(principal);
+        khoGiamGia.tamDungMaGiamGia(code);
     }
 }

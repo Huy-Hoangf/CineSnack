@@ -18,7 +18,7 @@ thu(
     await p.locator("#gui-tai-khoan").click();
     await p.waitForURL("**/orders.html");
     await p.locator("#orders-content").waitFor({ state: "visible" });
-    await p.locator(".account-actions button").click();
+    await p.getByRole("button", { name: "Đăng xuất", exact: true }).click();
     await p.waitForURL("**/index.html");
     await m.mo(p, "orders.html");
     await p.locator("#orders-content").waitFor({ state: "visible" });

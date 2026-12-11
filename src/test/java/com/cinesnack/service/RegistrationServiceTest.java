@@ -15,14 +15,14 @@ class RegistrationServiceTest {
 
     private final UserRepository repository = mock(UserRepository.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    private final RegistrationService service = new RegistrationService(
+    private final RegistrationService dichVu = new RegistrationService(
         repository,
         encoder
     );
 
     @Test
-    void storesEncodedPassword() {
-        service.dangKy(
+    void luuMatKhauDaMaHoa() {
+        dichVu.dangKy(
             new RegisterRequest(" An ", " an@example.com ", "matkhau123")
         );
         verify(repository).taoKhachHang(
@@ -33,12 +33,12 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void rejectsDuplicateEmail() {
+    void tuChoiThuDienTuTrung() {
         doThrow(new DuplicateKeyException("duplicate"))
             .when(repository)
             .taoKhachHang(any(), any(), any());
         var error = assertThrows(ResponseStatusException.class, () ->
-            service.dangKy(
+            dichVu.dangKy(
                 new RegisterRequest("An", "an@example.com", "matkhau123")
             )
         );
@@ -46,9 +46,9 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void rejectsPasswordLongerThanBcryptByteLimit() {
+    void tuChoiMatKhauQuaGioiHanByteBcrypt() {
         var error = assertThrows(ResponseStatusException.class, () ->
-            service.dangKy(
+            dichVu.dangKy(
                 new RegisterRequest("An", "an@example.com", "á".repeat(37))
             )
         );

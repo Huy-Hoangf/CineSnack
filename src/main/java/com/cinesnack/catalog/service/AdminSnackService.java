@@ -13,33 +13,33 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AdminSnackService {
 
-    private final AdminSnackRepository repo;
+    private final AdminSnackRepository khoDuLieu;
 
-    public AdminSnackService(AdminSnackRepository repo) {
-        this.repo = repo;
+    public AdminSnackService(AdminSnackRepository khoDuLieu) {
+        this.khoDuLieu = khoDuLieu;
     }
 
-    public List<AdminSnack> list() {
-        return repo.list();
+    public List<AdminSnack> danhSach() {
+        return khoDuLieu.danhSach();
     }
 
-    public AdminSnack create(
+    public AdminSnack taoMatHang(
         boolean product,
         String name,
         String productType,
         BigDecimal price,
         String status
     ) {
-        return repo.create(
+        return khoDuLieu.taoMatHang(
             product,
-            cleanName(name),
-            cleanType(product, productType),
+            chuanHoaTen(name),
+            chuanHoaLoai(product, productType),
             price,
             status
         );
     }
 
-    public AdminSnack update(
+    public AdminSnack capNhatMatHang(
         boolean product,
         long id,
         String name,
@@ -47,11 +47,11 @@ public class AdminSnackService {
         BigDecimal price,
         String status
     ) {
-        AdminSnack changed = repo.update(
+        AdminSnack changed = khoDuLieu.capNhatMatHang(
             product,
             id,
-            name == null ? null : cleanName(name),
-            productType == null ? null : cleanType(product, productType),
+            name == null ? null : chuanHoaTen(name),
+            productType == null ? null : chuanHoaLoai(product, productType),
             price,
             status
         );
@@ -65,9 +65,9 @@ public class AdminSnackService {
     }
 
     @Transactional
-    public void delete(boolean product, long id) {
+    public void xoaMatHang(boolean product, long id) {
         if (
-            repo.usedInOrder(product, id) || (product && repo.usedInCombo(id))
+            khoDuLieu.daDuocDatTrongDon(product, id) || (product && khoDuLieu.daDungTrongCombo(id))
         ) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -75,8 +75,8 @@ public class AdminSnackService {
             );
         }
         try {
-            if (!product) repo.deleteComboItems(id);
-            if (repo.delete(product, id) != 1) {
+            if (!product) khoDuLieu.xoaChiTietCombo(id);
+            if (khoDuLieu.xoaMatHang(product, id) != 1) {
                 throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
                     "Không tìm thấy món"
@@ -90,7 +90,7 @@ public class AdminSnackService {
         }
     }
 
-    private String cleanName(String name) {
+    private String chuanHoaTen(String name) {
         if (name == null || name.isBlank() || name.trim().length() > 100) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -100,7 +100,7 @@ public class AdminSnackService {
         return name.trim();
     }
 
-    private String cleanType(boolean product, String type) {
+    private String chuanHoaLoai(boolean product, String type) {
         if (!product) return null;
         if (
             !"BAP".equals(type) && !"NUOC".equals(type) && !"KHAC".equals(type)

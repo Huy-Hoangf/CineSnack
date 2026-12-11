@@ -24,7 +24,7 @@ public final class TheaterPolicy {
     public record Settings(@Min(0) @Max(600) Integer lateCheckInMinutes) {
         // Integer's default JSON coercion truncates fractions; minutes must be exact.
         @JsonCreator
-        public static Settings fromJson(@JsonProperty("lateCheckInMinutes") BigDecimal minutes) {
+        public static Settings tuJson(@JsonProperty("lateCheckInMinutes") BigDecimal minutes) {
             return new Settings(minutes == null ? null : minutes.intValueExact());
         }
     }

@@ -20,8 +20,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class AdminReportRepositoryTest {
 
     @Test
-    void countsPaidOrderOnceAndUsesSoldItemSnapshots() {
-        var db = new JdbcTemplate(
+    void demDonDaThanhToanMotLanVaDungGiaMatHangDaBan() {
+        var truyVan = new JdbcTemplate(
             new DriverManagerDataSource(
                 "jdbc:h2:mem:" +
                     UUID.randomUUID() +
@@ -30,40 +30,40 @@ class AdminReportRepositoryTest {
                 ""
             )
         );
-        db.execute(
+        truyVan.execute(
             "CREATE TABLE DON_HANG(don_hang_id BIGINT,trang_thai VARCHAR(20),tong_tien DECIMAL(12,2),tien_giam DECIMAL(12,2))"
         );
-        db.execute(
+        truyVan.execute(
             "CREATE TABLE THANH_TOAN(don_hang_id BIGINT,trang_thai VARCHAR(20),thanh_toan_luc TIMESTAMP)"
         );
-        db.execute(
+        truyVan.execute(
             "CREATE TABLE VE(don_hang_id BIGINT,trang_thai VARCHAR(20),don_gia DECIMAL(12,2),suat_chieu_id BIGINT)"
         );
-        db.execute(
+        truyVan.execute(
             "CREATE TABLE CHI_TIET_HOA_DON_BONG_NUOC(don_hang_id BIGINT,trang_thai_phuc_vu VARCHAR(20),so_luong INT,don_gia DECIMAL(12,2))"
         );
-        db.update(
+        truyVan.update(
             "INSERT INTO DON_HANG VALUES(1,'DA_THANH_TOAN',120000,20000),(2,'CHO_THANH_TOAN',90000,0)"
         );
-        db.update(
+        truyVan.update(
             "INSERT INTO THANH_TOAN VALUES(1,'THANH_CONG','2026-11-04 10:00:00'),(1,'THANH_CONG','2026-11-05 10:01:00'),(2,'THAT_BAI','2026-11-04 10:00:00')"
         );
-        db.execute("CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,bat_dau TIMESTAMP,trang_thai VARCHAR(20))");
-        db.update("INSERT INTO SUAT_CHIEU VALUES(10,'2026-11-08 20:00:00','SAP_CHIEU')");
-        db.update("INSERT INTO VE VALUES(1,'DA_SOAT',80000,10),(2,'CHO_THANH_TOAN',90000,10)");
-        db.update(
+        truyVan.execute("CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,bat_dau TIMESTAMP,trang_thai VARCHAR(20))");
+        truyVan.update("INSERT INTO SUAT_CHIEU VALUES(10,'2026-11-08 20:00:00','SAP_CHIEU')");
+        truyVan.update("INSERT INTO VE VALUES(1,'DA_SOAT',80000,10),(2,'CHO_THANH_TOAN',90000,10)");
+        truyVan.update(
             "INSERT INTO CHI_TIET_HOA_DON_BONG_NUOC VALUES(1,'DA_NHAN',2,30000)"
         );
-        var report = new AdminReportRepository(db).daily(
+        var report = new AdminReportRepository(truyVan).baoCaoNgay(
             LocalDate.of(2026, 11, 4)
         );
-        var users = mock(UserService.class);
-        when(users.layTaiKhoanHoatDong("admin")).thenReturn(
+        var dichVuNguoiDung = mock(UserService.class);
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("admin")).thenReturn(
             new User(1, "admin", "hash", "QUAN_TRI", "HOAT_DONG")
         );
         var vietnamTime = Clock.fixed(Instant.parse("2026-11-03T17:01:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
-        var byShow = new AdminReportController(new AdminReportRepository(db), users, vietnamTime)
-            .upcoming(() -> "admin");
+        var byShow = new AdminReportController(new AdminReportRepository(truyVan), dichVuNguoiDung, vietnamTime)
+            .baoCaoSapToi(() -> "admin");
         assertEquals(7, byShow.size());
         assertEquals(LocalDate.of(2026, 11, 5), byShow.get(0).date());
         assertEquals(LocalDate.of(2026, 11, 11), byShow.get(6).date());
@@ -82,8 +82,8 @@ class AdminReportRepositoryTest {
         );
         assertEquals(
             0,
-            new AdminReportRepository(db)
-                .daily(LocalDate.of(2026, 11, 5))
+            new AdminReportRepository(truyVan)
+                .baoCaoNgay(LocalDate.of(2026, 11, 5))
                 .orders()
         );
     }

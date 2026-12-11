@@ -48,26 +48,26 @@ class SqlServerAdminSnackIT {
     }
 
     @Autowired
-    JdbcTemplate db;
+    JdbcTemplate truyVan;
 
     @Autowired
     AdminSnackService snacks;
 
     @Test
-    void createsAndDeletesOnRealSqlServerThenRollsBack() {
-        String database = db.queryForObject("SELECT DB_NAME()", String.class);
+    void taoVaXoaTrenSqlServerThatRoiHoanTac() {
+        String database = truyVan.queryForObject("SELECT DB_NAME()", String.class);
         assertTrue(
             database != null && database.matches("(?i)CineSnack_Test_[a-z0-9_]+"),
             "Chỉ chạy kiểm thử trên database có tiền tố CineSnack_Test_"
         );
-        var product = snacks.create(
+        var product = snacks.taoMatHang(
             true,
             "Kiểm thử bắp",
             "BAP",
             new BigDecimal("35000"),
             "HOAT_DONG"
         );
-        var combo = snacks.create(
+        var combo = snacks.taoMatHang(
             false,
             "Kiểm thử combo",
             null,
@@ -79,7 +79,7 @@ class SqlServerAdminSnackIT {
         assertEquals(
             "Kiểm thử bắp",
             snacks
-                .update(
+                .capNhatMatHang(
                     true,
                     product.id(),
                     null,
@@ -89,7 +89,7 @@ class SqlServerAdminSnackIT {
                 )
                 .name()
         );
-        snacks.delete(false, combo.id());
-        snacks.delete(true, product.id());
+        snacks.xoaMatHang(false, combo.id());
+        snacks.xoaMatHang(true, product.id());
     }
 }

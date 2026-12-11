@@ -34,32 +34,32 @@ class GuestOrderControllerTest {
     private final BookingCatalogRepository catalog = mock(
         BookingCatalogRepository.class
     );
-    private final UserService users = mock(UserService.class);
+    private final UserService dichVuNguoiDung = mock(UserService.class);
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final GuestOrderAccess access = new GuestOrderAccess();
-    private final Clock clock = Clock.fixed(
+    private final Clock dongHo = Clock.fixed(
         Instant.parse("2026-10-15T03:00:00Z"),
         ZoneId.of("Asia/Ho_Chi_Minh")
     );
-    private final LocalDateTime now = LocalDateTime.now(clock);
+    private final LocalDateTime now = LocalDateTime.now(dongHo);
     private MockMvc mvc;
-    private final String request = """
+    private final String yeuCau = """
     {"email":"guest@example.com","showTimeId":null,"seatIds":[],
      "snacks":[],"combos":[{"comboId":1,"quantity":2}]}
     """;
 
     @BeforeEach
-    void setup() {
-        var service = new OrderService(orders, catalog, users, clock, mock(com.cinesnack.discount.DiscountRepository.class));
+    void chuanBi() {
+        var dichVu = new OrderService(orders, catalog, dichVuNguoiDung, dongHo, mock(com.cinesnack.discount.DiscountRepository.class));
         mvc = MockMvcBuilders.standaloneSetup(
             new GuestOrderController(
-                service,
-                new InvoiceService(invoices, service),
+                dichVu,
+                new InvoiceService(invoices, dichVu),
                 mock(OrderExpiryService.class),
                 access,
                 new GuestOrderTokenService(
                     "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-                    clock,
+                    dongHo,
                     orders
                 )
             )
@@ -95,13 +95,13 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void guestCreatesOrderAndOwnsItOnlyInItsSession() throws Exception {
+    void khachTaoDonVaChiSoHuuTrongPhien() throws Exception {
         var session = new MockHttpSession();
         mvc.perform(
             post("/api/guest/orders")
                 .session(session)
                 .contentType("application/json")
-                .content(request)
+                .content(yeuCau)
         )
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.userId").doesNotExist())
@@ -116,17 +116,17 @@ class GuestOrderControllerTest {
             eq(now.plusMinutes(15)),
             eq(now)
         );
-        verifyNoInteractions(users);
+        verifyNoInteractions(dichVuNguoiDung);
     }
 
     @Test
-    void guestEmailIsMandatoryAndValidatedBeforeCreatingOrder()
+    void thuDienTuKhachBatBuocVaDuocKiemTraTruocKhiTaoDon()
         throws Exception {
         for (String email : List.of("", "not-an-email")) {
             mvc.perform(
                 post("/api/guest/orders")
                     .contentType("application/json")
-                    .content(request.replace("guest@example.com", email))
+                    .content(yeuCau.replace("guest@example.com", email))
             ).andExpect(status().isBadRequest());
         }
         verify(orders, never()).taoDonHang(
@@ -140,7 +140,7 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void guestTicketUsesCatalogPriceAndExistingSeatLockRules()
+    void veKhachDungGiaDanhMucVaQuyTacKhoaGhe()
         throws Exception {
         when(catalog.timVaKhoaSuatChieu(3)).thenReturn(
             new BookingCatalogRepository.Show(
@@ -154,7 +154,7 @@ class GuestOrderControllerTest {
         when(catalog.timGhe(4)).thenReturn(
             new BookingCatalogRepository.Seat(4, 2, "HOAT_DONG")
         );
-        String withTicket = request.replace(
+        String withTicket = yeuCau.replace(
             "\"showTimeId\":null,\"seatIds\":[]",
             "\"showTimeId\":3,\"seatIds\":[4]"
         );
@@ -177,7 +177,7 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void anotherSessionCannotReadCancelOrSeeInvoicesEvenWithSameEmail()
+    void phienKhacKhongDuocDocHuyDonHayXemHoaDonDuCungThuDienTu()
         throws Exception {
         var owner = ownedSession();
         mvc.perform(get("/api/guest/orders/DHGUEST").session(owner)).andExpect(
@@ -200,7 +200,7 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void guestListCannotExposeAnotherGuestOrUserOrder() throws Exception {
+    void danhSachKhachKhongLoDonCuaKhachKhacHayNguoiDung() throws Exception {
         var owner = ownedSession();
         when(orders.layDanhSachKhach(anySet(), eq(0), eq(20))).thenAnswer(
             invocation ->
@@ -235,7 +235,7 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void ownerCanCancelPendingButNotPaidOrder() throws Exception {
+    void chuDonDuocHuyDonChoNhungKhongDuocHuyDonDaThanhToan() throws Exception {
         var owner = ownedSession();
         when(orders.doiTrangThai(7, "CHO_THANH_TOAN", "HUY")).thenReturn(1);
         mvc.perform(post("/api/guest/orders/DHGUEST/cancel").session(owner))
@@ -251,7 +251,7 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void ownerCanReadIssuedInvoiceAfterStaffPayment() throws Exception {
+    void chuDonDuocDocHoaDonSauKhiNhanVienThuTien() throws Exception {
         when(orders.timTheoMa("DHGUEST")).thenReturn(
             order(null, "DA_THANH_TOAN")
         );
@@ -277,13 +277,13 @@ class GuestOrderControllerTest {
     }
 
     @Test
-    void paidGuestCanReadFromAnotherSessionWithSignedTokenButCannotCancel()
+    void khachDaTraTienDocDuocTuPhienKhacBangTokenKyNhungKhongDuocHuy()
         throws Exception {
         Order paid = order(null, "DA_THANH_TOAN");
         when(orders.timTheoMa("DHGUEST")).thenReturn(paid);
         String token = new GuestOrderTokenService(
             "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-            clock
+            dongHo
         ).tao(paid);
         mvc.perform(
             get("/api/guest/orders/DHGUEST")

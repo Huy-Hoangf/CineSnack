@@ -153,7 +153,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    void paidGuestEmailContainsReadOnlyAccessToken() {
+    void thuKhachDaThanhToanCoTokenChiDoc() {
         var tokens = mock(GuestOrderTokenService.class);
         Order guest = new Order(
             1L,
@@ -167,7 +167,7 @@ class PaymentServiceTest {
         );
         when(khoDonHang.timVaKhoa("DH01")).thenReturn(guest);
         when(tokens.tao(guest)).thenReturn("signed-token");
-        var service = new PaymentService(
+        var dichVu = new PaymentService(
             khoDonHang,
             khoThanhToan,
             dichVuHoaDon,
@@ -176,7 +176,7 @@ class PaymentServiceTest {
             events,
             tokens
         );
-        service.thanhToanTaiQuay(
+        dichVu.thanhToanTaiQuay(
             "DH01",
             new BigDecimal("229000"),
             "staff@example.com"

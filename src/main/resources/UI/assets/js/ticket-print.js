@@ -1,92 +1,92 @@
 "use strict";
 window.CineSnackPrint = (() => {
-  const e = (tag, text, cls) => {
-    const n = document.createElement(tag);
-    if (text !== undefined) {
-      n.textContent = text;
+  const suKien = (the, vanBan, lop) => {
+    const phanTu = document.createElement(the);
+    if (vanBan !== undefined) {
+      phanTu.textContent = vanBan;
     }
-    if (cls) {
-      n.className = cls;
+    if (lop) {
+      phanTu.className = lop;
     }
-    return n;
+    return phanTu;
   };
-  function taoBarcode(code) {
+  function taoMaVach(ma) {
     if (typeof JsBarcode !== "function") {
       throw new Error("Chưa tải được thư viện tạo mã vạch. Vui lòng tải lại trang.");
     }
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Mã vạch " + code);
-    JsBarcode(svg, code, {
+    const hinhSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    hinhSvg.setAttribute("role", "img");
+    hinhSvg.setAttribute("aria-label", "Mã vạch " + ma);
+    JsBarcode(hinhSvg, ma, {
       format: "CODE128", width: 2, height: 65, displayValue: false, margin: 14,
     });
-    return svg;
+    return hinhSvg;
   }
-  function ticketCard(ticket) {
-    const card = e("article", undefined, "cinema-ticket print-page");
-    card.append(
-      e("p", "CINESNACK · VÉ XEM PHIM", "print-brand"),
-      e("h3", ticket.movieName),
-      e("p", ticket.roomName),
-      e("p", CineSnack.dinhDangSuat(ticket.startsAt)),
-      e("strong", "GHẾ " + ticket.seatCode, "print-seat"),
-      e("p", "Giá vé: " + CineSnack.dinhDangTien(ticket.unitPrice)),
+  function theVe(ve) {
+    const thePhim = suKien("article", undefined, "cinema-ticket print-page");
+    thePhim.append(
+      suKien("p", "CINESNACK · VÉ XEM PHIM", "print-brand"),
+      suKien("h3", ve.movieName),
+      suKien("p", ve.roomName),
+      suKien("p", CineSnack.dinhDangSuat(ve.startsAt)),
+      suKien("strong", "GHẾ " + ve.seatCode, "print-seat"),
+      suKien("p", "Giá vé: " + CineSnack.dinhDangTien(ve.unitPrice)),
     );
-    if (ticket.status === "DA_SOAT") {
-      card.append(e("strong", "VÉ ĐÃ SOÁT · KHÔNG ĐƯỢC DÙNG LẠI"));
+    if (ve.status === "DA_SOAT") {
+      thePhim.append(suKien("strong", "VÉ ĐÃ SOÁT · KHÔNG ĐƯỢC DÙNG LẠI"));
     } else {
-      card.append(taoBarcode(ticket.code));
+      thePhim.append(taoMaVach(ve.code));
     }
-    card.append(
-      e("p", ticket.code, "print-code"),
-      e("small", "Mỗi vé dành cho một ghế. Giữ mã vé để soát khi vào rạp."),
+    thePhim.append(
+      suKien("p", ve.code, "print-code"),
+      suKien("small", "Mỗi vé dành cho một ghế. Giữ mã vé để soát khi vào rạp."),
     );
-    return card;
+    return thePhim;
   }
-  function invoiceCard(invoice) {
-    const card = e("article", undefined, "cinema-invoice print-page");
-    card.append(
-      e("p", "CINESNACK", "print-brand"),
-      e("h3", invoice.type === "VE" ? "HÓA ĐƠN VÉ" : "HÓA ĐƠN BỎNG NƯỚC"),
-      e("p", "Mã hóa đơn: " + invoice.code),
-      e("p", "Phát hành: " + CineSnack.dinhDangSuat(invoice.issuedAt)),
+  function theHoaDon(hoaDon) {
+    const thePhim = suKien("article", undefined, "cinema-invoice print-page");
+    thePhim.append(
+      suKien("p", "CINESNACK", "print-brand"),
+      suKien("h3", hoaDon.type === "VE" ? "HÓA ĐƠN VÉ" : "HÓA ĐƠN BỎNG NƯỚC"),
+      suKien("p", "Mã hóa đơn: " + hoaDon.code),
+      suKien("p", "Phát hành: " + CineSnack.dinhDangSuat(hoaDon.issuedAt)),
     );
-    const lines = e("ul");
-    for (const line of invoice.lines) {
-      lines.append(
-        e(
+    const cacDong = suKien("ul");
+    for (const dong of hoaDon.lines) {
+      cacDong.append(
+        suKien(
           "li",
-          `${line.quantity} × ${line.description} · ${CineSnack.dinhDangTien(line.quantity * line.unitPrice)}`,
+          `${dong.quantity} × ${dong.description} · ${CineSnack.dinhDangTien(dong.quantity * dong.unitPrice)}`,
         ),
       );
     }
-    card.append(
-      lines,
-      e("strong", "TỔNG: " + CineSnack.dinhDangTien(invoice.total)),
-      e("p", "Đã thanh toán"),
+    thePhim.append(
+      cacDong,
+      suKien("strong", "TỔNG: " + CineSnack.dinhDangTien(hoaDon.total)),
+      suKien("p", "Đã thanh toán"),
     );
-    if (invoice.type !== "VE") {
-      card.append(taoBarcode(invoice.code), e("p", invoice.code, "print-code"),
-        e("small", "Xuất trình mã vạch tại quầy để nhận bỏng nước. Mỗi hóa đơn chỉ nhận một lần."));
+    if (hoaDon.type !== "VE") {
+      thePhim.append(taoMaVach(hoaDon.code), suKien("p", hoaDon.code, "print-code"),
+        suKien("small", "Xuất trình mã vạch tại quầy để nhận bỏng nước. Mỗi hóa đơn chỉ nhận một lần."));
     }
-    return card;
+    return thePhim;
   }
-  async function printCards(cards, title) {
-    if (!cards.length) {
+  async function inThe(cacThe, tieuDe) {
+    if (!cacThe.length) {
       return;
     }
     document.getElementById("cinema-print-frame")?.remove();
-    const frame = document.createElement("iframe");
-    frame.id = "cinema-print-frame";
-    frame.title = title;
-    frame.style.cssText =
+    const khung = document.createElement("iframe");
+    khung.id = "cinema-print-frame";
+    khung.title = tieuDe;
+    khung.style.cssText =
       "position:fixed;left:-10000px;top:0;width:800px;height:1000px;border:0";
-    document.body.append(frame);
-    const doc = frame.contentDocument;
-    doc.documentElement.lang = "vi";
-    doc.title = title;
-    const style = doc.createElement("style");
-    style.textContent = `
+    document.body.append(khung);
+    const taiLieu = khung.contentDocument;
+    taiLieu.documentElement.lang = "vi";
+    taiLieu.title = tieuDe;
+    const kieu = taiLieu.createElement("style");
+    kieu.textContent = `
       @page { size: 80mm 180mm; margin: 5mm; }
       * { box-sizing: border-box; }
       body { margin: 0; color: #000; background: #fff; font: 13px Arial, sans-serif; }
@@ -104,46 +104,46 @@ window.CineSnackPrint = (() => {
        .ticket-qr { width: 36mm; height: 36mm; margin: 3mm auto; }
       small { display: block; padding-top: 10px; border-top: 1px dashed; }
     `;
-    doc.head.append(style);
-    for (const card of cards) {
-      doc.body.append(doc.importNode(card, true));
+    taiLieu.head.append(kieu);
+    for (const thePhim of cacThe) {
+      taiLieu.body.append(taiLieu.importNode(thePhim, true));
     }
-    frame.contentWindow.addEventListener("afterprint", () => frame.remove(), {
+    khung.contentWindow.addEventListener("afterprint", () => khung.remove(), {
       once: true,
     });
-    await doc.fonts.ready;
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
+    await taiLieu.fonts.ready;
+    khung.contentWindow.focus();
+    khung.contentWindow.print();
   }
-  function printIssued(ticket) {
-    return printCards([ticketCard(ticket)], "Vé ghế " + ticket.seatCode);
+  function inVeDaPhat(ve) {
+    return inThe([theVe(ve)], "Vé ghế " + ve.seatCode);
   }
-  function ticketsButton(tickets, run) {
-    const b = e("button", "In vé từng ghế", "nut phu");
-    b.type = "button";
-    b.addEventListener("click", () => run(b, async () => {
-      const printable = tickets.filter(t => t.status === "DA_THANH_TOAN" && !t.printed);
-      if (!printable.length) throw new Error("Không còn vé đủ điều kiện in.");
+  function nutInVe(ve, thucHien) {
+    const nut = suKien("button", "In vé từng ghế", "nut phu");
+    nut.type = "button";
+    nut.addEventListener("click", () => thucHien(nut, async () => {
+      const coTheIn = ve.filter(ve => ve.status === "DA_THANH_TOAN" && !ve.printed);
+      if (!coTheIn.length) throw new Error("Không còn vé đủ điều kiện in.");
       // Validate barcode generation before consuming any print claims.
-      printable.forEach(ticketCard);
-      const results = await CineSnackApi.goi("/api/staff/tickets/issue-batch", {
-        method: "POST", body: { codes: printable.map(t => t.code) },
+      coTheIn.forEach(theVe);
+      const ketQua = await CineSnackApi.goi("/api/staff/tickets/issue-batch", {
+        method: "POST", body: { codes: coTheIn.map(ve => ve.code) },
       });
-      await printCards(results.map(r => ticketCard(r.ticket)), "CineSnack · Vé từng ghế");
+      await inThe(ketQua.map(ketQua => theVe(ketQua.ticket)), "CineSnack · Vé từng ghế");
     }));
-    return b;
+    return nut;
   }
-  function invoiceButton(invoice) {
-    const b = e(
+  function nutInHoaDon(hoaDon) {
+    const nut = suKien(
       "button",
-      invoice.type === "VE" ? "In hóa đơn vé" : "In hóa đơn bỏng nước",
+      hoaDon.type === "VE" ? "In hóa đơn vé" : "In hóa đơn bỏng nước",
       "nut phu",
     );
-    b.type = "button";
-    b.addEventListener("click", () =>
-      printCards([invoiceCard(invoice)], "CineSnack · " + invoice.code),
+    nut.type = "button";
+    nut.addEventListener("click", () =>
+      inThe([theHoaDon(hoaDon)], "CineSnack · " + hoaDon.code),
     );
-    return b;
+    return nut;
   }
-  return { printIssued, invoiceButton, ticketsButton };
+  return { printIssued: inVeDaPhat, invoiceButton: nutInHoaDon, ticketsButton: nutInVe };
 })();

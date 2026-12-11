@@ -2,13 +2,13 @@
 (async () => {
   async function layPhimChoBanner() {
     const ketQua = [];
-    const size = 100;
-    for (let page = 0; ; page++) {
-      const ds = await CineSnackApi.goi(
-        `/api/movies?status=DANG_CHIEU&page=${page}&size=${size}`,
+    const kichThuoc = 100;
+    for (let trang = 0; ; trang++) {
+      const danhSach = await CineSnackApi.goi(
+        `/api/movies?status=DANG_CHIEU&page=${trang}&size=${kichThuoc}`,
       );
-      ketQua.push(...ds.filter((phim) => phim.status === "DANG_CHIEU"));
-      if (ds.length < size) return ketQua;
+      ketQua.push(...danhSach.filter((phim) => phim.status === "DANG_CHIEU"));
+      if (danhSach.length < kichThuoc) return ketQua;
     }
   }
   function khoiTaoSlide(phimDangChieu) {
@@ -25,9 +25,9 @@
       return;
     }
     const giamChuyenDong = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let hienTai = 0, yeuCauAnh = 0, dangTaiAnh = false, timer;
+    let hienTai = 0, yeuCauAnh = 0, dangTaiAnh = false, henGio;
     const cham = document.querySelector("#banner-cham");
-    for (let i = 0; i < Math.min(5, phimDangChieu.length); i++)
+    for (let chiSo = 0; chiSo < Math.min(5, phimDangChieu.length); chiSo++)
       cham.append(document.createElement("span"));
     async function hienPhim() {
       const yeuCau = ++yeuCauAnh;
@@ -55,8 +55,8 @@
       datVe.href = "booking.html?phim=" + encodeURIComponent(phim.id);
       viTri.textContent = `${hienTai + 1} / ${phimDangChieu.length}`;
       const dau = Math.min(Math.max(0, hienTai - 2), phimDangChieu.length - cham.children.length);
-      Array.from(cham.children).forEach((node, index) => {
-        node.classList.toggle("hien-tai", index + dau === hienTai);
+      Array.from(cham.children).forEach((nutCham, chiSo) => {
+        nutCham.classList.toggle("hien-tai", chiSo + dau === hienTai);
       });
       banner.hidden = false;
       datLich();
@@ -66,9 +66,9 @@
       hienPhim();
     }
     function datLich() {
-      clearInterval(timer);
+      clearInterval(henGio);
       if (giamChuyenDong.matches || document.hidden || phimDangChieu.length < 2) return;
-      timer = setInterval(() => {
+      henGio = setInterval(() => {
         if (
           !dangTaiAnh &&
           !datVe.matches(":hover") &&
@@ -85,63 +85,63 @@
     dieuKhien.hidden = phimDangChieu.length < 2;
     hienPhim();
   }
-  function hienDanhSach(box, films, dangChieu) {
-    const cards = films.map((p) => {
-      const card = document.createElement("article");
-      card.className = "the-phim";
-      const chiTiet = "movies.html?phim=" + encodeURIComponent(p.id);
-      const a = document.createElement("a");
-      a.className = "anh";
-      a.href = chiTiet;
-      const img = document.createElement("img");
-      img.addEventListener("error", () => {
-        img.src = "../assets/images/poster-placeholder.svg";
+  function hienDanhSach(khung, phim, dangChieu) {
+    const thePhim = phim.map((phim) => {
+      const thePhim = document.createElement("article");
+      thePhim.className = "the-phim";
+      const chiTiet = "movies.html?phim=" + encodeURIComponent(phim.id);
+      const lienKet = document.createElement("a");
+      lienKet.className = "anh";
+      lienKet.href = chiTiet;
+      const anh = document.createElement("img");
+      anh.addEventListener("error", () => {
+        anh.src = "../assets/images/poster-placeholder.svg";
       }, { once: true });
-      img.src = CineSnack.poster(p.posterUrl);
-      img.alt = "Thông tin phim " + p.name;
-      img.width = 500;
-      img.height = 750;
-      img.loading = "lazy";
-      a.append(img);
-      const h = document.createElement("h3");
+      anh.src = CineSnack.poster(phim.posterUrl);
+      anh.alt = "Thông tin phim " + phim.name;
+      anh.width = 500;
+      anh.height = 750;
+      anh.loading = "lazy";
+      lienKet.append(anh);
+      const tieuDe = document.createElement("h3");
       const ten = document.createElement("a");
       ten.href = chiTiet;
-      ten.textContent = p.name;
-      h.append(ten);
+      ten.textContent = phim.name;
+      tieuDe.append(ten);
       const thongTin = document.createElement("p");
       thongTin.className = "thoi-luong";
-      thongTin.textContent = [p.duration ? p.duration + " phút" : "", p.ageRating].filter(Boolean).join(" · ");
-      card.append(a, h, thongTin);
+      thongTin.textContent = [phim.duration ? phim.duration + " phút" : "", phim.ageRating].filter(Boolean).join(" · ");
+      thePhim.append(lienKet, tieuDe, thongTin);
       if (dangChieu) {
         const dat = document.createElement("a");
         dat.className = "nut";
-        dat.href = "booking.html?phim=" + encodeURIComponent(p.id);
+        dat.href = "booking.html?phim=" + encodeURIComponent(phim.id);
         dat.textContent = "Đặt vé";
-        dat.setAttribute("aria-label", "Đặt vé " + p.name);
-        card.append(dat);
+        dat.setAttribute("aria-label", "Đặt vé " + phim.name);
+        thePhim.append(dat);
       }
-      return card;
+      return thePhim;
     });
-    box.replaceChildren(...cards);
+    khung.replaceChildren(...thePhim);
   }
-  function taiNhom(box, trangThai, layPhim, gioiHan, dangChieu) {
+  function taiNhom(khung, trangThai, layPhim, gioiHan, dangChieu) {
     async function tai() {
       trangThai.textContent = "Đang tải phim…";
       try {
-        const films = await layPhim();
-        if (dangChieu) khoiTaoSlide(films);
-        hienDanhSach(box, films.slice(0, gioiHan), dangChieu);
-        trangThai.textContent = films.length ? "" : "Chưa có phim trong danh mục.";
+        const phim = await layPhim();
+        if (dangChieu) khoiTaoSlide(phim);
+        hienDanhSach(khung, phim.slice(0, gioiHan), dangChieu);
+        trangThai.textContent = phim.length ? "" : "Chưa có phim trong danh mục.";
       } catch {
-        const retry = document.createElement("button");
-        retry.type = "button";
-        retry.className = "nut phu";
-        retry.textContent = "Thử tải lại";
-        retry.addEventListener("click", () => {
+        const nutThuLai = document.createElement("button");
+        nutThuLai.type = "button";
+        nutThuLai.className = "nut phu";
+        nutThuLai.textContent = "Thử tải lại";
+        nutThuLai.addEventListener("click", () => {
           trangThai.closest("section").querySelector(".chu-lien-ket").focus();
           tai();
         }, { once: true });
-        trangThai.replaceChildren("Không tải được phim. ", retry);
+        trangThai.replaceChildren("Không tải được phim. ", nutThuLai);
       }
     }
     return tai();
