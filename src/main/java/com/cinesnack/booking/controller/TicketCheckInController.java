@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/staff/tickets")
 public class TicketCheckInController {
 
-    private final TicketCheckInService service;
+    private final TicketCheckInService dichVu;
 
-    public TicketCheckInController(TicketCheckInService service) {
-        this.service = service;
+    public TicketCheckInController(TicketCheckInService dichVu) {
+        this.dichVu = dichVu;
     }
 
     public record Request(
@@ -21,11 +21,11 @@ public class TicketCheckInController {
     ) {}
 
     @PostMapping("/scan")
-    public TicketCheckInService.Result checkIn(
-        @Valid @RequestBody Request request,
+    public TicketCheckInService.Result kiemVe(
+        @Valid @RequestBody Request yeuCau,
         Principal user
     ) {
-        return service.checkIn(request.code(), user.getName());
+        return dichVu.kiemVe(yeuCau.code(), user.getName());
     }
 
     public record BatchRequest(
@@ -34,17 +34,17 @@ public class TicketCheckInController {
     ) {}
 
     @PostMapping("/issue-batch")
-    public java.util.List<TicketCheckInService.PrintResult> issueBatch(
-        @Valid @RequestBody BatchRequest request, Principal user
+    public java.util.List<TicketCheckInService.PrintResult> phatHanhLoat(
+        @Valid @RequestBody BatchRequest yeuCau, Principal user
     ) {
-        return service.issueBatch(request.codes(), user.getName());
+        return dichVu.phatHanhLoat(yeuCau.codes(), user.getName());
     }
 
     @PostMapping("/issue")
-    public TicketCheckInService.PrintResult issue(
-        @Valid @RequestBody Request request,
+    public TicketCheckInService.PrintResult phatHanhVe(
+        @Valid @RequestBody Request yeuCau,
         Principal user
     ) {
-        return service.issue(request.code(), user.getName());
+        return dichVu.phatHanhVe(yeuCau.code(), user.getName());
     }
 }

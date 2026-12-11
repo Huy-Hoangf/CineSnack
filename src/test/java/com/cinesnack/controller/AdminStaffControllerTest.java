@@ -15,35 +15,35 @@ import org.springframework.web.server.ResponseStatusException;
 class AdminStaffControllerTest {
 
     final AdminStaffRepository repository = mock(AdminStaffRepository.class);
-    final UserService users = mock(UserService.class);
+    final UserService dichVuNguoiDung = mock(UserService.class);
     final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
     final AdminStaffController controller = new AdminStaffController(
         repository,
-        users,
+        dichVuNguoiDung,
         encoder
     );
     final Principal admin = () -> "admin@example.com";
 
     AdminStaffControllerTest() {
-        when(users.layTaiKhoanHoatDong(admin.getName())).thenReturn(
+        when(dichVuNguoiDung.layTaiKhoanHoatDong(admin.getName())).thenReturn(
             new User(1, admin.getName(), "", "QUAN_TRI", "HOAT_DONG")
         );
     }
 
     @Test
-    void rejectsPasswordsOver72Utf8BytesBeforeEncodingOrSaving() {
+    void tuChoiMatKhauQua72ByteTruocKhiMaHoaVaLuu() {
         for (String password : new String[] {
             "x".repeat(73),
             "ế".repeat(25),
         }) {
-            var request = new AdminStaffController.Create(
+            var yeuCau = new AdminStaffController.Create(
                 "Nhân viên",
                 "staff@example.com",
                 password,
                 "NHAN_VIEN"
             );
             var error = assertThrows(ResponseStatusException.class, () ->
-                controller.create(request, admin)
+                controller.taoNhanVien(yeuCau, admin)
             );
             assertEquals(400, error.getStatusCode().value());
         }
@@ -51,9 +51,9 @@ class AdminStaffControllerTest {
     }
 
     @Test
-    void acceptsExactly72BytesAndStoresOnlyTheHash() {
+    void chapNhanDung72ByteVaChiLuuMaBam() {
         String password = "x".repeat(72);
-        controller.create(
+        controller.taoNhanVien(
             new AdminStaffController.Create(
                 "Nhân viên",
                 "STAFF@example.com",
@@ -63,7 +63,7 @@ class AdminStaffControllerTest {
             admin
         );
         var hash = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(repository).create(
+        verify(repository).taoNhanVien(
             eq("Nhân viên"),
             eq("staff@example.com"),
             hash.capture(),

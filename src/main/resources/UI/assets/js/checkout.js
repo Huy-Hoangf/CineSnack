@@ -1,72 +1,72 @@
 "use strict";
 (async () => {
-  const g = CineSnack.layGio(),
+  const gio = CineSnack.layGio(),
     loi = document.querySelector("#thanh-toan-loi");
-  if (!CineSnack.gioHopLe(g)) {
+  if (!CineSnack.gioHopLe(gio)) {
     document.querySelector("#trong-thanh-toan").hidden = false;
     return;
   }
   document.querySelector("#thanh-toan-noi-dung").hidden = false;
-  CineSnack.hienTomTat(g);
-  document.querySelector("#sua-dat-ve").href = g.phim
-    ? "booking.html?phim=" + g.phim.id
+  CineSnack.hienTomTat(gio);
+  document.querySelector("#sua-dat-ve").href = gio.phim
+    ? "booking.html?phim=" + gio.phim.id
     : "booking.html";
   document.querySelector("#xac-nhan-phim").textContent =
-    g.phim?.name || "Đơn bắp nước";
-  document.querySelector("#xac-nhan-suat").textContent = g.suat
-    ? CineSnack.dinhDangSuat(g.suat.startsAt) + " · " + g.suat.roomName
+    gio.phim?.name || "Đơn bắp nước";
+  document.querySelector("#xac-nhan-suat").textContent = gio.suat
+    ? CineSnack.dinhDangSuat(gio.suat.startsAt) + " · " + gio.suat.roomName
     : "Không đặt vé";
-  document.querySelector("#xac-nhan-ghe").textContent = g.ghe.length
-    ? g.ghe.map((ghe) => ghe.code).join(", ")
+  document.querySelector("#xac-nhan-ghe").textContent = gio.ghe.length
+    ? gio.ghe.map((ghe) => ghe.code).join(", ")
     : "Không đặt vé";
   document.querySelector("#xac-nhan-tong").textContent = CineSnack.dinhDangTien(
-    CineSnack.tinhTien(g).tong,
+    CineSnack.tinhTien(gio).tong,
   );
   document.querySelector("#xac-nhan-sua").href =
     document.querySelector("#sua-dat-ve").href;
-  const form = document.querySelector("#thanh-toan-bieu-mau"),
-    nut = form.querySelector("button[type=submit]"),
-    email = document.querySelector("#khach-email"),
-    qrDialog = document.querySelector("#checkout-qr-dialog"),
-    openQr = document.querySelector("#checkout-open-qr"),
-    downloadQr = document.querySelector("#checkout-download-qr"),
-    qrStatus = document.querySelector("#checkout-qr-action-status");
-  const hienNutThanhToan = (total) => {
-    nut.textContent = state.user?.role === "NHAN_VIEN" ? "Tạo đơn tại quầy" : "Thanh toán " + total;
+  const bieuMau = document.querySelector("#thanh-toan-bieu-mau"),
+    nut = bieuMau.querySelector("button[type=submit]"),
+    oEmail = document.querySelector("#khach-email"),
+    hopQr = document.querySelector("#checkout-qr-dialog"),
+    nutMoQr = document.querySelector("#checkout-open-qr"),
+    nutTaiQr = document.querySelector("#checkout-download-qr"),
+    trangThaiQr = document.querySelector("#checkout-qr-action-status");
+  const hienNutThanhToan = (tongTien) => {
+    nut.textContent = trangThai.user?.role === "NHAN_VIEN" ? "Tạo đơn tại quầy" : "Thanh toán " + tongTien;
   };
-  const state = { user: undefined, gui: false, maDaTao: undefined, khongRo: false, appliedCode: "", previewVersion: 0, previewing: false };
-  const voucher = document.querySelector("#checkout-discount"),
-    codeInput = document.querySelector("#discount-code"),
-    apply = document.querySelector("#discount-apply"),
-    remove = document.querySelector("#discount-remove"),
-    status = document.querySelector("#discount-status");
-  const qr = CineSnackCheckout.createQrDialog({ state, g, loi, email, qrDialog, openQr, downloadQr, qrStatus });
-  const payment = CineSnackCheckout.createPayment({ state, g, loi, form, nut, email, voucher, codeInput, status, openQr, watchDeadline: qr.watchDeadline, hienQr: qr.hienQr });
-  CineSnackCheckout.createDiscount({ state, g, nut, email, voucher, codeInput, apply, remove, status, hienNutThanhToan, orderBody: payment.orderBody });
+  const trangThai = { user: undefined, gui: false, maDaTao: undefined, khongRo: false, appliedCode: "", previewVersion: 0, previewing: false };
+  const khungUuDai = document.querySelector("#checkout-discount"),
+    oNhapMa = document.querySelector("#discount-code"),
+    nutApDung = document.querySelector("#discount-apply"),
+    nutGoMa = document.querySelector("#discount-remove"),
+    trangThaiUuDai = document.querySelector("#discount-status");
+  const maQr = CineSnackCheckout.taoHopQr({ state: trangThai, g: gio, loi, email: oEmail, qrDialog: hopQr, openQr: nutMoQr, downloadQr: nutTaiQr, qrStatus: trangThaiQr });
+  const thanhToan = CineSnackCheckout.taoThanhToan({ state: trangThai, g: gio, loi, form: bieuMau, nut, email: oEmail, voucher: khungUuDai, codeInput: oNhapMa, status: trangThaiUuDai, openQr: nutMoQr, watchDeadline: maQr.theoDoiHan, hienQr: maQr.hienQr });
+  const uuDai = CineSnackCheckout.taoUuDai({ state: trangThai, g: gio, nut, email: oEmail, voucher: khungUuDai, codeInput: oNhapMa, apply: nutApDung, remove: nutGoMa, status: trangThaiUuDai, hienNutThanhToan, orderBody: thanhToan.taoNoiDungDon });
   nut.disabled = true;
   try {
-    state.user = await CineSnackApi.taiKhoan();
+    trangThai.user = await CineSnackApi.taiKhoan();
     if (
-      state.user?.role === "QUAN_TRI" ||
-      (state.user?.role === "NHAN_VIEN" &&
+      trangThai.user?.role === "QUAN_TRI" ||
+      (trangThai.user?.role === "NHAN_VIEN" &&
         new URLSearchParams(location.search).get("mode") !== "counter")
     ) {
       location.replace("booking.html");
       return;
     }
-    if (state.user?.role === "NHAN_VIEN") {
+    if (trangThai.user?.role === "NHAN_VIEN") {
       document.querySelector("#counter-total").hidden = false;
       document.querySelector("#counter-total strong").textContent =
-        CineSnack.dinhDangTien(CineSnack.tinhTien(g).tong);
+        CineSnack.dinhDangTien(CineSnack.tinhTien(gio).tong);
       document.querySelector("#sua-dat-ve").href +=
-        (g.phim ? "&" : "?") + "mode=counter";
+        (gio.phim ? "&" : "?") + "mode=counter";
       document.querySelector("#xac-nhan-sua").href =
         document.querySelector("#sua-dat-ve").href;
     }
-    if (state.user) email.value = state.user.email;
-    if (state.user?.role === "NHAN_VIEN") {
-      email.value = "";
-      email.required = false;
+    if (trangThai.user) oEmail.value = trangThai.user.email;
+    if (trangThai.user?.role === "NHAN_VIEN") {
+      oEmail.value = "";
+      oEmail.required = false;
       document.querySelector("#khach-email-label").textContent =
         "Email khách (không bắt buộc)";
       document.querySelector("#khach-email-help").textContent =
@@ -76,19 +76,24 @@
       document.querySelector("#checkout-payment-note").textContent =
         "Chọn cách khách thanh toán. Nhân viên xác nhận sau khi đã nhận tiền.";
       document.querySelector("#checkout-staff-method").hidden = false;
-    } else if (!state.user) {
+    } else if (!trangThai.user) {
       document.querySelector("#checkout-guest-note").hidden = false;
       document.querySelector("#checkout-guest-note").textContent =
         "Bạn đang đặt với tư cách khách. Nhập email để tiếp tục, không cần đăng nhập.";
       document.querySelector("#checkout-login").hidden = false;
     }
-    voucher.hidden = state.user?.role === "NHAN_VIEN";
+    khungUuDai.hidden = trangThai.user?.role === "NHAN_VIEN";
+    if (trangThai.user?.role === "KHACH_HANG") {
+      oNhapMa.disabled = true;
+      try { await uuDai.lamMoiUuDaiThanhVien(); }
+      finally { oNhapMa.disabled = false; }
+    }
     hienNutThanhToan(document.querySelector("#tom-tat-tong").textContent);
     nut.disabled = false;
   } catch (e) {
     loi.textContent = e.message;
     nut.disabled = true;
   }
-  qr.attach();
-  payment.attach();
+  maQr.ganSuKien();
+  thanhToan.ganSuKien();
 })();

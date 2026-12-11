@@ -1,67 +1,67 @@
 "use strict";
 window.CineSnackTheater = window.CineSnackTheater || {};
-window.CineSnackTheater.camera = (context) => {
-  const { layPhanTu } = context;
-  let cameraControls = null,
-    cameraSession = 0;
-  function stopCamera(message = "") {
-    cameraSession++;
-    cameraControls?.stop();
-    cameraControls = null;
+window.CineSnackTheater.camera = (nguCanh) => {
+  const { layPhanTu } = nguCanh;
+  let dieuKhienCamera = null,
+    phienCamera = 0;
+  function dungCamera(thongDiep = "") {
+    phienCamera++;
+    dieuKhienCamera?.stop();
+    dieuKhienCamera = null;
     layPhanTu("ticket-camera").hidden = true;
-    layPhanTu("ticket-camera-status").textContent = message;
+    layPhanTu("ticket-camera-status").textContent = thongDiep;
   }
-  async function startCamera(inputId) {
-    stopCamera();
+  async function batCamera(maONhap) {
+    dungCamera();
     if (!navigator.mediaDevices?.getUserMedia || !window.ZXingBrowser) {
       layPhanTu("ticket-camera-status").textContent =
         "Trình duyệt không mở được camera. Bạn vẫn có thể nhập mã vé.";
       return;
     }
-    const session = cameraSession;
+    const phien = phienCamera;
     const video = layPhanTu("ticket-camera-video");
     layPhanTu("ticket-camera").hidden = false;
     layPhanTu("ticket-camera-status").textContent =
       "Đưa mã QR hoặc mã vạch trên vé vào khung hình.";
     try {
-      const reader = new ZXingBrowser.BrowserMultiFormatReader();
-      reader.possibleFormats = [ZXingBrowser.BarcodeFormat.QR_CODE, ZXingBrowser.BarcodeFormat.CODE_128];
-      const controls = await reader.decodeFromVideoDevice(
+      const boDoc = new ZXingBrowser.BrowserMultiFormatReader();
+      boDoc.possibleFormats = [ZXingBrowser.BarcodeFormat.QR_CODE, ZXingBrowser.BarcodeFormat.CODE_128];
+      const dieuKhien = await boDoc.decodeFromVideoDevice(
         undefined,
         video,
-        (result, _error, controls) => {
-          if (!result || session !== cameraSession) return;
-          const code = result.getText().trim();
-          if (!/^[A-Za-z0-9]{1,30}$/.test(code)) return;
-          controls.stop();
-          stopCamera("Đã đọc mã " + code + ". Kiểm tra rồi bấm nút xác nhận.");
-          const input = layPhanTu(inputId);
-          input.value = code;
-          input.focus();
+        (ketQua, _loi, dieuKhien) => {
+          if (!ketQua || phien !== phienCamera) return;
+          const ma = ketQua.getText().trim();
+          if (!/^[A-Za-z0-9]{1,30}$/.test(ma)) return;
+          dieuKhien.stop();
+          dungCamera("Đã đọc mã " + ma + ". Kiểm tra rồi bấm nút xác nhận.");
+          const oNhap = layPhanTu(maONhap);
+          oNhap.value = ma;
+          oNhap.focus();
         },
       );
-      if (session === cameraSession) cameraControls = controls;
-      else controls.stop();
+      if (phien === phienCamera) dieuKhienCamera = dieuKhien;
+      else dieuKhien.stop();
     } catch {
-      if (session === cameraSession) {
-        stopCamera(
+      if (phien === phienCamera) {
+        dungCamera(
           "Không thể mở camera. Kiểm tra quyền truy cập hoặc nhập mã vé.",
         );
       }
     }
   }
   layPhanTu("issue-camera-start").addEventListener("click", () =>
-    startCamera("issue-code"),
+    batCamera("issue-code"),
   );
   layPhanTu("checkin-camera-start").addEventListener("click", () =>
-    startCamera("ticket-code"),
+    batCamera("ticket-code"),
   );
   layPhanTu("ticket-camera-stop").addEventListener("click", () =>
-    stopCamera("Camera đã tắt."),
+    dungCamera("Camera đã tắt."),
   );
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stopCamera();
+    if (document.hidden) dungCamera();
   });
-  window.addEventListener("beforeunload", () => stopCamera());
-  return { startCamera, stopCamera };
+  window.addEventListener("beforeunload", () => dungCamera());
+  return { startCamera: batCamera, stopCamera: dungCamera };
 };

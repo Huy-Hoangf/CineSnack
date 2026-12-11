@@ -1,144 +1,144 @@
 "use strict";
 window.CineSnackOrderQr = (() => {
-  function element(tag, text) {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    return node;
+  function taoPhanTu(the, vanBan) {
+    const phanTu = document.createElement(the);
+    if (vanBan !== undefined) phanTu.textContent = vanBan;
+    return phanTu;
   }
-  function showSuccess({ hasEmail, hasTickets, orderUrl }) {
-    const dialog = element("dialog");
-    dialog.id = "payment-success-dialog";
-    dialog.className = "welcome-dialog";
-    dialog.setAttribute("aria-labelledby", "payment-success-title");
-    dialog.setAttribute("aria-describedby", "payment-success-message");
+  function hienThanhCong({ hasEmail: coEmail, hasTickets: coVe, orderUrl: duongDanDon }) {
+    const hopThoai = taoPhanTu("dialog");
+    hopThoai.id = "payment-success-dialog";
+    hopThoai.className = "welcome-dialog";
+    hopThoai.setAttribute("aria-labelledby", "payment-success-title");
+    hopThoai.setAttribute("aria-describedby", "payment-success-message");
 
-    const title = element("h2", "Bạn đã thanh toán thành công");
-    title.id = "payment-success-title";
-    const message = element("p", hasEmail
-      ? hasTickets
+    const tieuDe = taoPhanTu("h2", "Bạn đã thanh toán thành công");
+    tieuDe.id = "payment-success-title";
+    const thongDiep = taoPhanTu("p", coEmail
+      ? coVe
         ? "Vui lòng kiểm tra email để nhận thông tin vé."
         : "Vui lòng kiểm tra email để nhận thông tin đơn hàng."
       : "Bạn có thể xem thông tin đơn hàng ngay.");
-    message.id = "payment-success-message";
+    thongDiep.id = "payment-success-message";
 
-    const actions = element("form");
-    actions.method = "dialog";
-    actions.className = "welcome-actions";
-    const view = element(orderUrl ? "a" : "button", "Xem đơn");
-    view.className = "nut";
-    if (orderUrl) view.href = orderUrl;
-    else view.type = "submit";
-    view.setAttribute("autofocus", "");
-    actions.append(view);
-    if (orderUrl) {
-      const close = element("button", "Đóng");
-      close.type = "submit";
-      close.className = "nut phu";
-      actions.append(close);
+    const hanhDong = taoPhanTu("form");
+    hanhDong.method = "dialog";
+    hanhDong.className = "welcome-actions";
+    const khungXem = taoPhanTu(duongDanDon ? "a" : "button", "Xem đơn");
+    khungXem.className = "nut";
+    if (duongDanDon) khungXem.href = duongDanDon;
+    else khungXem.type = "submit";
+    khungXem.setAttribute("autofocus", "");
+    hanhDong.append(khungXem);
+    if (duongDanDon) {
+      const nutDong = taoPhanTu("button", "Đóng");
+      nutDong.type = "submit";
+      nutDong.className = "nut phu";
+      hanhDong.append(nutDong);
     }
-    dialog.append(title, message, actions);
-    dialog.addEventListener("close", () => dialog.remove(), { once: true });
-    document.body.append(dialog);
-    dialog.showModal();
+    hopThoai.append(tieuDe, thongDiep, hanhDong);
+    hopThoai.addEventListener("close", () => hopThoai.remove(), { once: true });
+    document.body.append(hopThoai);
+    hopThoai.showModal();
   }
-  function create(order, prefix, onExpire = () => {}, onStatus) {
-    const node = element("section");
-    node.className = "invoice order-payment-qr";
-    const countdown = element("output");
-    countdown.setAttribute("role", "timer");
-    const time = element("p", "Thời gian giữ chỗ còn lại: ");
-    time.append(countdown);
-    const content = element("div");
-    node.append(element("h3", "QR chuyển khoản đúng tổng tiền"), time, content);
-    let deadline, disposed = false, pngUrl = null, stopWatchingPayment;
-    function dispose() {
-      disposed = true;
-      deadline?.stop();
-      stopWatchingPayment?.();
-      content.replaceChildren();
-      if (pngUrl) URL.revokeObjectURL(pngUrl);
-      pngUrl = null;
-      window.removeEventListener("pagehide", dispose);
-      document.removeEventListener("visibilitychange", refresh);
+  function tao(donHang, tienTo, khiHetHan = () => {}, khiDoiTrangThai) {
+    const phanTu = taoPhanTu("section");
+    phanTu.className = "invoice order-payment-qr";
+    const demNguoc = taoPhanTu("output");
+    demNguoc.setAttribute("role", "timer");
+    const thoiGian = taoPhanTu("p", "Thời gian giữ chỗ còn lại: ");
+    thoiGian.append(demNguoc);
+    const noiDung = taoPhanTu("div");
+    phanTu.append(taoPhanTu("h3", "QR chuyển khoản đúng tổng tiền"), thoiGian, noiDung);
+    let hanChot, daDong = false, duongDanPng = null, dungTheoDoiThanhToan;
+    function dong() {
+      daDong = true;
+      hanChot?.stop();
+      dungTheoDoiThanhToan?.();
+      noiDung.replaceChildren();
+      if (duongDanPng) URL.revokeObjectURL(duongDanPng);
+      duongDanPng = null;
+      window.removeEventListener("pagehide", dong);
+      document.removeEventListener("visibilitychange", nutLamMoi);
     }
-    function refresh() {
-      if (!document.hidden) deadline?.refresh();
+    function nutLamMoi() {
+      if (!document.hidden) hanChot?.refresh();
     }
-    function start(expiresAt, serverTime, requestedAt) {
-      deadline?.stop();
-      deadline = CineSnackDeadline.start({ expiresAt, serverTime, requestedAt,
-        onTick(text) {
-          countdown.textContent = text;
-          if (!node.isConnected) dispose();
+    function batDau(lucHetHan, gioMayChu, lucYeuCau) {
+      hanChot?.stop();
+      hanChot = CineSnackDeadline.start({ expiresAt: lucHetHan, serverTime: gioMayChu, requestedAt: lucYeuCau,
+        onTick(vanBan) {
+          demNguoc.textContent = vanBan;
+          if (!phanTu.isConnected) dong();
         },
         onExpire() {
-          stopWatchingPayment?.();
-          if (pngUrl) URL.revokeObjectURL(pngUrl);
-          pngUrl = null;
-          content.replaceChildren(element("p", "Đã hết thời gian giữ chỗ. Không chuyển tiền cho đơn này. Mở lại đơn để xem trạng thái."));
-          onExpire();
+          dungTheoDoiThanhToan?.();
+          if (duongDanPng) URL.revokeObjectURL(duongDanPng);
+          duongDanPng = null;
+          noiDung.replaceChildren(taoPhanTu("p", "Đã hết thời gian giữ chỗ. Không chuyển tiền cho đơn này. Mở lại đơn để xem trạng thái."));
+          khiHetHan();
         },
       });
-      if (disposed) deadline.stop();
+      if (daDong) hanChot.stop();
     }
-    function active() { return !disposed && node.isConnected && deadline?.isActive(); }
-    async function activate() {
-      window.addEventListener("pagehide", dispose);
-      document.addEventListener("visibilitychange", refresh);
+    function dangHoatDong() { return !daDong && phanTu.isConnected && hanChot?.isActive(); }
+    async function kichHoat() {
+      window.addEventListener("pagehide", dong);
+      document.addEventListener("visibilitychange", nutLamMoi);
       try {
-        countdown.textContent = "Đang kiểm tra thời hạn…";
-        const requestedAt = Date.now();
-        const qr = await CineSnackApi.goi(`${prefix}/${encodeURIComponent(order.code)}/payment-qr`);
-        if (disposed || !node.isConnected) return;
-        start(qr.expiresAt || order.expiresAt, qr.serverTime, requestedAt);
-        if (!active()) return;
-        const image = element("img");
-        Object.assign(image, { width:260, height:260, crossOrigin:"anonymous", alt:`QR chuyển khoản ${CineSnack.dinhDangTien(qr.amount)}, nội dung ${qr.content}` });
-        const download = element("a", "Tải ảnh QR (PNG)");
-        download.className = "nut phu";
-        download.hidden = true;
-        image.addEventListener("load", async () => {
-          if (!active()) return;
+        demNguoc.textContent = "Đang kiểm tra thời hạn…";
+        const lucYeuCau = Date.now();
+        const maQr = await CineSnackApi.goi(`${tienTo}/${encodeURIComponent(donHang.code)}/payment-qr`);
+        if (daDong || !phanTu.isConnected) return;
+        batDau(maQr.expiresAt || donHang.expiresAt, maQr.serverTime, lucYeuCau);
+        if (!dangHoatDong()) return;
+        const hinhAnh = taoPhanTu("img");
+        Object.assign(hinhAnh, { width:260, height:260, crossOrigin:"anonymous", alt:`QR chuyển khoản ${CineSnack.dinhDangTien(maQr.amount)}, nội dung ${maQr.content}` });
+        const taiXuong = taoPhanTu("a", "Tải ảnh QR (PNG)");
+        taiXuong.className = "nut phu";
+        taiXuong.hidden = true;
+        hinhAnh.addEventListener("load", async () => {
+          if (!dangHoatDong()) return;
           try {
-            const url = await CineSnack.qrPngUrl(image);
-            if (!active()) { URL.revokeObjectURL(url); return; }
-            pngUrl = url;
-            download.href = url;
-            download.download = `CineSnack-${order.code}.png`;
-            download.hidden = false;
+            const duongDan = await CineSnack.qrPngUrl(hinhAnh);
+            if (!dangHoatDong()) { URL.revokeObjectURL(duongDan); return; }
+            duongDanPng = duongDan;
+            taiXuong.href = duongDan;
+            taiXuong.download = `CineSnack-${donHang.code}.png`;
+            taiXuong.hidden = false;
           } catch {
-            if (active()) content.append(element("p", "Không tạo được ảnh PNG. Bạn vẫn có thể quét QR."));
+            if (dangHoatDong()) noiDung.append(taoPhanTu("p", "Không tạo được ảnh PNG. Bạn vẫn có thể quét QR."));
           }
         });
-        image.addEventListener("error", () => {
-          if (!active()) return;
-          image.remove();
-          content.append(element("p", "Không tải được QR. Mở lại đơn để thử lại."));
+        hinhAnh.addEventListener("error", () => {
+          if (!dangHoatDong()) return;
+          hinhAnh.remove();
+          noiDung.append(taoPhanTu("p", "Không tải được QR. Mở lại đơn để thử lại."));
         });
-        image.src = qr.imageUrl;
-        content.replaceChildren(image,
-          element("p", `${qr.bankName || "Ngân hàng"} · ${qr.accountNo} · ${qr.accountName || ""}`),
-          element("p", `Số tiền: ${CineSnack.dinhDangTien(qr.amount)} · Nội dung: ${qr.content}`),
-          element("p", qr.autoConfirm
+        hinhAnh.src = maQr.imageUrl;
+        noiDung.replaceChildren(hinhAnh,
+          taoPhanTu("p", `${maQr.bankName || "Ngân hàng"} · ${maQr.accountNo} · ${maQr.accountName || ""}`),
+          taoPhanTu("p", `Số tiền: ${CineSnack.dinhDangTien(maQr.amount)} · Nội dung: ${maQr.content}`),
+          taoPhanTu("p", maQr.autoConfirm
             ? "CineSnack sẽ tự cập nhật khi nhận được giao dịch."
-            : "Sau khi chuyển tiền, chờ nhân viên đối chiếu và xác nhận."), download);
-        if (qr.autoConfirm && onStatus) {
-          stopWatchingPayment = CineSnackDeadline.watchOrder(
-            `${prefix}/${encodeURIComponent(order.code)}`,
-            onStatus,
+            : "Sau khi chuyển tiền, chờ nhân viên đối chiếu và xác nhận."), taiXuong);
+        if (maQr.autoConfirm && khiDoiTrangThai) {
+          dungTheoDoiThanhToan = CineSnackDeadline.watchOrder(
+            `${tienTo}/${encodeURIComponent(donHang.code)}`,
+            khiDoiTrangThai,
           );
         }
-      } catch (error) {
-        if (disposed || !node.isConnected) return;
-        if (!deadline) {
-          try { start(order.expiresAt); }
-          catch { content.replaceChildren(element("p", "Không xác định được thời hạn. Mở lại đơn để kiểm tra.")); return; }
+      } catch (suCo) {
+        if (daDong || !phanTu.isConnected) return;
+        if (!hanChot) {
+          try { batDau(donHang.expiresAt); }
+          catch { noiDung.replaceChildren(taoPhanTu("p", "Không xác định được thời hạn. Mở lại đơn để kiểm tra.")); return; }
         }
-        if (!deadline.isActive()) return;
-        content.replaceChildren(element("p", error.message));
+        if (!hanChot.isActive()) return;
+        noiDung.replaceChildren(taoPhanTu("p", suCo.message));
       }
     }
-    return { node, activate, dispose };
+    return { node: phanTu, activate: kichHoat, dispose: dong };
   }
-  return { create, showSuccess };
+  return { create: tao, showSuccess: hienThanhCong };
 })();

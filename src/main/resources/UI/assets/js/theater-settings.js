@@ -1,99 +1,99 @@
 "use strict";
 window.CineSnackTheaterSettings = (() => {
-  let selectedRoom = null, generation = 0;
-  const byId = id => document.getElementById(id);
-  const field = (form, name) => form.elements.namedItem(name);
-  const priceNames = ["weekdayRegular", "weekdayVip", "weekendRegular", "weekendVip"];
-  async function save(form, status, work, isCurrent = () => true) {
-    const button = form.querySelector('[type="submit"]');
-    if (button.disabled || !form.reportValidity()) return;
-    status.textContent = "Đang lưu…";
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    try { await work(); if (isCurrent()) status.textContent = "Đã lưu."; }
-    catch (err) { if (isCurrent()) status.textContent = err.message; }
-    finally { if (isCurrent()) { button.disabled = false; button.removeAttribute("aria-busy"); } }
+  let phongDaChon = null, lanTai = 0;
+  const layTheoMa = ma => document.getElementById(ma);
+  const truong = (bieuMau, ten) => bieuMau.elements.namedItem(ten);
+  const tenMucGia = ["weekdayRegular", "weekdayVip", "weekendRegular", "weekendVip"];
+  async function luu(bieuMau, trangThai, congViec, conHieuLuc = () => true) {
+    const nut = bieuMau.querySelector('[type="submit"]');
+    if (nut.disabled || !bieuMau.reportValidity()) return;
+    trangThai.textContent = "Đang lưu…";
+    nut.disabled = true;
+    nut.setAttribute("aria-busy", "true");
+    try { await congViec(); if (conHieuLuc()) trangThai.textContent = "Đã lưu."; }
+    catch (suCo) { if (conHieuLuc()) trangThai.textContent = suCo.message; }
+    finally { if (conHieuLuc()) { nut.disabled = false; nut.removeAttribute("aria-busy"); } }
   }
-  async function selectRoom(room) {
-    const current = ++generation;
-    selectedRoom = room;
-    const form = byId("room-pricing-form"), status = byId("room-pricing-status");
-    form.reset();
-    byId("room-pricing-panel").hidden = false;
-    byId("room-pricing-title").textContent = "Bảng giá · " + room.name;
-    status.textContent = "Đang tải bảng giá…";
-    const button = form.querySelector('[type="submit"]');
-    const retry = byId("room-pricing-retry");
-    button.disabled = true;
-    button.removeAttribute("aria-busy");
-    retry.hidden = true;
+  async function chonPhong(phong) {
+    const hienTai = ++lanTai;
+    phongDaChon = phong;
+    const bieuMau = layTheoMa("room-pricing-form"), trangThai = layTheoMa("room-pricing-status");
+    bieuMau.reset();
+    layTheoMa("room-pricing-panel").hidden = false;
+    layTheoMa("room-pricing-title").textContent = "Bảng giá · " + phong.name;
+    trangThai.textContent = "Đang tải bảng giá…";
+    const nut = bieuMau.querySelector('[type="submit"]');
+    const nutThuLai = layTheoMa("room-pricing-retry");
+    nut.disabled = true;
+    nut.removeAttribute("aria-busy");
+    nutThuLai.hidden = true;
     try {
-      const data = await CineSnackApi.goi(`/api/admin/rooms/${room.id}/pricing`);
-      if (current !== generation) return;
-      for (const name of priceNames) field(form, name).value = data[name];
-      status.textContent = "";
-      button.disabled = false;
-    } catch (err) {
-      if (current !== generation) return;
-      const chuaCoBangGia = err.status === 409 && err.message.startsWith("Phòng chưa có bảng giá.");
-      status.textContent = chuaCoBangGia ?
-        "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới." : err.message;
-      button.disabled = !chuaCoBangGia;
-      retry.hidden = chuaCoBangGia;
+      const duLieu = await CineSnackApi.goi(`/api/admin/rooms/${phong.id}/pricing`);
+      if (hienTai !== lanTai) return;
+      for (const ten of tenMucGia) truong(bieuMau, ten).value = duLieu[ten];
+      trangThai.textContent = "";
+      nut.disabled = false;
+    } catch (suCo) {
+      if (hienTai !== lanTai) return;
+      const chuaCoBangGia = suCo.status === 409 && suCo.message.startsWith("Phòng chưa có bảng giá.");
+      trangThai.textContent = chuaCoBangGia ?
+        "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới." : suCo.message;
+      nut.disabled = !chuaCoBangGia;
+      nutThuLai.hidden = chuaCoBangGia;
     }
-    if (current === generation) byId("room-pricing-title").focus();
+    if (hienTai === lanTai) layTheoMa("room-pricing-title").focus();
   }
-  function clearRoom() {
-    generation++;
-    selectedRoom = null;
-    byId("room-pricing-panel").hidden = true;
+  function xoaPhong() {
+    lanTai++;
+    phongDaChon = null;
+    layTheoMa("room-pricing-panel").hidden = true;
   }
-  async function init() {
-    const prices = byId("room-pricing-form"), policy = byId("theater-policy-form");
-    prices.addEventListener("submit", event => {
-      event.preventDefault();
-      const room = selectedRoom;
-      const current = generation;
-      if (!room) return;
-      save(prices, byId("room-pricing-status"), async () => {
-        const body = Object.fromEntries(priceNames.map(name => [name, Number(field(prices, name).value)]));
-        if (body.weekdayVip < body.weekdayRegular || body.weekendVip < body.weekendRegular)
+  async function khoiTao() {
+    const bangGia = layTheoMa("room-pricing-form"), chinhSach = layTheoMa("theater-policy-form");
+    bangGia.addEventListener("submit", suKien => {
+      suKien.preventDefault();
+      const phong = phongDaChon;
+      const hienTai = lanTai;
+      if (!phong) return;
+      luu(bangGia, layTheoMa("room-pricing-status"), async () => {
+        const noiDung = Object.fromEntries(tenMucGia.map(ten => [ten, Number(truong(bangGia, ten).value)]));
+        if (noiDung.weekdayVip < noiDung.weekdayRegular || noiDung.weekendVip < noiDung.weekendRegular)
           throw new Error("Giá VIP phải lớn hơn hoặc bằng giá thường cùng loại ngày.");
-        await CineSnackApi.goi(`/api/admin/rooms/${room.id}/pricing`, { method: "PUT", body });
-      }, () => current === generation);
+        await CineSnackApi.goi(`/api/admin/rooms/${phong.id}/pricing`, { method: "PUT", body: noiDung });
+      }, () => hienTai === lanTai);
     });
-    policy.addEventListener("submit", event => {
-      event.preventDefault();
-      save(policy, byId("theater-policy-status"), () => CineSnackApi.goi("/api/admin/theater-policy", {
-        method: "PUT", body: { lateCheckInMinutes: field(policy, "lateCheckInMinutes").value === "" ? null : Number(field(policy, "lateCheckInMinutes").value) }
+    chinhSach.addEventListener("submit", suKien => {
+      suKien.preventDefault();
+      luu(chinhSach, layTheoMa("theater-policy-status"), () => CineSnackApi.goi("/api/admin/theater-policy", {
+        method: "PUT", body: { lateCheckInMinutes: truong(chinhSach, "lateCheckInMinutes").value === "" ? null : Number(truong(chinhSach, "lateCheckInMinutes").value) }
       }));
     });
-    byId("room-pricing-retry").addEventListener("click", () => {
-      if (selectedRoom) selectRoom(selectedRoom);
+    layTheoMa("room-pricing-retry").addEventListener("click", () => {
+      if (phongDaChon) chonPhong(phongDaChon);
     });
-    const policyRetry = byId("theater-policy-retry");
-    const policyStatus = byId("theater-policy-status");
-    const policyButton = policy.querySelector('[type="submit"]');
-    async function loadPolicy() {
-      policyButton.disabled = true;
-      policyRetry.hidden = true;
-      policyStatus.textContent = "Đang tải chính sách…";
+    const nutThuLaiChinhSach = layTheoMa("theater-policy-retry");
+    const trangThaiChinhSach = layTheoMa("theater-policy-status");
+    const nutChinhSach = chinhSach.querySelector('[type="submit"]');
+    async function taiChinhSach() {
+      nutChinhSach.disabled = true;
+      nutThuLaiChinhSach.hidden = true;
+      trangThaiChinhSach.textContent = "Đang tải chính sách…";
       try {
-        const data = await CineSnackApi.goi("/api/admin/theater-policy");
-        field(policy, "lateCheckInMinutes").value = data.lateCheckInMinutes ?? "";
-        policyStatus.textContent = "";
-        policyButton.disabled = false;
-      } catch (err) {
-        policyStatus.textContent = err.message;
-        policyRetry.hidden = false;
+        const duLieu = await CineSnackApi.goi("/api/admin/theater-policy");
+        truong(chinhSach, "lateCheckInMinutes").value = duLieu.lateCheckInMinutes ?? "";
+        trangThaiChinhSach.textContent = "";
+        nutChinhSach.disabled = false;
+      } catch (suCo) {
+        trangThaiChinhSach.textContent = suCo.message;
+        nutThuLaiChinhSach.hidden = false;
       }
     }
-    policyRetry.addEventListener("click", () => {
-      field(policy, "lateCheckInMinutes").focus();
-      loadPolicy();
+    nutThuLaiChinhSach.addEventListener("click", () => {
+      truong(chinhSach, "lateCheckInMinutes").focus();
+      taiChinhSach();
     });
-    byId("theater-policy-panel").hidden = false;
-    await loadPolicy();
+    layTheoMa("theater-policy-panel").hidden = false;
+    await taiChinhSach();
   }
-  return { init, selectRoom, clearRoom };
+  return { init: khoiTao, selectRoom: chonPhong, clearRoom: xoaPhong };
 })();

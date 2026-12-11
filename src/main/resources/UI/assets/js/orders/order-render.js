@@ -46,9 +46,9 @@ window.CineSnackOrderModules.render = () => {
     for (const [key, value, id] of [
       ...(!paid ? [["Mã đơn", donHang.code, "ma-don"]] : []),
       ["Trạng thái", nhan[donHang.status] || donHang.status, "trang-thai-don"],
-      ...(donHang.discountCode ? [
+      ...(Number(donHang.discount) > 0 ? [
         ["Tạm tính", CineSnack.dinhDangTien(Number(donHang.total) + Number(donHang.discount))],
-        ["Giảm giá · " + donHang.discountCode, "−" + CineSnack.dinhDangTien(donHang.discount)],
+        [donHang.discountCode ? "Giảm giá · " + donHang.discountCode : "Ưu đãi thành viên", "−" + CineSnack.dinhDangTien(donHang.discount)],
       ] : []),
       ["Tổng tiền", CineSnack.dinhDangTien(donHang.total), "tong-tien-don"],
       ["Email", donHang.email],
@@ -126,7 +126,7 @@ window.CineSnackOrderModules.render = () => {
         const item = taoPhanTu("li", `${ticket.seatCode ? "Ghế " + ticket.seatCode : "Vé"}: ${ticket.code}`);
         if (ticket.status === "DA_SOAT") item.append(taoPhanTu("strong", "Vé đã soát"));
         else if (ticket.status === "DA_THANH_TOAN") {
-          try { item.append(CineSnackTicketCode.create(ticket.code)); }
+          try { item.append(CineSnackTicketCode.taoMaVach(ticket.code)); }
           catch (error) { item.append(taoPhanTu("p", error.message)); }
         }
         values.append(item);

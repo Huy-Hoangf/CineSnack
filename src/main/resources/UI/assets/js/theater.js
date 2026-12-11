@@ -1,81 +1,96 @@
 "use strict";
 (async () => {
-  const layPhanTu = (id) => document.getElementById(id);
-  const field = (form, name) => form.elements.namedItem(name);
-  const node = (tag, text, cls) => {
-    const n = document.createElement(tag);
-    if (text !== undefined) n.textContent = text;
-    if (cls) n.className = cls;
-    return n;
+  const layPhanTu = (ma) => document.getElementById(ma);
+  const truong = (bieuMau, ten) => bieuMau.elements.namedItem(ten);
+  const phanTu = (the, vanBan, lop) => {
+    const phanTu = document.createElement(the);
+    if (vanBan !== undefined) phanTu.textContent = vanBan;
+    if (lop) phanTu.className = lop;
+    return phanTu;
   };
-  let user;
-  const api = (path, options) =>
-    CineSnackApi.goi("/api/admin/rooms" + path, options);
-  function error(err) {
-    layPhanTu("theater-error").textContent = err.message;
+  let nguoiDung;
+  const api = (duongDan, tuyChon) =>
+    CineSnackApi.goi("/api/admin/rooms" + duongDan, tuyChon);
+  function loi(suCo) {
+    layPhanTu("theater-error").textContent = suCo.message;
     layPhanTu("theater-error").focus();
   }
-  async function busy(button, action, errorBox = null) {
-    if (button.disabled) return;
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
+  async function dangBan(nut, hanhDong, khungLoi = null) {
+    if (nut.disabled) return;
+    nut.disabled = true;
+    nut.setAttribute("aria-busy", "true");
     layPhanTu("theater-error").textContent = "";
-    if (errorBox) errorBox.textContent = "";
+    if (khungLoi) khungLoi.textContent = "";
     try {
-      await action();
-    } catch (err) {
-      if (errorBox) errorBox.textContent = err.message;
-      else error(err);
+      await hanhDong();
+    } catch (suCo) {
+      if (khungLoi) khungLoi.textContent = suCo.message;
+      else loi(suCo);
     } finally {
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
+      nut.disabled = false;
+      nut.removeAttribute("aria-busy");
     }
   }
-  function action(label, handler, className = "account-button") {
-    const b = node("button", label, className);
-    b.type = "button";
-    b.addEventListener("click", () => busy(b, handler));
-    return b;
+  function hanhDong(nhan, xuLy, tenLop = "account-button") {
+    const nut = phanTu("button", nhan, tenLop);
+    nut.type = "button";
+    nut.addEventListener("click", () => dangBan(nut, xuLy));
+    return nut;
   }
-  const context = { layPhanTu, field, node, api, error, busy, action };
-  const { stopCamera } = CineSnackTheater.camera(context);
-  const seats = CineSnackTheater.seats({ ...context, loadRooms: () => rooms.loadRooms() });
-  const rooms = CineSnackTheater.rooms({ ...context, seats });
-  const { loadRooms } = rooms;
-  CineSnackTheater.tickets({ ...context, stopCamera });
+  const nguCanh = {
+    layPhanTu,
+    field: truong,
+    node: phanTu,
+    api,
+    error: loi,
+    busy: dangBan,
+    action: hanhDong,
+  };
+  const { stopCamera: dungCamera } = CineSnackTheater.camera(nguCanh);
+  const ghe = CineSnackTheater.seats({
+    ...nguCanh,
+    loadRooms: () => phong.loadRooms(),
+  });
+  const phong = CineSnackTheater.rooms({ ...nguCanh, seats: ghe });
+  const { loadRooms: taiPhong } = phong;
+  CineSnackTheater.tickets({ ...nguCanh, stopCamera: dungCamera });
   document
     .querySelectorAll("[data-close]")
-    .forEach((b) =>
-      b.addEventListener("click", () => layPhanTu(b.dataset.close).close()),
+    .forEach((nut) =>
+      nut.addEventListener("click", () => layPhanTu(nut.dataset.close).close()),
     );
   try {
-    user = await CineSnackApi.taiKhoan();
-    if (!user) {
+    nguoiDung = await CineSnackApi.taiKhoan();
+    if (!nguoiDung) {
       layPhanTu("theater-login").hidden = false;
       return;
     }
-    if (!["NHAN_VIEN", "QUAN_TRI"].includes(user.role))
+    if (!["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung.role))
       throw new Error("Tài khoản không có quyền vận hành rạp.");
-    const staff = user.role === "NHAN_VIEN";
-    const title = staff ? "Nhận vé / Soát vé" : "Phòng & ghế";
-    document.title = title + " | CineSnack";
-    layPhanTu("theater-title").textContent = title;
-    layPhanTu("rooms-panel").hidden = staff;
-    layPhanTu("checkin-panel").hidden = !staff;
-    layPhanTu("ticket-modes").hidden = !staff;
+    const nhanVien = nguoiDung.role === "NHAN_VIEN";
+    const tieuDe = nhanVien ? "Nhận vé / Soát vé" : "Phòng & ghế";
+    document.title = tieuDe + " | CineSnack";
+    layPhanTu("theater-title").textContent = tieuDe;
+    layPhanTu("rooms-panel").hidden = nhanVien;
+    layPhanTu("checkin-panel").hidden = !nhanVien;
+    layPhanTu("ticket-modes").hidden = !nhanVien;
     layPhanTu("scan-panel").hidden = true;
-    if (!staff && location.hash === "#check-in") {
-      history.replaceState(history.state, "", location.pathname + location.search);
+    if (!nhanVien && location.hash === "#check-in") {
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
     }
-    CineSnackWorkspace.attach(user.role, staff ? "ve" : "phong");
+    CineSnackWorkspace.attach(nguoiDung.role, nhanVien ? "ve" : "phong");
     layPhanTu("theater-workspace").hidden = false;
-    if (staff) {
+    if (nhanVien) {
       layPhanTu("issue-code").focus({ preventScroll: true });
     } else {
       await CineSnackTheaterSettings.init();
-      await loadRooms();
+      await taiPhong();
     }
-  } catch (err) {
-    error(err);
+  } catch (suCo) {
+    loi(suCo);
   }
 })();

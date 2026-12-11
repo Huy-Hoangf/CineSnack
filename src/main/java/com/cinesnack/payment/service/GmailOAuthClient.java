@@ -56,17 +56,17 @@ public class GmailOAuthClient {
         this.http = http;
     }
 
-    @Bean
+    @Bean("gmailOAuthPreflight")
     @ConditionalOnProperty(name = "mail.gmail.preflight-on-startup", havingValue = "true")
-    ApplicationRunner gmailOAuthPreflight() {
+    ApplicationRunner kiemTraOAuthGmail() {
         return args -> {
-            if (accessToken() != null) {
+            if (maTruyCap() != null) {
                 log.info("Kiểm tra Gmail: Google OAuth đã cấp access token");
             }
         };
     }
 
-    String accessToken() {
+    String maTruyCap() {
         if (clientId.isBlank() || clientSecret.isBlank() || refreshToken.isBlank() || senderEmail.isBlank()) {
             log.warn("Gmail chưa được cấu hình đầy đủ");
             return null;
@@ -79,15 +79,15 @@ public class GmailOAuthClient {
             "&refresh_token=" +
             encode(refreshToken) +
             "&grant_type=refresh_token";
-        HttpRequest request = HttpRequest.newBuilder(TOKEN_API)
+        HttpRequest yeuCau = HttpRequest.newBuilder(TOKEN_API)
             .timeout(Duration.ofSeconds(8))
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(form))
             .build();
         try {
-            HttpResponse<String> response = refreshWithOneRetry(request);
+            HttpResponse<String> response = lamMoiThuLaiMotLan(yeuCau);
             int status = response.statusCode();
-            if (status == 400 && invalidGrant(response.body())) {
+            if (status == 400 && loiUyQuyen(response.body())) {
                 log.warn("Google OAuth từ chối refresh token (invalid_grant). Hãy cấp quyền lại cho Gmail và cập nhật refresh token.");
                 return null;
             }
@@ -108,21 +108,21 @@ public class GmailOAuthClient {
         return null;
     }
 
-    private HttpResponse<String> refreshWithOneRetry(HttpRequest request) throws IOException, InterruptedException {
+    private HttpResponse<String> lamMoiThuLaiMotLan(HttpRequest yeuCau) throws IOException, InterruptedException {
         var body = HttpResponse.BodyHandlers.ofString();
         HttpResponse<String> response;
         try {
-            response = http.send(request, body);
+            response = http.send(yeuCau, body);
         } catch (HttpTimeoutException | SocketException e) {
-            return http.send(request, body);
+            return http.send(yeuCau, body);
         }
         return switch (response.statusCode()) {
-            case 500, 502, 503, 504 -> http.send(request, body);
+            case 500, 502, 503, 504 -> http.send(yeuCau, body);
             default -> response;
         };
     }
 
-    private boolean invalidGrant(String body) {
+    private boolean loiUyQuyen(String body) {
         if (body == null || body.isBlank()) return false;
         try {
             return "invalid_grant".equals(mapper.readTree(body).path("error").asString(""));

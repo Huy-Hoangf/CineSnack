@@ -8,10 +8,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AdminReportRepository {
 
-    private final JdbcTemplate db;
+    private final JdbcTemplate truyVan;
 
-    public AdminReportRepository(JdbcTemplate db) {
-        this.db = db;
+    public AdminReportRepository(JdbcTemplate truyVan) {
+        this.truyVan = truyVan;
     }
 
     public record Daily(
@@ -25,11 +25,11 @@ public class AdminReportRepository {
         BigDecimal totalRevenue
     ) {}
 
-    public java.util.List<Daily> range(LocalDate from, LocalDate to) {
-        return range(from, to, false);
+    public java.util.List<Daily> khoangNgay(LocalDate from, LocalDate to) {
+        return khoangNgay(from, to, false);
     }
 
-    public java.util.List<Daily> range(LocalDate from, LocalDate to, boolean byShowtime) {
+    public java.util.List<Daily> khoangNgay(LocalDate from, LocalDate to, boolean byShowtime) {
         // Each ticket order belongs to one show. Group before joining to count
         // the paid order and its discount once, even if it contains several seats.
         String showJoin = byShowtime ? """
@@ -41,7 +41,7 @@ public class AdminReportRepository {
               ) booked ON booked.don_hang_id=d.don_hang_id
             """ : "";
         String dateColumn = byShowtime ? "booked.starts_at" : "t.paid_at";
-        var rows = db.query(
+        var rows = truyVan.query(
             """
             WITH paid AS (
               SELECT d.don_hang_id, d.tien_giam, d.tong_tien, CAST(%1$s AS date) report_date
@@ -80,7 +80,7 @@ public class AdminReportRepository {
             new Daily(date, 0, 0, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO))).toList();
     }
 
-    public Daily daily(LocalDate date) {
-        return range(date, date).get(0);
+    public Daily baoCaoNgay(LocalDate date) {
+        return khoangNgay(date, date).get(0);
     }
 }

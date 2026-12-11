@@ -66,7 +66,7 @@ public class BookingCatalogRepository {
         );
         if (activeMovies.isEmpty()) return null;
 
-        var shows = truyVan.query(
+        var dsSuatChieu = truyVan.query(
             """
             SELECT suat_chieu_id, phong_id, gia_co_ban, phu_thu_vip, bat_dau, trang_thai
             FROM SUAT_CHIEU WITH (UPDLOCK, HOLDLOCK)
@@ -85,7 +85,7 @@ public class BookingCatalogRepository {
             maSo,
             movieId
         );
-        return shows.isEmpty() ? null : shows.get(0);
+        return dsSuatChieu.isEmpty() ? null : dsSuatChieu.get(0);
     }
 
     public Seat timGhe(long maSo) {

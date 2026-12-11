@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class PaymentInvoicePdfTest {
 
     @Test
-    void renderedPdfBarcodesDecodeToFullTicketAndPickupCodes() throws Exception {
+    void maVachPdfGiaiDuocDayDuMaVeVaMaNhanBapNuoc() throws Exception {
         var details = details();
         var ticket = details.tickets().get(0);
         String ticketCode = "VE" + "a1b2c3d4".repeat(3) + "1234";
@@ -33,7 +33,7 @@ class PaymentInvoicePdfTest {
             List.of(new Ticket(ticket.maSo(), ticket.maSuatChieu(), ticket.maGhe(), ticket.nhanGhe(),
                 ticketCode, ticket.donGia(), ticket.trangThai(), ticket.tenPhim(), ticket.tenPhong(),
                 ticket.batDau(), false)), true);
-        byte[] pdf = new PaymentInvoicePdf().render(new PaymentConfirmed("DH123", "test@example.com", new BigDecimal("123000")), actual);
+        byte[] pdf = new PaymentInvoicePdf().taoPdf(new PaymentConfirmed("DH123", "test@example.com", new BigDecimal("123000")), actual);
         var decoded = new HashSet<String>();
         try (var document = Loader.loadPDF(pdf)) {
             var renderer = new PDFRenderer(document);
@@ -57,9 +57,9 @@ class PaymentInvoicePdfTest {
     }
 
     @Test
-    void printsBothInvoicesAndTheirCodesWithVietnameseText() throws Exception {
+    void inHaiHoaDonVaMaKemChuTiengViet() throws Exception {
         var payment = new PaymentConfirmed("DH123", "test@example.com", new BigDecimal("123000"));
-        byte[] pdf = new PaymentInvoicePdf().render(payment, details());
+        byte[] pdf = new PaymentInvoicePdf().taoPdf(payment, details());
         try (var document = Loader.loadPDF(pdf)) {
             var text = new PDFTextStripper().getText(document);
             for (String expected : List.of("Hóa đơn vé", "Hóa đơn bắp nước", "Bắp rang bơ", "HDV123", "VE123", "HDB123", "Đã thanh toán")) {

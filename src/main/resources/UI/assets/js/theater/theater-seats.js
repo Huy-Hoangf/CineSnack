@@ -1,106 +1,106 @@
 "use strict";
 window.CineSnackTheater = window.CineSnackTheater || {};
-window.CineSnackTheater.seats = (context) => {
-  const { layPhanTu, field, api, busy, action, loadRooms } = context;
-  let selectedRoom, editedSeat, seatGeneration = 0;
-  function editSeat(seat) {
-    editedSeat = { ...seat, roomId: selectedRoom.id };
-    const f = layPhanTu("seat-form");
-    for (const name of ["code", "type", "status"])
-      field(f, name).value = seat[name];
+window.CineSnackTheater.seats = (nguCanh) => {
+  const { layPhanTu, field: truong, api, busy: dangBan, action: hanhDong, loadRooms: taiPhong } = nguCanh;
+  let phongDaChon, gheDangSua, lanTaiGhe = 0;
+  function suaGhe(ghe) {
+    gheDangSua = { ...ghe, roomId: phongDaChon.id };
+    const bieuMau = layPhanTu("seat-form");
+    for (const ten of ["code", "type", "status"])
+      truong(bieuMau, ten).value = ghe[ten];
     layPhanTu("seat-title").textContent =
-      selectedRoom.name + " · Ghế " + seat.code;
+      phongDaChon.name + " · Ghế " + ghe.code;
     layPhanTu("seat-error").textContent = "";
     layPhanTu("seat-dialog").showModal();
   }
-  async function openSeats(room) {
+  async function moGhe(phong) {
     CineSnackTheaterSettings.clearRoom();
-    const generation = ++seatGeneration;
+    const lanTai = ++lanTaiGhe;
     layPhanTu("seats-panel").hidden = true;
-    const seats = await api(`/${room.id}/seats`);
-    if (generation !== seatGeneration) return;
-    selectedRoom = room;
+    const ghe = await api(`/${phong.id}/seats`);
+    if (lanTai !== lanTaiGhe) return;
+    phongDaChon = phong;
     layPhanTu("seats-panel").hidden = false;
-    layPhanTu("seats-title").textContent = "Sơ đồ ghế · " + room.name;
+    layPhanTu("seats-title").textContent = "Sơ đồ ghế · " + phong.name;
     layPhanTu("seat-setup").hidden =
-      seats.length > 0 || room.status !== "HOAT_DONG";
+      ghe.length > 0 || phong.status !== "HOAT_DONG";
     layPhanTu("seat-summary").textContent =
-      seats.length +
+      ghe.length +
       " ghế · " +
-      seats.filter((s) => s.status === "HOAT_DONG").length +
+      ghe.filter((ghe) => ghe.status === "HOAT_DONG").length +
       " ghế hoạt động";
-    const map = layPhanTu("seat-map");
-    map.replaceChildren();
-    const parsed = seats.map((seat) => ({
-      seat,
-      match: /^([A-Z])(\d+)$/.exec(seat.code),
+    const banDo = layPhanTu("seat-map");
+    banDo.replaceChildren();
+    const daPhanTich = ghe.map((ghe) => ({
+      seat: ghe,
+      match: /^([A-Z])(\d+)$/.exec(ghe.code),
     }));
-    const columns = Math.max(
+    const soCot = Math.max(
       1,
-      ...parsed.map((x) => (x.match ? Number(x.match[2]) : 1)),
+      ...daPhanTich.map((toaDo) => (toaDo.match ? Number(toaDo.match[2]) : 1)),
     );
-    map.style.gridTemplateColumns = `repeat(${Math.min(columns, 100)}, 44px)`;
-    for (const { seat, match } of parsed) {
-      const b = action(seat.code, () => editSeat(seat));
-      b.className =
+    banDo.style.gridTemplateColumns = `repeat(${Math.min(soCot, 100)}, 44px)`;
+    for (const { seat: ghe, match: khop } of daPhanTich) {
+      const nut = hanhDong(ghe.code, () => suaGhe(ghe));
+      nut.className =
         "theater-seat" +
-        (seat.type === "VIP" ? " vip" : "") +
-        (seat.type === "COUPLE" ? " couple" : "") +
-        (seat.status !== "HOAT_DONG" ? " locked" : "");
-      const type = seat.type === "COUPLE" ? "Couple" : seat.type === "VIP" ? "VIP" : "thường";
-      b.setAttribute(
+        (ghe.type === "VIP" ? " vip" : "") +
+        (ghe.type === "COUPLE" ? " couple" : "") +
+        (ghe.status !== "HOAT_DONG" ? " locked" : "");
+      const loai = ghe.type === "COUPLE" ? "Couple" : ghe.type === "VIP" ? "VIP" : "thường";
+      nut.setAttribute(
         "aria-label",
-        `Ghế ${seat.code}, ${type}, ${seat.status === "HOAT_DONG" ? "hoạt động" : "đang khóa"}`,
+        `Ghế ${ghe.code}, ${loai}, ${ghe.status === "HOAT_DONG" ? "hoạt động" : "đang khóa"}`,
       );
-      if (match) {
-        b.style.gridRow = String(match[1].charCodeAt(0) - 64);
-        b.style.gridColumn = String(Number(match[2]));
+      if (khop) {
+        nut.style.gridRow = String(khop[1].charCodeAt(0) - 64);
+        nut.style.gridColumn = String(Number(khop[2]));
       }
-      map.append(b);
+      banDo.append(nut);
     }
     layPhanTu("seats-title").focus();
   }
-  layPhanTu("seat-setup").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const f = event.currentTarget;
-    const room = selectedRoom;
-    busy(f.querySelector('[type="submit"]'), async () => {
-      await api(`/${room.id}/seats/setup`, {
+  layPhanTu("seat-setup").addEventListener("submit", (suKien) => {
+    suKien.preventDefault();
+    const bieuMau = suKien.currentTarget;
+    const phong = phongDaChon;
+    dangBan(bieuMau.querySelector('[type="submit"]'), async () => {
+      await api(`/${phong.id}/seats/setup`, {
         method: "POST",
         body: {
-          rows: Number(field(f, "rows").value),
-          columns: Number(field(f, "columns").value),
-          type: field(f, "type").value,
+          rows: Number(truong(bieuMau, "rows").value),
+          columns: Number(truong(bieuMau, "columns").value),
+          type: truong(bieuMau, "type").value,
         },
       });
-      await loadRooms();
-      if (selectedRoom?.id === room.id) await openSeats(room);
+      await taiPhong();
+      if (phongDaChon?.id === phong.id) await moGhe(phong);
       layPhanTu("theater-status").textContent = "Đã tạo sơ đồ ghế.";
     });
   });
-  layPhanTu("seat-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const f = event.currentTarget;
-    const seat = editedSeat;
-    busy(
-      f.querySelector('[type="submit"]'),
+  layPhanTu("seat-form").addEventListener("submit", (suKien) => {
+    suKien.preventDefault();
+    const bieuMau = suKien.currentTarget;
+    const ghe = gheDangSua;
+    dangBan(
+      bieuMau.querySelector('[type="submit"]'),
       async () => {
-        const body = Object.fromEntries(
-          ["code", "type", "status"].map((k) => [k, field(f, k).value.trim()]),
+        const noiDung = Object.fromEntries(
+          ["code", "type", "status"].map((khoa) => [khoa, truong(bieuMau, khoa).value.trim()]),
         );
-        await api(`/${seat.roomId}/seats/${seat.id}`, { method: "PUT", body });
+        await api(`/${ghe.roomId}/seats/${ghe.id}`, { method: "PUT", body: noiDung });
         layPhanTu("seat-dialog").close();
-        if (selectedRoom?.id === seat.roomId) await openSeats(selectedRoom);
+        if (phongDaChon?.id === ghe.roomId) await moGhe(phongDaChon);
         layPhanTu("theater-status").textContent = "Đã lưu ghế.";
       },
       layPhanTu("seat-error"),
     );
   });
   return {
-    openSeats,
-    get selectedRoom() { return selectedRoom; },
-    set selectedRoom(room) { selectedRoom = room; },
-    get generation() { return seatGeneration; },
-    set generation(value) { seatGeneration = value; },
+    openSeats: moGhe,
+    get selectedRoom() { return phongDaChon; },
+    set selectedRoom(phong) { phongDaChon = phong; },
+    get generation() { return lanTaiGhe; },
+    set generation(giaTri) { lanTaiGhe = giaTri; },
   };
 };

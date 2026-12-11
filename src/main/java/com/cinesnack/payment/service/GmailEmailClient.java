@@ -38,17 +38,17 @@ public class GmailEmailClient {
         this.http = http;
     }
 
-    public Result send(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
-        String accessToken = oauth.accessToken();
-        if (accessToken == null) return Result.FAILED;
+    public Result guiThu(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
+        String maTruyCap = oauth.maTruyCap();
+        if (maTruyCap == null) return Result.FAILED;
 
-        HttpRequest request;
+        HttpRequest yeuCau;
         try {
-            request = HttpRequest.newBuilder(SEND_API)
+            yeuCau = HttpRequest.newBuilder(SEND_API)
                 .timeout(Duration.ofSeconds(8))
-                .header("Authorization", "Bearer " + accessToken)
+                .header("Authorization", "Bearer " + maTruyCap)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(messages.messageJson(payment, details, pdf)))
+                .POST(HttpRequest.BodyPublishers.ofString(messages.taoJsonThu(payment, details, pdf)))
                 .build();
         } catch (JacksonException | IllegalArgumentException e) {
             log.error("Không chuẩn bị được yêu cầu Gmail cho đơn {}", payment.orderCode());
@@ -56,7 +56,7 @@ public class GmailEmailClient {
         }
         try {
             HttpResponse<String> response = http.send(
-                request,
+                yeuCau,
                 HttpResponse.BodyHandlers.ofString()
             );
             int status = response.statusCode();

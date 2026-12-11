@@ -1,76 +1,77 @@
 "use strict";
 window.CineSnackAdmin = window.CineSnackAdmin || {};
-window.CineSnackAdmin.staff = (context) => {
-  const { layPhanTu, taoPhanTu, error, notice, button, badge, field } = context;
-  async function loadStaff() {
-    const data = await CineSnackApi.goi("/api/admin/staff");
-    const list = layPhanTu("nhanvien-list");
-    list.replaceChildren();
-    if (!data.length) list.append(taoPhanTu("p", "Chưa có nhân viên."));
-    for (const staff of data) {
-      const row = taoPhanTu("article", undefined, "ops-person");
-      const identity = taoPhanTu("div");
-      identity.append(
-        taoPhanTu("strong", staff.name),
-        taoPhanTu("small", staff.email),
+window.CineSnackAdmin.staff = (nguCanh) => {
+  const { layPhanTu, taoPhanTu, error: loi, notice: thongBao, button: nut, badge: nhanTrangThai, field: truong } = nguCanh;
+  async function taiNhanVien() {
+    const duLieu = await CineSnackApi.goi("/api/admin/staff");
+    const danhSach = layPhanTu("nhanvien-list");
+    danhSach.replaceChildren();
+    if (!duLieu.length) danhSach.append(taoPhanTu("p", "Chưa có nhân viên."));
+    for (const [viTri, nhanVien] of duLieu.entries()) {
+      const hang = taoPhanTu("article", undefined, "ops-person");
+      const danhTinh = taoPhanTu("div");
+      danhTinh.append(
+        taoPhanTu("small", "STT " + (viTri + 1)),
+        taoPhanTu("strong", nhanVien.name),
+        taoPhanTu("small", nhanVien.email),
       );
-      const active = staff.status === "HOAT_DONG";
-      row.append(
-        identity,
-        taoPhanTu("span", staff.role === "QUAN_TRI" ? "Quản trị" : "Nhân viên"),
+      const dangHoatDong = nhanVien.status === "HOAT_DONG";
+      hang.append(
+        danhTinh,
+        taoPhanTu("span", nhanVien.role === "QUAN_TRI" ? "Quản trị" : "Nhân viên"),
         taoPhanTu(
           "span",
-          active ? "Đang hoạt động" : "Đã khóa",
-          "workspace-badge " + (active ? "paid" : "closed"),
+          dangHoatDong ? "Đang hoạt động" : "Đã khóa",
+          "workspace-badge " + (dangHoatDong ? "paid" : "closed"),
         ),
       );
-      if (staff.role === "NHAN_VIEN")
-        row.append(
-          button(
-            active ? "Khóa tài khoản" : "Mở khóa",
+      if (nhanVien.role === "NHAN_VIEN")
+        hang.append(
+          nut(
+            dangHoatDong ? "Khóa tài khoản" : "Mở khóa",
             async () => {
-              if (active && !confirm("Khóa tài khoản của " + staff.name + "?"))
+              if (dangHoatDong && !confirm("Khóa tài khoản của " + nhanVien.name + "?"))
                 return;
-              await CineSnackApi.goi(`/api/admin/staff/${staff.id}/status`, {
+              await CineSnackApi.goi(`/api/admin/staff/${nhanVien.id}/status`, {
                 method: "PUT",
                 body: {
                   status:
-                    staff.status === "HOAT_DONG"
+                    nhanVien.status === "HOAT_DONG"
                       ? "NGUNG_HOAT_DONG"
                       : "HOAT_DONG",
                 },
               });
-              await loadStaff();
+              await taiNhanVien();
             },
-            { destructive: active },
+            { destructive: dangHoatDong },
           ),
         );
-      list.append(row);
+      danhSach.append(hang);
     }
   }
-  layPhanTu("nhanvien-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
+  layPhanTu("nhanvien-form").addEventListener("submit", async (suKien) => {
+    suKien.preventDefault();
+    const bieuMau = suKien.currentTarget;
+    const nutGui = bieuMau.querySelector('[type="submit"]');
+    nutGui.disabled = true;
     try {
       await CineSnackApi.goi("/api/admin/staff", {
         method: "POST",
         body: {
-          name: field(form, "name").value.trim(),
-          email: field(form, "email").value.trim(),
-          password: field(form, "password").value,
-          role: field(form, "role").value,
+          name: truong(bieuMau, "name").value.trim(),
+          email: truong(bieuMau, "email").value.trim(),
+          password: truong(bieuMau, "password").value,
+          role: truong(bieuMau, "role").value,
         },
       });
-      form.reset();
-      await loadStaff();
-      notice("Đã tạo tài khoản vận hành.");
-    } catch (err) {
-      error(err);
+      bieuMau.reset();
+      await taiNhanVien();
+      thongBao("Đã tạo tài khoản vận hành.");
+    } catch (suCo) {
+      loi(suCo);
     } finally {
-      submit.disabled = false;
+      nutGui.disabled = false;
     }
   });
-  return { loadStaff };
+  return { loadStaff: taiNhanVien };
 };

@@ -22,9 +22,9 @@ public record CreateOrderRequest(
     List<@NotNull @Valid ComboChoice> dsCombo,
     @JsonProperty("discountCode") @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String maGiamGia
 ) {
-    public CreateOrderRequest(String email, Long show, List<Long> seats,
+    public CreateOrderRequest(String email, Long show, List<Long> dsGhe,
         List<SnackChoice> snacks, List<ComboChoice> combos) {
-        this(email, show, seats, snacks, combos, null);
+        this(email, show, dsGhe, snacks, combos, null);
     }
 
     public record SnackChoice(

@@ -1,22 +1,22 @@
 "use strict";
-CineSnack.hienTomTat = function (g) {
-  const tien = CineSnack.tinhTien(g);
+CineSnack.hienTomTat = function (gio) {
+  const tien = CineSnack.tinhTien(gio);
   document.querySelector("#tom-tat-tieu-de").textContent =
-    g.phim?.name || "Đơn bắp nước";
+    gio.phim?.name || "Đơn bắp nước";
   const anh = document.querySelector("#tom-tat-anh");
-  anh.src = CineSnack.poster(g.phim?.posterUrl);
-  anh.alt = g.phim?.name ? "Poster " + g.phim.name : "CineSnack";
-  document.querySelector("#tom-tat-suat").textContent = g.suat
-    ? CineSnack.dinhDangSuat(g.suat.startsAt) + " · " + g.suat.roomName
+  anh.src = CineSnack.poster(gio.phim?.posterUrl);
+  anh.alt = gio.phim?.name ? "Poster " + gio.phim.name : "CineSnack";
+  document.querySelector("#tom-tat-suat").textContent = gio.suat
+    ? CineSnack.dinhDangSuat(gio.suat.startsAt) + " · " + gio.suat.roomName
     : "Không đặt vé";
-  document.querySelector("#tom-tat-ghe").textContent = g.ghe.length
-    ? g.ghe.map((v) => v.code).join(", ")
+  document.querySelector("#tom-tat-ghe").textContent = gio.ghe.length
+    ? gio.ghe.map((ve) => ve.code).join(", ")
     : "Chưa chọn ghế";
-  for (const [key, id] of [
+  for (const [khoa, ma] of [
     ["tienVe", "tienVe"],
     ["tienBap", "tienBap"],
     ["tong", "tong"],
   ])
-    document.querySelector("#tom-tat-" + id).textContent =
-      CineSnack.dinhDangTien(tien[key]);
+    document.querySelector("#tom-tat-" + ma).textContent =
+      CineSnack.dinhDangTien(tien[khoa]);
 };

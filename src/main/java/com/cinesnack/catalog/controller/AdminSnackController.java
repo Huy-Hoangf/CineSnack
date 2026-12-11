@@ -19,11 +19,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminSnackController {
 
     private final AdminSnackService snacks;
-    private final UserService users;
+    private final UserService dichVuNguoiDung;
 
-    public AdminSnackController(AdminSnackService snacks, UserService users) {
+    public AdminSnackController(AdminSnackService snacks, UserService dichVuNguoiDung) {
         this.snacks = snacks;
-        this.users = users;
+        this.dichVuNguoiDung = dichVuNguoiDung;
     }
 
     public record Change(
@@ -46,10 +46,10 @@ public class AdminSnackController {
         @NotBlank @Pattern(regexp = "HOAT_DONG|NGUNG_HOAT_DONG") String status
     ) {}
 
-    private void admin(Principal principal) {
+    private void yeuCauQuanTri(Principal principal) {
         if (
             !"QUAN_TRI".equals(
-                users.layTaiKhoanHoatDong(principal.getName()).vaiTro()
+                dichVuNguoiDung.layTaiKhoanHoatDong(principal.getName()).vaiTro()
             )
         ) throw new ResponseStatusException(
             HttpStatus.FORBIDDEN,
@@ -58,37 +58,37 @@ public class AdminSnackController {
     }
 
     @GetMapping
-    public List<AdminSnack> list(Principal principal) {
-        admin(principal);
-        return snacks.list();
+    public List<AdminSnack> danhSach(Principal principal) {
+        yeuCauQuanTri(principal);
+        return snacks.danhSach();
     }
 
     @PostMapping("/{kind}")
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminSnack create(
+    public AdminSnack taoMatHang(
         @PathVariable @Pattern(regexp = "products|combos") String kind,
-        @Valid @RequestBody Create request,
+        @Valid @RequestBody Create yeuCau,
         Principal principal
     ) {
-        admin(principal);
-        return snacks.create(
+        yeuCauQuanTri(principal);
+        return snacks.taoMatHang(
             "products".equals(kind),
-            request.name(),
-            request.productType(),
-            request.price(),
-            request.status()
+            yeuCau.name(),
+            yeuCau.productType(),
+            yeuCau.price(),
+            yeuCau.status()
         );
     }
 
     @PutMapping("/{kind}/{id}")
-    public AdminSnack update(
+    public AdminSnack capNhatMatHang(
         @PathVariable @Pattern(regexp = "products|combos") String kind,
         @PathVariable @Positive long id,
         @Valid @RequestBody Change change,
         Principal principal
     ) {
-        admin(principal);
-        return snacks.update(
+        yeuCauQuanTri(principal);
+        return snacks.capNhatMatHang(
             "products".equals(kind),
             id,
             change.name(),
@@ -100,12 +100,12 @@ public class AdminSnackController {
 
     @DeleteMapping("/{kind}/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(
+    public void xoaMatHang(
         @PathVariable @Pattern(regexp = "products|combos") String kind,
         @PathVariable @Positive long id,
         Principal principal
     ) {
-        admin(principal);
-        snacks.delete("products".equals(kind), id);
+        yeuCauQuanTri(principal);
+        snacks.xoaMatHang("products".equals(kind), id);
     }
 }

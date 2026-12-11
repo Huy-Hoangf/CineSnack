@@ -1,83 +1,119 @@
 "use strict";
 window.CineSnackCheckout = window.CineSnackCheckout || {};
-CineSnackCheckout.createDiscount = ({ state, g, nut, email, voucher, codeInput, apply, remove, status, hienNutThanhToan, orderBody }) => {
-  function renderDiscount(code, quote) {
-    state.appliedCode = code;
-    codeInput.readOnly = Boolean(code);
-    apply.hidden = Boolean(code);
-    remove.hidden = !code;
-    document.querySelector("#subtotal-row").hidden = !quote;
-    document.querySelector("#discount-row").hidden = !quote;
-    if (quote) {
+CineSnackCheckout.taoUuDai = ({ state: trangThai, g: gio, nut, email: oEmail, voucher: khungUuDai, codeInput: oNhapMa, apply: nutApDung, remove: nutGoMa, status: trangThaiUuDai, hienNutThanhToan, orderBody: taoNoiDungDon }) => {
+  function hienUuDai(maGiamGia, baoGia) {
+    trangThai.appliedCode = maGiamGia;
+    oNhapMa.readOnly = Boolean(maGiamGia);
+    nutApDung.hidden = Boolean(maGiamGia);
+    nutGoMa.hidden = !maGiamGia;
+    document.querySelector("#subtotal-row").hidden = !baoGia;
+    document.querySelector("#discount-row").hidden = !baoGia || !(Number(baoGia.discount) > 0);
+    if (baoGia) {
       document.querySelector("#discount-subtotal").textContent =
-        CineSnack.dinhDangTien(quote.subtotal);
+        CineSnack.dinhDangTien(baoGia.subtotal);
+      document.querySelector("#discount-source").textContent = baoGia.nguonUuDai === "THANH_VIEN"
+        ? "Ưu đãi thành viên " + baoGia.hangThanhVien : "Giảm giá";
       document.querySelector("#discount-amount").textContent =
-        "−" + CineSnack.dinhDangTien(quote.discount);
+        "−" + CineSnack.dinhDangTien(baoGia.discount);
     }
-    const total = CineSnack.dinhDangTien(
-      quote?.total ?? CineSnack.tinhTien(g).tong,
+    const tongTien = CineSnack.dinhDangTien(
+      baoGia?.total ?? CineSnack.tinhTien(gio).tong,
     );
-    document.querySelector("#tom-tat-tong").textContent = total;
-    document.querySelector("#xac-nhan-tong").textContent = total;
-    hienNutThanhToan(total);
+    document.querySelector("#tom-tat-tong").textContent = tongTien;
+    document.querySelector("#xac-nhan-tong").textContent = tongTien;
+    hienNutThanhToan(tongTien);
   }
-  function resetDiscount(message) {
-    state.previewVersion++;
-    state.previewing = false;
-    apply.disabled = false;
+  function datLaiUuDai(thongBao) {
+    trangThai.previewVersion++;
+    trangThai.previewing = false;
+    nutApDung.disabled = false;
     nut.disabled = false;
-    renderDiscount("", null);
-    status.textContent = message;
+    hienUuDai("", null);
+    trangThaiUuDai.textContent = thongBao;
   }
-  codeInput.addEventListener("input", () => resetDiscount(""));
-  email.addEventListener("input", () => {
-    if (state.previewing || state.appliedCode)
-      resetDiscount("Email đã thay đổi. Hãy áp dụng lại mã.");
+  async function lamMoiUuDaiThanhVien() {
+    if (trangThai.user?.role !== "KHACH_HANG") return;
+    const phienBan = ++trangThai.previewVersion;
+    trangThai.previewing = true;
+    nutApDung.disabled = true;
+    nut.disabled = true;
+    try {
+      const baoGia = await CineSnackApi.goi("/api/discounts/preview", {
+        method: "POST", body: taoNoiDungDon(""),
+      });
+      if (phienBan !== trangThai.previewVersion) return;
+      hienUuDai("", baoGia);
+      trangThaiUuDai.textContent = Number(baoGia.discount) > 0 ? "Đã áp dụng ưu đãi thành viên." : "";
+    } catch (loi) {
+      if (phienBan === trangThai.previewVersion) trangThaiUuDai.textContent = loi.message + " Hãy tải lại trang để xem đúng giá.";
+      throw loi;
+    } finally {
+      if (phienBan === trangThai.previewVersion) {
+        trangThai.previewing = false;
+        nutApDung.disabled = false;
+      }
+    }
+  }
+  function khoiPhucUuDaiThanhVien(thongBao) {
+    datLaiUuDai(thongBao);
+    if (trangThai.user?.role === "KHACH_HANG") {
+      lamMoiUuDaiThanhVien().then(() => { if (!trangThai.previewing) nut.disabled = false; }).catch(() => {});
+    }
+  }
+  oNhapMa.addEventListener("input", () => {
+    // Ma dang nhap chua duoc ap dung; giu bao gia thanh vien hien tai.
+    if (trangThai.appliedCode || trangThai.previewing) khoiPhucUuDaiThanhVien("");
   });
-  remove.addEventListener("click", () => {
-    codeInput.value = "";
-    resetDiscount("Đã gỡ mã giảm giá.");
-    codeInput.focus();
+  oEmail.addEventListener("input", () => {
+    if (trangThai.previewing || trangThai.appliedCode)
+      khoiPhucUuDaiThanhVien("Email đã thay đổi. Hãy áp dụng lại mã.");
   });
-  apply.addEventListener("click", async () => {
-    const code = codeInput.value.trim();
-    if (!code) {
-      status.textContent = "Vui lòng nhập mã giảm giá.";
-      codeInput.focus();
+  nutGoMa.addEventListener("click", () => {
+    oNhapMa.value = "";
+    khoiPhucUuDaiThanhVien("Đã gỡ mã giảm giá.");
+    oNhapMa.focus();
+  });
+  nutApDung.addEventListener("click", async () => {
+    const maGiamGia = oNhapMa.value.trim();
+    if (!maGiamGia) {
+      trangThaiUuDai.textContent = "Vui lòng nhập mã giảm giá.";
+      oNhapMa.focus();
       return;
     }
-    if (!email.reportValidity()) return;
-    const version = ++state.previewVersion;
-    state.previewing = true;
-    apply.disabled = true;
+    if (!oEmail.reportValidity()) return;
+    const phienBan = ++trangThai.previewVersion;
+    trangThai.previewing = true;
+    nutApDung.disabled = true;
     nut.disabled = true;
-    status.textContent = "Đang kiểm tra mã…";
+    trangThaiUuDai.textContent = "Đang kiểm tra mã…";
     try {
-      const quote = await CineSnackApi.goi("/api/discounts/preview", {
+      const baoGia = await CineSnackApi.goi("/api/discounts/preview", {
         method: "POST",
-        body: orderBody(code),
+        body: taoNoiDungDon(maGiamGia),
       });
-      if (version !== state.previewVersion) return;
-      codeInput.value = code;
-      renderDiscount(code, quote);
-      status.textContent = "Đã áp dụng mã " + code + ".";
-      remove.focus();
-    } catch (error) {
-      if (version === state.previewVersion) status.textContent = error.message;
+      if (phienBan !== trangThai.previewVersion) return;
+      oNhapMa.value = maGiamGia;
+      hienUuDai(maGiamGia, baoGia);
+      trangThaiUuDai.textContent = baoGia.nguonUuDai === "THANH_VIEN"
+        ? "Ưu đãi thành viên có lợi hơn; không sử dụng lượt voucher."
+        : "Đã áp dụng mã " + maGiamGia + ".";
+      nutGoMa.focus();
+    } catch (loi) {
+      if (phienBan === trangThai.previewVersion) trangThaiUuDai.textContent = loi.message;
     } finally {
-      if (version === state.previewVersion) {
-        state.previewing = false;
-        apply.disabled = false;
+      if (phienBan === trangThai.previewVersion) {
+        trangThai.previewing = false;
+        nutApDung.disabled = false;
         nut.disabled = false;
       }
     }
   });
-  codeInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !state.appliedCode) {
-      event.preventDefault();
-      apply.click();
+  oNhapMa.addEventListener("keydown", (suKien) => {
+    if (suKien.key === "Enter" && !trangThai.appliedCode) {
+      suKien.preventDefault();
+      nutApDung.click();
     }
   });
 
-  return { renderDiscount, resetDiscount };
+  return { hienUuDai, datLaiUuDai, lamMoiUuDaiThanhVien };
 };

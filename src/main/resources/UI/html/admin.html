@@ -38,7 +38,8 @@
     <script src="../assets/js/admin/admin-common.js" defer></script>
     <script src="../assets/js/admin/admin-orders.js" defer></script>
     <script src="../assets/js/admin/admin-movies.js" defer></script>
-    <script src="../assets/js/admin/admin-showtimes.js" defer></script>
+    <script src="../assets/js/admin/admin-showtime-batch.js?v=3" defer></script>
+    <script src="../assets/js/admin/admin-showtimes.js?v=4" defer></script>
     <script src="../assets/js/admin/admin-snacks.js" defer></script>
     <script src="../assets/js/admin/admin-pickups.js" defer></script>
     <script src="../assets/js/admin/admin-discounts.js" defer></script>
@@ -200,6 +201,20 @@
                   <label>Bắt đầu (giờ Việt Nam)<input name="startsAt" type="datetime-local" required /></label>
                   <label>Kết thúc (giờ Việt Nam)<input name="endsAt" type="datetime-local" required /></label>
                 </div>
+                <div class="workspace-form-row">
+                  <label>Tên chương trình<input name="tenChuongTrinh" maxlength="120" /></label>
+                  <label>Hạng tối thiểu<select name="hangToiThieu">
+                    <option value="">Tất cả khách</option>
+                    <option value="CLASSIC">Classic</option><option value="SILVER">Silver</option>
+                    <option value="GOLD">Gold</option><option value="DIAMOND">Diamond</option>
+                  </select></label>
+                </div>
+                <div class="workspace-form-row">
+                  <label>Đơn tối thiểu<input name="minimum" type="number" min="0" step="1" value="0" required /></label>
+                  <label>Giảm tối đa (chỉ phần trăm)<input name="cap" type="number" min="1" step="1" /></label>
+                  <label>Giới hạn mỗi thành viên<input name="gioiHanMoiNguoi" type="number" min="1" step="1" /></label>
+                </div>
+                <label><input name="guiThongBao" type="checkbox" /> Thông báo cho thành viên trong thời gian áp dụng</label>
                 <button class="nut" type="submit">Tạo mã</button>
               </form>
             </div>
@@ -215,7 +230,7 @@
                   <summary>Xem doanh thu từng ngày chiếu</summary>
                   <table class="report-upcoming-table" aria-label="Doanh thu đã thu theo ngày chiếu">
                     <thead>
-                      <tr><th scope="col">Ngày chiếu</th><th scope="col">Đã thu</th></tr>
+                      <tr><th scope="col">STT</th><th scope="col">Ngày chiếu</th><th scope="col">Đã thu</th></tr>
                     </thead>
                     <tbody></tbody>
                   </table>
@@ -323,7 +338,7 @@
                 <table class="workspace-table">
                   <thead>
                     <tr>
-                      <th>Đơn & khách đặt</th>
+                      <th scope="col">STT</th><th>Đơn & khách đặt</th>
                       <th>Tạo lúc</th>
                       <th>Tổng tiền</th>
                       <th>Trạng thái</th>
@@ -359,7 +374,7 @@
                 <table class="workspace-table">
                   <thead>
                     <tr>
-                      <th>Phim</th>
+                      <th scope="col">STT</th><th>Phim</th>
                       <th>Thời lượng</th>
                       <th>Phân loại</th>
                       <th>Trạng thái</th>
@@ -401,7 +416,7 @@
                 <table class="workspace-table">
                   <thead>
                     <tr>
-                      <th>Phim / phòng</th>
+                      <th scope="col">STT</th><th>Phim / phòng</th>
                       <th>Bắt đầu / kết thúc</th>
                       <th>Giá thường / VIP</th>
                       <th>Trạng thái</th>
@@ -535,63 +550,66 @@
             ×
           </button>
         </form>
-        <h2 id="suat-form-title">Thêm suất chiếu</h2>
+        <h2 id="suat-form-title">Sửa suất chiếu</h2>
         <form id="suat-form" class="workspace-form">
           <input type="hidden" name="id" /><label
             >Phim<select name="movieId" required></select></label
           ><label
             >Phòng (sơ đồ ghế cố định)<select name="roomId" required></select
           ></label>
-          <label>Chế độ giá<select name="pricingMode">
-            <option value="MANUAL">Nhập tay cho suất này</option>
-            <option value="POLICY">Lấy bảng giá của phòng</option>
-          </select></label>
-          <p class="workspace-hint">Bảng giá lấy theo ngày bắt đầu tại Việt Nam và chụp vào suất khi bấm lưu. Lưu lại suất ở chế độ bảng giá sẽ lấy giá mới nhất; không sửa được suất đã có lịch sử vé. Sửa bảng giá phòng không tự đổi suất hoặc vé cũ.</p>
-          <div class="workspace-form-row">
-            <label
-              >Giờ bắt đầu<input
-                name="startsAt"
-                type="datetime-local"
-                step="1"
-                required /></label
-            ><label
-              >Giá vé (VND)<input
-                name="price"
-                type="number"
-                min="0"
-                max="9999999999"
-                step="1"
-                required
-            /></label>
-          </div>
-          <label
-            >Phụ thu ghế VIP (VND)<input
-              name="vipSurcharge"
-              type="number"
-              min="0"
-              max="9999999999"
-              step="1"
-              value="0"
-              required
-          /></label>
-          <p class="workspace-hint">
-            Giá VIP = giá vé thường + phụ thu VIP của suất chiếu. Đơn đã đặt giữ
-            giá tại lúc mua.
-          </p>
-          <label
-            >Trạng thái<select name="status">
+          <label>Giờ bắt đầu<input name="startsAt" type="datetime-local" step="1" required /></label>
+          <fieldset class="workspace-form">
+            <legend>Giá và trạng thái suất hiện tại</legend>
+            <label>Chế độ giá<select name="pricingMode">
+              <option value="MANUAL">Nhập tay cho suất này</option>
+              <option value="POLICY">Lấy bảng giá của phòng</option>
+            </select></label>
+            <div class="workspace-form-row">
+              <label>Giá ghế thường (VND)<input name="price" type="number" min="0" max="9999999999" step="1" required /></label>
+              <label>Phụ thu VIP mỗi ghế (VND)<input name="vipSurcharge" type="number" min="0" max="9999999999" step="1" value="0" required /></label>
+            </div>
+            <label>Trạng thái<select name="status">
               <option value="SAP_CHIEU">Sắp chiếu</option>
               <option value="DANG_CHIEU">Đang chiếu</option>
               <option value="DA_CHIEU">Đã chiếu</option>
               <option value="HUY">Hủy</option>
-            </select></label
-          >
+            </select></label>
+            <p class="workspace-hint">Lưu theo bảng giá phòng sẽ lấy mức giá hiện tại. Vé đã bán giữ giá lúc mua.</p>
+          </fieldset>
           <p class="workspace-hint">
             Giờ kết thúc tự tính theo thời lượng phim. Các suất trong cùng phòng cách nhau ít nhất 15 phút để dọn phòng. Thời gian theo Việt Nam.
           </p>
           <p id="suat-form-error" class="loi" role="alert"></p>
           <button type="submit" class="nut">Lưu suất chiếu</button>
         </form>
+      </dialog>
+      <dialog id="nhieu-suat-hop" class="workspace-dialog" aria-labelledby="nhieu-suat-tieu-de">
+        <h2 id="nhieu-suat-tieu-de">Thêm suất chiếu</h2>
+        <form id="nhieu-suat-form" class="workspace-form">
+          <label>Phim <select id="nhieu-suat-phim" required></select></label>
+          <p class="workspace-hint">Chọn phòng và ngày để xem giờ còn trống. Lịch gợi ý từ 09:00, tính theo thời lượng phim và 15 phút dọn phòng.</p>
+          <p class="workspace-hint">Mỗi suất ở trạng thái Sắp chiếu và lấy giá theo bảng giá phòng vào ngày chiếu.</p>
+          <div id="nhieu-suat-danh-sach" class="workspace-form"></div>
+          <p id="nhieu-suat-loi" class="loi" role="alert"></p>
+          <div class="order-actions">
+            <button type="button" id="nhieu-suat-them" class="account-button">Thêm dòng</button>
+            <button type="submit" class="nut">Lưu suất chiếu</button>
+            <button type="button" id="nhieu-suat-dong" class="account-button">Đóng</button>
+          </div>
+        </form>
+        <template id="nhieu-suat-mau">
+          <fieldset class="workspace-form">
+            <legend></legend>
+            <div class="workspace-form-row">
+              <label>Phòng <select data-truong="phong" required></select></label>
+              <label>Ngày chiếu <input type="date" data-truong="ngay" required /></label>
+            </div>
+            <label>Giờ còn trống <select data-truong="gio" required></select></label>
+            <p class="workspace-hint" data-truong="trang-thai" role="status"></p>
+            <button type="button" class="account-button" data-truong="tai-gio">Cập nhật giờ trống</button>
+            <button type="button" class="account-button" data-truong="xoa">Xóa dòng</button>
+          </fieldset>
+        </template>
       </dialog>
       <dialog
         id="confirm-hop"

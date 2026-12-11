@@ -13,26 +13,27 @@ import com.cinesnack.catalog.repository.AdminShowtimeRepository;
 import com.cinesnack.catalog.service.AdminCatalogService;
 import java.math.BigDecimal;
 import java.time.*;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
 class AdminCatalogServiceTest {
 
-    private final AdminMovieRepository movies = mock(AdminMovieRepository.class);
+    private final AdminMovieRepository dsPhim = mock(AdminMovieRepository.class);
     private final AdminShowtimeRepository showtimes = mock(AdminShowtimeRepository.class);
-    private final UserService users = mock(UserService.class);
-    private final Clock clock = Clock.fixed(
+    private final UserService dichVuNguoiDung = mock(UserService.class);
+    private final Clock dongHo = Clock.fixed(
         Instant.parse("2026-10-14T03:00:00Z"),
         ZoneId.of("Asia/Ho_Chi_Minh")
     );
-    private final com.cinesnack.catalog.service.TheaterPolicyService policy = mock(com.cinesnack.catalog.service.TheaterPolicyService.class);
-    private final AdminCatalogService service = new AdminCatalogService(
-        movies,
+    private final com.cinesnack.catalog.service.TheaterPolicyService chinhSach = mock(com.cinesnack.catalog.service.TheaterPolicyService.class);
+    private final AdminCatalogService dichVu = new AdminCatalogService(
+        dsPhim,
         showtimes,
-        users,
-        clock,
-        policy
+        dichVuNguoiDung,
+        dongHo,
+        chinhSach
     );
     private final Catalog.Movie movie = new Catalog.Movie(
         1,
@@ -48,7 +49,7 @@ class AdminCatalogServiceTest {
         null,
         "2D"
     );
-    private final AdminCatalog.ShowRequest request =
+    private final AdminCatalog.ShowRequest yeuCau =
         new AdminCatalog.ShowRequest(
             1L,
             2L,
@@ -58,89 +59,107 @@ class AdminCatalogServiceTest {
         );
 
     @BeforeEach
-    void setup() {
-        when(users.layTaiKhoanHoatDong("admin")).thenReturn(
+    void chuanBi() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("admin")).thenReturn(
             new User(1, "admin", "hash", "QUAN_TRI", "HOAT_DONG")
         );
-        when(movies.lockMovie(1)).thenReturn(movie);
-        when(showtimes.lockActiveRoomType(2)).thenReturn("2D");
-        when(showtimes.hasActiveSeat(2)).thenReturn(true);
+        when(dsPhim.khoaPhim(1)).thenReturn(movie);
+        when(showtimes.khoaLoaiPhongHoatDong(2)).thenReturn("2D");
+        when(showtimes.coGheHoatDong(2)).thenReturn(true);
+    }
+
+    @Test
+    void gioTrongTinhTheoThoiLuongPhimVaGioDonPhongThucTe() {
+        var ngay = LocalDate.parse("2026-10-15");
+        var batDau = OffsetDateTime.parse("2026-10-15T11:42:00+07:00");
+        when(dsPhim.timPhim(1)).thenReturn(movie);
+        when(showtimes.dsPhong()).thenReturn(List.of(new AdminCatalog.Room(2, "Phòng", "2D")));
+        when(showtimes.lichChieu(any(), any(), eq(2L), eq(""))).thenReturn(List.of(
+            new Catalog.Show(7, 1, "Phim", 2, "Phòng", batDau, batDau.plusHours(2),
+                BigDecimal.ZERO, "SAP_CHIEU"),
+            new Catalog.Show(8, 1, "Phim", 2, "Phòng", batDau.plusHours(4), batDau.plusHours(6),
+                BigDecimal.ZERO, "HUY")
+        ));
+        assertEquals(List.of(
+            new AdminCatalog.KhungGioTrong("2026-10-15T09:00", "2026-10-15T09:27"),
+            new AdminCatalog.KhungGioTrong("2026-10-15T13:57", "2026-10-15T22:00")
+        ), dichVu.gioTrong(1, 2, ngay, "admin"));
     }
 
     @Test
     void cannotOpenSalesInRoomWithoutActiveSeats() {
-        when(showtimes.hasActiveSeat(2)).thenReturn(false);
+        when(showtimes.coGheHoatDong(2)).thenReturn(false);
         var error = assertThrows(ResponseStatusException.class, () ->
-            service.saveShow(null, request, "admin")
+            dichVu.luuSuatChieu(null, yeuCau, "admin")
         );
         assertEquals(409, error.getStatusCode().value());
-        verify(showtimes, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).themSuatChieu(any(), any(), any());
     }
 
     @Test
-    void existingShowInRoomWithoutActiveSeatsCanBeCancelled() {
-        when(showtimes.hasActiveSeat(2)).thenReturn(false);
-        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(
-            3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
-            request.price(), "SAP_CHIEU"
+    void suatCoSanTrongPhongKhongCoGheHoatDongVanHuyDuoc() {
+        when(showtimes.coGheHoatDong(2)).thenReturn(false);
+        when(showtimes.khoaSuatChieu(3)).thenReturn(new Catalog.Show(
+            3, 1, "Phim", 2, "Phòng", yeuCau.startsAt(), yeuCau.startsAt().plusHours(2),
+            yeuCau.price(), "SAP_CHIEU"
         ));
         var cancel = new AdminCatalog.ShowRequest(
-            1L, 2L, request.startsAt(), request.price(), "HUY"
+            1L, 2L, yeuCau.startsAt(), yeuCau.price(), "HUY"
         );
-        service.saveShow(3L, cancel, "admin");
-        verify(showtimes).updateShow(eq(3L), eq(cancel), any(), any());
+        dichVu.luuSuatChieu(3L, cancel, "admin");
+        verify(showtimes).capNhatSuatChieu(eq(3L), eq(cancel), any(), any());
     }
 
     @Test
-    void staffCannotReadManagementCatalogEvenWithOldAdminSession() {
-        when(users.layTaiKhoanHoatDong("admin")).thenReturn(
+    void nhanVienKhongDocDuocDanhMucQuanLyDuConPhienQuanTriCu() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("admin")).thenReturn(
             new User(1, "admin", "hash", "NHAN_VIEN", "HOAT_DONG")
         );
         assertEquals(
             403,
             assertThrows(ResponseStatusException.class, () ->
-                service.movies("admin", 0, 20)
+                dichVu.dsPhim("admin", 0, 20)
             )
                 .getStatusCode()
                 .value()
         );
-        verifyNoInteractions(movies, showtimes);
+        verifyNoInteractions(dsPhim, showtimes);
     }
 
     @Test
-    void derivesEndTimeFromMovieAndNormalizesVietnamTime() {
-        service.saveShow(null, request, "admin");
-        verify(showtimes).insertShow(
-            request,
+    void tinhGioKetThucTuPhimVaChuanHoaGioVietNam() {
+        dichVu.luuSuatChieu(null, yeuCau, "admin");
+        verify(showtimes).themSuatChieu(
+            yeuCau,
             LocalDateTime.parse("2026-10-15T10:00:00"),
             LocalDateTime.parse("2026-10-15T12:00:00")
         );
     }
 
     @Test
-    void policySnapshotsServerPricesRatherThanClientAmountsAndProtectsSoldShows() {
-        when(policy.pricesForShow(2, request.startsAt())).thenReturn(
+    void chinhSachChupGiaMayChuVaBaoVeSuatDaBan() {
+        when(chinhSach.giaChoSuatChieu(2, yeuCau.startsAt())).thenReturn(
             new com.cinesnack.catalog.dto.TheaterPolicy.ShowPrices(new BigDecimal("100000"), new BigDecimal("130000")));
-        var fromPolicy = new AdminCatalog.ShowRequest(1L, 2L, request.startsAt(), BigDecimal.ONE, BigDecimal.ONE, "SAP_CHIEU", "POLICY");
-        service.saveShow(null, fromPolicy, "admin");
+        var fromPolicy = new AdminCatalog.ShowRequest(1L, 2L, yeuCau.startsAt(), BigDecimal.ONE, BigDecimal.ONE, "SAP_CHIEU", "POLICY");
+        dichVu.luuSuatChieu(null, fromPolicy, "admin");
         var captured = org.mockito.ArgumentCaptor.forClass(AdminCatalog.ShowRequest.class);
-        verify(showtimes).insertShow(captured.capture(), any(), any());
+        verify(showtimes).themSuatChieu(captured.capture(), any(), any());
         assertEquals(new BigDecimal("100000"), captured.getValue().price());
         assertEquals(new BigDecimal("30000"), captured.getValue().vipSurcharge());
         assertEquals("POLICY", captured.getValue().pricingMode());
 
-        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2), request.price(), "SAP_CHIEU"));
-        when(showtimes.showHasTickets(3)).thenReturn(true);
-        clearInvocations(policy);
-        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveShow(3L, fromPolicy, "admin")).getStatusCode().value());
-        verifyNoInteractions(policy);
-        verify(showtimes, never()).updateShow(anyLong(), any(), any(), any());
+        when(showtimes.khoaSuatChieu(3)).thenReturn(new Catalog.Show(3, 1, "Phim", 2, "Phòng", yeuCau.startsAt(), yeuCau.startsAt().plusHours(2), yeuCau.price(), "SAP_CHIEU"));
+        when(showtimes.suatChieuCoVe(3)).thenReturn(true);
+        clearInvocations(chinhSach);
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> dichVu.luuSuatChieu(3L, fromPolicy, "admin")).getStatusCode().value());
+        verifyNoInteractions(chinhSach);
+        verify(showtimes, never()).capNhatSuatChieu(anyLong(), any(), any(), any());
     }
 
     @Test
-    void showWithoutFifteenMinutesForCleaningIsRejectedBeforeWriting() {
+    void tuChoiSuatKhongDuMuoiLamPhutDonPhongTruocKhiGhi() {
         when(
-            showtimes.overlaps(
+            showtimes.trungLichChieu(
                 2,
                 LocalDateTime.parse("2026-10-15T09:45:00"),
                 LocalDateTime.parse("2026-10-15T12:15:00"),
@@ -150,121 +169,121 @@ class AdminCatalogServiceTest {
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
-                service.saveShow(null, request, "admin")
+                dichVu.luuSuatChieu(null, yeuCau, "admin")
             )
                 .getStatusCode()
                 .value()
         );
-        verify(showtimes, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).themSuatChieu(any(), any(), any());
     }
 
     @Test
     void cannotScheduleMovieInRoomWithDifferentFormat() {
-        when(showtimes.lockActiveRoomType(2)).thenReturn("3D");
-        var error = assertThrows(ResponseStatusException.class, () -> service.saveShow(null, request, "admin"));
+        when(showtimes.khoaLoaiPhongHoatDong(2)).thenReturn("3D");
+        var error = assertThrows(ResponseStatusException.class, () -> dichVu.luuSuatChieu(null, yeuCau, "admin"));
         assertEquals(409, error.getStatusCode().value());
-        verify(showtimes, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).themSuatChieu(any(), any(), any());
     }
 
     @Test
     void cannotScheduleMovieBeforeChoosingFormat() {
-        when(movies.lockMovie(1)).thenReturn(new Catalog.Movie(
+        when(dsPhim.khoaPhim(1)).thenReturn(new Catalog.Movie(
             1, "Phim cũ", "Hành động", "Nội dung", "Diễn viên", 120, "T13", "", "DANG_CHIEU"
         ));
-        var error = assertThrows(ResponseStatusException.class, () -> service.saveShow(null, request, "admin"));
+        var error = assertThrows(ResponseStatusException.class, () -> dichVu.luuSuatChieu(null, yeuCau, "admin"));
         assertEquals(409, error.getStatusCode().value());
-        verify(showtimes, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).themSuatChieu(any(), any(), any());
     }
 
     @Test
-    void priceOnlyEditPreservesLegacyCleaningGap() {
-        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(
-            3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
+    void suaChiGiaGiuKhoangDonPhongCu() {
+        when(showtimes.khoaSuatChieu(3)).thenReturn(new Catalog.Show(
+            3, 1, "Phim", 2, "Phòng", yeuCau.startsAt(), yeuCau.startsAt().plusHours(2),
             new BigDecimal("70000"), "SAP_CHIEU"
         ));
-        service.saveShow(3L, request, "admin");
-        verify(showtimes, never()).overlaps(anyLong(), any(), any(), anyLong());
-        verify(showtimes).updateShow(eq(3L), eq(request), any(), any());
+        dichVu.luuSuatChieu(3L, yeuCau, "admin");
+        verify(showtimes, never()).trungLichChieu(anyLong(), any(), any(), anyLong());
+        verify(showtimes).capNhatSuatChieu(eq(3L), eq(yeuCau), any(), any());
     }
 
     @Test
-    void reactivatingCancelledShowRequiresCleaningGap() {
-        when(showtimes.lockShow(3)).thenReturn(new Catalog.Show(
-            3, 1, "Phim", 2, "Phòng", request.startsAt(), request.startsAt().plusHours(2),
-            request.price(), "HUY"
+    void khoiPhucSuatDaHuyCanKhoangDonPhong() {
+        when(showtimes.khoaSuatChieu(3)).thenReturn(new Catalog.Show(
+            3, 1, "Phim", 2, "Phòng", yeuCau.startsAt(), yeuCau.startsAt().plusHours(2),
+            yeuCau.price(), "HUY"
         ));
-        when(showtimes.overlaps(
+        when(showtimes.trungLichChieu(
             2, LocalDateTime.parse("2026-10-15T09:45:00"), LocalDateTime.parse("2026-10-15T12:15:00"), 3
         )).thenReturn(true);
-        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveShow(3L, request, "admin"))
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> dichVu.luuSuatChieu(3L, yeuCau, "admin"))
             .getStatusCode().value());
-        verify(showtimes, never()).updateShow(anyLong(), any(), any(), any());
+        verify(showtimes, never()).capNhatSuatChieu(anyLong(), any(), any(), any());
     }
 
     @Test
     void cannotChangeMovieFormatWhenUpcomingRoomWouldConflict() {
-        when(movies.movieHasUpcomingShowsWithDifferentRoomFormat(1, "3D", LocalDateTime.now(clock))).thenReturn(true);
+        when(dsPhim.phimCoSuatToiKhacDinhDangPhong(1, "3D", LocalDateTime.now(dongHo))).thenReturn(true);
         var edit = new AdminCatalog.MovieRequest(
             "Phim", "Hành động", "Nội dung", "Diễn viên", 120, "T13", "", "DANG_CHIEU", null, null, "3D"
         );
-        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.saveMovie(1L, edit, "admin"))
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> dichVu.luuPhim(1L, edit, "admin"))
             .getStatusCode().value());
-        verify(movies, never()).updateMovie(anyLong(), any());
+        verify(dsPhim, never()).capNhatPhim(anyLong(), any());
     }
 
     @Test
     void cannotMoveShowWithAnyTicketHistory() {
-        when(showtimes.lockShow(3)).thenReturn(
+        when(showtimes.khoaSuatChieu(3)).thenReturn(
             new Catalog.Show(
                 3,
                 1,
                 "Phim",
                 2,
                 "Phòng",
-                request.startsAt(),
-                request.startsAt().plusHours(2),
-                request.price(),
+                yeuCau.startsAt(),
+                yeuCau.startsAt().plusHours(2),
+                yeuCau.price(),
                 "SAP_CHIEU"
             )
         );
-        when(showtimes.showHasTickets(3)).thenReturn(true);
+        when(showtimes.suatChieuCoVe(3)).thenReturn(true);
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
-                service.saveShow(3L, request, "admin")
+                dichVu.luuSuatChieu(3L, yeuCau, "admin")
             )
                 .getStatusCode()
                 .value()
         );
-        verify(showtimes, never()).updateShow(anyLong(), any(), any(), any());
+        verify(showtimes, never()).capNhatSuatChieu(anyLong(), any(), any(), any());
     }
 
     @Test
-    void movieWithSchedulesIsArchivedInsteadOfBreakingForeignKeys() {
-        when(movies.movieHasShows(1)).thenReturn(true);
-        service.deleteMovie(1, "admin");
-        verify(movies).archiveMovie(1);
-        verify(movies, never()).deleteMovie(anyLong());
+    void phimCoLichDuocLuuTruDeGiuKhoaNgoai() {
+        when(dsPhim.phimCoSuatChieu(1)).thenReturn(true);
+        dichVu.xoaPhim(1, "admin");
+        verify(dsPhim).luuTruPhim(1);
+        verify(dsPhim, never()).xoaPhim(anyLong());
     }
 
     @Test
     void cannotArchiveMovieWithPendingTickets() {
-        when(movies.movieHasPendingTickets(1)).thenReturn(true);
+        when(dsPhim.phimCoVeChoThanhToan(1)).thenReturn(true);
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
-                service.deleteMovie(1, "admin")
+                dichVu.xoaPhim(1, "admin")
             )
                 .getStatusCode()
                 .value()
         );
-        verify(movies, never()).archiveMovie(anyLong());
-        verify(movies, never()).deleteMovie(anyLong());
+        verify(dsPhim, never()).luuTruPhim(anyLong());
+        verify(dsPhim, never()).xoaPhim(anyLong());
     }
 
     @Test
     void cannotChangeDurationOfScheduledMovie() {
-        when(movies.movieHasShows(1)).thenReturn(true);
+        when(dsPhim.phimCoSuatChieu(1)).thenReturn(true);
         var edit = new AdminCatalog.MovieRequest(
             "Phim",
             "Hành động",
@@ -278,12 +297,12 @@ class AdminCatalogServiceTest {
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->
-                service.saveMovie(1L, edit, "admin")
+                dichVu.luuPhim(1L, edit, "admin")
             )
                 .getStatusCode()
                 .value()
         );
-        verify(movies, never()).updateMovie(anyLong(), any());
+        verify(dsPhim, never()).capNhatPhim(anyLong(), any());
     }
 
     @Test
@@ -292,17 +311,17 @@ class AdminCatalogServiceTest {
             1L,
             2L,
             OffsetDateTime.parse("2026-10-13T10:00:00+07:00"),
-            request.price(),
+            yeuCau.price(),
             "SAP_CHIEU"
         );
         assertEquals(
             400,
             assertThrows(ResponseStatusException.class, () ->
-                service.saveShow(null, past, "admin")
+                dichVu.luuSuatChieu(null, past, "admin")
             )
                 .getStatusCode()
                 .value()
         );
-        verify(showtimes, never()).insertShow(any(), any(), any());
+        verify(showtimes, never()).themSuatChieu(any(), any(), any());
     }
 }

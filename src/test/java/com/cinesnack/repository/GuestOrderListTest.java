@@ -11,7 +11,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class GuestOrderListTest {
 
     @Test
-    void listsOnlySessionOrdersInDescendingOrderAndAppliesPaginationInDatabase() {
+    void chiLietKeDonTrongPhienTheoThuTuGiamDanVaPhanTrangTaiCoSoDuLieu() {
         var jdbc = new JdbcTemplate(
             new DriverManagerDataSource(
                 "jdbc:h2:mem:guest_order_list;DB_CLOSE_DELAY=-1",
@@ -54,7 +54,7 @@ class GuestOrderListTest {
     }
 
     @Test
-    void emptyGuestSessionReturnsNoOrders() {
+    void phienKhachRongKhongTraDon() {
         var jdbc = new JdbcTemplate(
             new DriverManagerDataSource(
                 "jdbc:h2:mem:guest_order_empty;DB_CLOSE_DELAY=-1",

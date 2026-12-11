@@ -34,7 +34,7 @@ class GmailEmailClientTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void refreshesTokenThenSendsEncodedOrderEmail() throws Exception {
+    void lamMoiTokenRoiGuiThuDonHangDaMaHoa() throws Exception {
         HttpClient http = mock(HttpClient.class);
         HttpResponse<String> tokenResponse = mock(HttpResponse.class);
         HttpResponse<String> sendResponse = mock(HttpResponse.class);
@@ -58,7 +58,7 @@ class GmailEmailClientTest {
             new ObjectMapper(),
             http
         );
-        assertEquals(GmailEmailClient.Result.SENT, client.send(payment, details, PDF));
+        assertEquals(GmailEmailClient.Result.SENT, client.guiThu(payment, details, PDF));
 
         ArgumentCaptor<HttpRequest> requests = ArgumentCaptor.forClass(
             HttpRequest.class
@@ -85,7 +85,7 @@ class GmailEmailClientTest {
                 .orElseThrow()
         );
 
-        String mime = mime(new GmailMessageBuilder("sender@gmail.com", "http://localhost:8080", new ObjectMapper()).messageJson(payment, details, PDF));
+        String mime = mime(new GmailMessageBuilder("sender@gmail.com", "http://localhost:8080", new ObjectMapper()).taoJsonThu(payment, details, PDF));
         assertTrue(mime.contains("To: customer@example.com"));
         assertTrue(mime.contains("From: CineSnack <sender@gmail.com>"));
         assertTrue(
@@ -107,16 +107,16 @@ class GmailEmailClientTest {
     }
 
     @Test
-    void missingCredentialsDoesNotCallApi() {
+    void thieuThongTinXacThucKhongGoiApi() {
         HttpClient http = mock(HttpClient.class);
         var client = client("", "", "", "", new ObjectMapper(), http);
-        assertEquals(GmailEmailClient.Result.FAILED, client.send(payment, details, PDF));
+        assertEquals(GmailEmailClient.Result.FAILED, client.guiThu(payment, details, PDF));
         verifyNoInteractions(http);
     }
 
     @Test
-    void guestEmailIncludesRecoveryLink() {
-        String json = new GmailMessageBuilder("sender@gmail.com", "https://cinema.example", new ObjectMapper()).messageJson(
+    void thuChoKhachCoLienKetKhoiPhuc() {
+        String json = new GmailMessageBuilder("sender@gmail.com", "https://cinema.example", new ObjectMapper()).taoJsonThu(
             new PaymentConfirmed(
                 "DH01",
                 "guest@example.com",
@@ -137,7 +137,7 @@ class GmailEmailClientTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void invalidGrantLogsReauthorizationAndDoesNotRetryOrSend(CapturedOutput output) throws Exception {
+    void loiUyQuyenGhiNhatKyCapQuyenLaiVaKhongThuLaiHayGui(CapturedOutput output) throws Exception {
         HttpClient http = mock(HttpClient.class);
         HttpResponse<String> tokenResponse = mock(HttpResponse.class);
         when(tokenResponse.statusCode()).thenReturn(400);
@@ -159,7 +159,7 @@ class GmailEmailClientTest {
             new ObjectMapper(),
             http
         );
-        assertEquals(GmailEmailClient.Result.FAILED, client.send(payment, details, PDF));
+        assertEquals(GmailEmailClient.Result.FAILED, client.guiThu(payment, details, PDF));
         assertTrue(output.getAll().contains("invalid_grant"));
         assertFalse(output.getAll().contains("private-details"));
 
@@ -171,7 +171,7 @@ class GmailEmailClientTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void retriesTransientTokenFailureBeforeMakingOneSendRequest() throws Exception {
+    void thuLaiLoiTokenTamThoiTruocMotLanGui() throws Exception {
         HttpClient http = mock(HttpClient.class);
         var unavailable = response(503, "");
         var token = response(200, "{\"access_token\":\"token\"}");
@@ -179,42 +179,42 @@ class GmailEmailClientTest {
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
             .thenReturn(unavailable, token, success);
 
-        assertEquals(GmailEmailClient.Result.SENT, client(http).send(payment, details, PDF));
-        verify(http, times(2)).send(argThat(request -> request.uri().getHost().equals("oauth2.googleapis.com")),
+        assertEquals(GmailEmailClient.Result.SENT, client(http).guiThu(payment, details, PDF));
+        verify(http, times(2)).send(argThat(yeuCau -> yeuCau.uri().getHost().equals("oauth2.googleapis.com")),
             any(HttpResponse.BodyHandler.class));
-        verify(http).send(argThat(request -> request.uri().getHost().equals("gmail.googleapis.com")),
+        verify(http).send(argThat(yeuCau -> yeuCau.uri().getHost().equals("gmail.googleapis.com")),
             any(HttpResponse.BodyHandler.class));
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void stopsAfterTwoTokenTimeoutsWithoutSending() throws Exception {
+    void dungSauHaiLanTokenQuaHanVaKhongGui() throws Exception {
         HttpClient http = mock(HttpClient.class);
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
             .thenThrow(new HttpTimeoutException("timeout"));
 
-        assertEquals(GmailEmailClient.Result.FAILED, client(http).send(payment, details, PDF));
-        verify(http, times(2)).send(argThat(request -> request.uri().getHost().equals("oauth2.googleapis.com")),
+        assertEquals(GmailEmailClient.Result.FAILED, client(http).guiThu(payment, details, PDF));
+        verify(http, times(2)).send(argThat(yeuCau -> yeuCau.uri().getHost().equals("oauth2.googleapis.com")),
             any(HttpResponse.BodyHandler.class));
         verifyNoMoreInteractions(http);
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void doesNotRetryServerErrorDuringSend() throws Exception {
+    void khongThuLaiLoiMayChuKhiGui() throws Exception {
         HttpClient http = mock(HttpClient.class);
         var token = response(200, "{\"access_token\":\"token\"}");
         var unavailable = response(503, "");
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
             .thenReturn(token, unavailable);
 
-        assertEquals(GmailEmailClient.Result.UNKNOWN, client(http).send(payment, details, PDF));
+        assertEquals(GmailEmailClient.Result.UNKNOWN, client(http).guiThu(payment, details, PDF));
         verify(http, times(2)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void startupPreflightIsOptInAndCallsOnlyOAuth(CapturedOutput output) throws Exception {
+    void kiemTraOAuthKhiKhoiDongCanBatRiengVaChiGoiOAuth(CapturedOutput output) throws Exception {
         HttpClient http = mock(HttpClient.class);
         var token = response(200, "{\"access_token\":\"private-token\"}");
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(token);
@@ -229,14 +229,14 @@ class GmailEmailClientTest {
             assertFalse(output.getAll().contains("private-token"));
         });
 
-        verify(http).send(argThat(request -> request.uri().getHost().equals("oauth2.googleapis.com")),
+        verify(http).send(argThat(yeuCau -> yeuCau.uri().getHost().equals("oauth2.googleapis.com")),
             any(HttpResponse.BodyHandler.class));
         verifyNoMoreInteractions(http);
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void timeoutDuringSendLeavesDeliveryUnknown() throws Exception {
+    void quaHanKhiGuiDeTrangThaiChuaRo() throws Exception {
         HttpClient http = mock(HttpClient.class);
         HttpResponse<String> tokenResponse = mock(HttpResponse.class);
         when(tokenResponse.statusCode()).thenReturn(200);
@@ -245,7 +245,7 @@ class GmailEmailClientTest {
             .thenReturn(tokenResponse).thenThrow(new HttpTimeoutException("timeout"));
         var client = client("id", "secret", "refresh", "sender@gmail.com",
             new ObjectMapper(), http);
-        assertEquals(GmailEmailClient.Result.UNKNOWN, client.send(payment, details, PDF));
+        assertEquals(GmailEmailClient.Result.UNKNOWN, client.guiThu(payment, details, PDF));
         verify(http, times(2)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
     }
 

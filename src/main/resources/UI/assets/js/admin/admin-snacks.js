@@ -1,155 +1,156 @@
 "use strict";
 window.CineSnackAdmin = window.CineSnackAdmin || {};
-window.CineSnackAdmin.snacks = (context) => {
-  const { layPhanTu, taoPhanTu, error, notice, button } = context;
-  async function loadSnacks() {
-    const data = await CineSnackApi.goi("/api/admin/snacks");
-    const list = layPhanTu("bap-list");
-    list.replaceChildren();
-    if (!data.length) list.append(taoPhanTu("p", "Chưa có bắp nước."));
-    for (const item of data) {
-      const form = taoPhanTu("form", undefined, "workspace-form");
-      const title = taoPhanTu(
+window.CineSnackAdmin.snacks = (nguCanh) => {
+  const { layPhanTu, taoPhanTu, error: loi, notice: thongBao, button: nut } = nguCanh;
+  async function taiBapNuoc() {
+    const duLieu = await CineSnackApi.goi("/api/admin/snacks");
+    const danhSach = layPhanTu("bap-list");
+    danhSach.replaceChildren();
+    if (!duLieu.length) danhSach.append(taoPhanTu("p", "Chưa có bắp nước."));
+    for (const [viTri, muc] of duLieu.entries()) {
+      const bieuMau = taoPhanTu("form", undefined, "workspace-form");
+      bieuMau.append(taoPhanTu("small", "STT " + (viTri + 1)));
+      const tieuDe = taoPhanTu(
         "strong",
-        item.name + (item.kind === "COMBO" ? " · Combo" : " · Sản phẩm"),
+        muc.name + (muc.kind === "COMBO" ? " · Combo" : " · Sản phẩm"),
       );
-      const name = taoPhanTu("input");
-      name.value = item.name;
-      name.maxLength = 100;
-      name.required = true;
-      name.setAttribute("aria-label", "Tên " + item.name);
-      const type = taoPhanTu("select");
-      type.setAttribute("aria-label", "Loại món " + item.name);
-      for (const [value, label] of [
+      const ten = taoPhanTu("input");
+      ten.value = muc.name;
+      ten.maxLength = 100;
+      ten.required = true;
+      ten.setAttribute("aria-label", "Tên " + muc.name);
+      const loai = taoPhanTu("select");
+      loai.setAttribute("aria-label", "Loại món " + muc.name);
+      for (const [giaTri, nhan] of [
         ["BAP", "Bắp"],
         ["NUOC", "Nước"],
         ["KHAC", "Khác"],
       ]) {
-        const option = taoPhanTu("option", label);
-        option.value = value;
-        type.append(option);
+        const luaChon = taoPhanTu("option", nhan);
+        luaChon.value = giaTri;
+        loai.append(luaChon);
       }
-      type.value = item.productType || "KHAC";
-      const price = taoPhanTu("input");
-      price.type = "number";
-      price.min = "0";
-      price.step = "1";
-      price.value = item.price;
-      price.required = true;
-      price.setAttribute("aria-label", "Giá " + item.name);
-      const status = taoPhanTu("select");
-      status.setAttribute("aria-label", "Tình trạng bán " + item.name);
-      for (const [value, label] of [
+      loai.value = muc.productType || "KHAC";
+      const gia = taoPhanTu("input");
+      gia.type = "number";
+      gia.min = "0";
+      gia.step = "1";
+      gia.value = muc.price;
+      gia.required = true;
+      gia.setAttribute("aria-label", "Giá " + muc.name);
+      const trangThai = taoPhanTu("select");
+      trangThai.setAttribute("aria-label", "Tình trạng bán " + muc.name);
+      for (const [giaTri, nhan] of [
         ["HOAT_DONG", "Đang bán"],
         ["NGUNG_HOAT_DONG", "Ngừng bán"],
       ]) {
-        const option = taoPhanTu("option", label);
-        option.value = value;
-        status.append(option);
+        const luaChon = taoPhanTu("option", nhan);
+        luaChon.value = giaTri;
+        trangThai.append(luaChon);
       }
-      status.value = item.status;
-      const save = taoPhanTu("button", "Lưu", "nut");
-      save.type = "submit";
-      const row = taoPhanTu("div", undefined, "ops-snack");
-      const heading = taoPhanTu("div", undefined, "ops-snack-row");
-      form.id = "snack-edit-" + item.kind + "-" + item.id;
-      form.hidden = true;
-      const edit = taoPhanTu("button", "Sửa", "account-button");
-      edit.type = "button";
-      edit.dataset.formToggle = "";
-      edit.setAttribute("aria-label", "Sửa " + item.name);
-      edit.setAttribute("aria-controls", form.id);
-      edit.setAttribute("aria-expanded", "false");
-      heading.append(
-        title,
-        taoPhanTu("span", CineSnack.dinhDangTien(item.price)),
+      trangThai.value = muc.status;
+      const luu = taoPhanTu("button", "Lưu", "nut");
+      luu.type = "submit";
+      const hang = taoPhanTu("div", undefined, "ops-snack");
+      const dongTieuDe = taoPhanTu("div", undefined, "ops-snack-row");
+      bieuMau.id = "snack-edit-" + muc.kind + "-" + muc.id;
+      bieuMau.hidden = true;
+      const nutSua = taoPhanTu("button", "Sửa", "account-button");
+      nutSua.type = "button";
+      nutSua.dataset.formToggle = "";
+      nutSua.setAttribute("aria-label", "Sửa " + muc.name);
+      nutSua.setAttribute("aria-controls", bieuMau.id);
+      nutSua.setAttribute("aria-expanded", "false");
+      dongTieuDe.append(
+        tieuDe,
+        taoPhanTu("span", CineSnack.dinhDangTien(muc.price)),
         taoPhanTu(
           "small",
-          status.selectedOptions[0]?.textContent || item.status,
+          trangThai.selectedOptions[0]?.textContent || muc.status,
         ),
-        edit,
+        nutSua,
       );
-      row.append(heading, form);
-      for (const [label, input] of [
-        ["Tên món", name],
-        ["Loại món", type],
-        ["Giá bán (đồng)", price],
-        ["Tình trạng", status],
+      hang.append(dongTieuDe, bieuMau);
+      for (const [nhan, oNhap] of [
+        ["Tên món", ten],
+        ["Loại món", loai],
+        ["Giá bán (đồng)", gia],
+        ["Tình trạng", trangThai],
       ]) {
-        if (input === type && item.kind !== "PRODUCT") continue;
-        const fieldLabel = taoPhanTu("label", label);
-        fieldLabel.append(input);
-        form.append(fieldLabel);
+        if (oNhap === loai && muc.kind !== "PRODUCT") continue;
+        const nhanTruong = taoPhanTu("label", nhan);
+        nhanTruong.append(oNhap);
+        bieuMau.append(nhanTruong);
       }
-      form.append(save);
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        save.disabled = true;
+      bieuMau.append(luu);
+      bieuMau.addEventListener("submit", async (suKien) => {
+        suKien.preventDefault();
+        luu.disabled = true;
         try {
-          const body = { price: Number(price.value), status: status.value };
-          if (name.value.trim() !== item.name) body.name = name.value.trim();
-          if (item.kind === "PRODUCT" && type.value !== item.productType)
-            body.productType = type.value;
+          const noiDung = { price: Number(gia.value), status: trangThai.value };
+          if (ten.value.trim() !== muc.name) noiDung.name = ten.value.trim();
+          if (muc.kind === "PRODUCT" && loai.value !== muc.productType)
+            noiDung.productType = loai.value;
           await CineSnackApi.goi(
-            `/api/admin/snacks/${item.kind === "COMBO" ? "combos" : "products"}/${item.id}`,
-            { method: "PUT", body },
+            `/api/admin/snacks/${muc.kind === "COMBO" ? "combos" : "products"}/${muc.id}`,
+            { method: "PUT", body: noiDung },
           );
-          notice("Đã cập nhật giá và tình trạng bán " + item.name + ".");
-          await loadSnacks();
-        } catch (err) {
-          error(err);
+          thongBao("Đã cập nhật giá và tình trạng bán " + muc.name + ".");
+          await taiBapNuoc();
+        } catch (suCo) {
+          loi(suCo);
         } finally {
-          save.disabled = false;
+          luu.disabled = false;
         }
       });
-      form.append(
-        button("Xóa " + item.name, async () => {
-          if (!confirm(`Xóa ${item.name} khỏi danh mục?`)) return;
+      bieuMau.append(
+        nut("Xóa " + muc.name, async () => {
+          if (!confirm(`Xóa ${muc.name} khỏi danh mục?`)) return;
           await CineSnackApi.goi(
-            `/api/admin/snacks/${item.kind === "COMBO" ? "combos" : "products"}/${item.id}`,
+            `/api/admin/snacks/${muc.kind === "COMBO" ? "combos" : "products"}/${muc.id}`,
             { method: "DELETE" },
           );
-          notice("Đã xóa " + item.name + ".");
-          await loadSnacks();
+          thongBao("Đã xóa " + muc.name + ".");
+          await taiBapNuoc();
         }),
       );
-      list.append(row);
+      danhSach.append(hang);
     }
   }
-  const snackCreate = layPhanTu("snack-create");
-  function updateSnackTypeField() {
-    const product = snackCreate.elements.kind.value === "products";
-    layPhanTu("snack-product-type-row").hidden = !product;
-    snackCreate.elements.productType.disabled = !product;
+  const bieuMauTaoBapNuoc = layPhanTu("snack-create");
+  function capNhatLoaiBapNuoc() {
+    const sanPham = bieuMauTaoBapNuoc.elements.kind.value === "products";
+    layPhanTu("snack-product-type-row").hidden = !sanPham;
+    bieuMauTaoBapNuoc.elements.productType.disabled = !sanPham;
   }
-  snackCreate.elements.kind.addEventListener("change", updateSnackTypeField);
-  updateSnackTypeField();
-  snackCreate.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
+  bieuMauTaoBapNuoc.elements.kind.addEventListener("change", capNhatLoaiBapNuoc);
+  capNhatLoaiBapNuoc();
+  bieuMauTaoBapNuoc.addEventListener("submit", async (suKien) => {
+    suKien.preventDefault();
+    const bieuMau = suKien.currentTarget;
+    const nutGui = bieuMau.querySelector('[type="submit"]');
+    nutGui.disabled = true;
     try {
-      const kind = form.elements.kind.value;
-      await CineSnackApi.goi(`/api/admin/snacks/${kind}`, {
+      const loai = bieuMau.elements.kind.value;
+      await CineSnackApi.goi(`/api/admin/snacks/${loai}`, {
         method: "POST",
         body: {
-          name: form.elements.name.value.trim(),
+          name: bieuMau.elements.name.value.trim(),
           productType:
-            kind === "products" ? form.elements.productType.value : null,
-          price: Number(form.elements.price.value),
-          status: form.elements.status.value,
+            loai === "products" ? bieuMau.elements.productType.value : null,
+          price: Number(bieuMau.elements.price.value),
+          status: bieuMau.elements.status.value,
         },
       });
-      notice("Đã thêm vào danh mục bắp nước.");
-      form.reset();
-      updateSnackTypeField();
-      await loadSnacks();
-    } catch (err) {
-      error(err);
+      thongBao("Đã thêm vào danh mục bắp nước.");
+      bieuMau.reset();
+      capNhatLoaiBapNuoc();
+      await taiBapNuoc();
+    } catch (suCo) {
+      loi(suCo);
     } finally {
-      submit.disabled = false;
+      nutGui.disabled = false;
     }
   });
-  return { loadSnacks };
+  return { loadSnacks: taiBapNuoc };
 };

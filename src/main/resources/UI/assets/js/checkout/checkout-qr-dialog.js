@@ -1,188 +1,188 @@
 "use strict";
 window.CineSnackCheckout = window.CineSnackCheckout || {};
-CineSnackCheckout.createQrDialog = ({ state, g, loi, email, qrDialog, openQr, downloadQr, qrStatus }) => {
-  let currentQr = null;
-  let currentQrPngUrl = null;
-  let deadline = null;
-  let stopWatchingPayment, paidOrderUrl;
-  function removeQr() {
-    stopWatchingPayment?.();
-    deadline?.stop();
-    currentQr = null;
-    openQr.disabled = true;
-    for (const id of ["account", "content"])
-      document.querySelector("#checkout-copy-" + id).disabled = true;
-    downloadQr.hidden = true;
-    downloadQr.removeAttribute("href");
-    if (currentQrPngUrl) URL.revokeObjectURL(currentQrPngUrl);
-    currentQrPngUrl = null;
+CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qrDialog: hopQr, openQr: nutMoQr, downloadQr: nutTaiQr, qrStatus: trangThaiQr }) => {
+  let maQrHienTai = null;
+  let duongDanAnhQr = null;
+  let boDemHan = null;
+  let dungTheoDoiThanhToan, duongDanDonDaTra;
+  function goQr() {
+    dungTheoDoiThanhToan?.();
+    boDemHan?.stop();
+    maQrHienTai = null;
+    nutMoQr.disabled = true;
+    for (const maMuc of ["account", "content"])
+      document.querySelector("#checkout-copy-" + maMuc).disabled = true;
+    nutTaiQr.hidden = true;
+    nutTaiQr.removeAttribute("href");
+    if (duongDanAnhQr) URL.revokeObjectURL(duongDanAnhQr);
+    duongDanAnhQr = null;
     document.querySelector("#checkout-qr-image").replaceChildren();
   }
-  function expireQr() {
-    removeQr();
-    const text =
+  function hetHanQr() {
+    goQr();
+    const noiDung =
       "Đã hết thời gian giữ chỗ. Không chuyển tiền cho đơn này. Mở đơn để kiểm tra trạng thái.";
-    document.querySelector("#checkout-qr-error").textContent = text;
-    loi.textContent = text;
+    document.querySelector("#checkout-qr-error").textContent = noiDung;
+    loi.textContent = noiDung;
   }
-  function watchDeadline(expiresAt, serverTime, requestedAt) {
-    deadline?.stop();
-    deadline = CineSnackDeadline.start({
-      expiresAt,
-      serverTime,
-      requestedAt,
-      onTick: (text) =>
-        (document.querySelector("#checkout-countdown").textContent = text),
-      onExpire: expireQr,
+  function theoDoiHan(hetHanLuc, gioMayChu, yeuCauLuc) {
+    boDemHan?.stop();
+    boDemHan = CineSnackDeadline.start({
+      expiresAt: hetHanLuc,
+      serverTime: gioMayChu,
+      requestedAt: yeuCauLuc,
+      onTick: (noiDung) =>
+        (document.querySelector("#checkout-countdown").textContent = noiDung),
+      onExpire: hetHanQr,
     });
   }
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) deadline?.refresh();
+    if (!document.hidden) boDemHan?.refresh();
   });
   window.addEventListener("pagehide", () => {
-    stopWatchingPayment?.();
-    deadline?.stop();
-    currentQr = null;
+    dungTheoDoiThanhToan?.();
+    boDemHan?.stop();
+    maQrHienTai = null;
     document.querySelector("#checkout-qr-image").replaceChildren();
-    downloadQr.hidden = true;
-    downloadQr.removeAttribute("href");
-    if (currentQrPngUrl) URL.revokeObjectURL(currentQrPngUrl);
+    nutTaiQr.hidden = true;
+    nutTaiQr.removeAttribute("href");
+    if (duongDanAnhQr) URL.revokeObjectURL(duongDanAnhQr);
   });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted && state.maDaTao) {
-      const target = state.user?.role === "NHAN_VIEN" ? "admin.html" : "orders.html";
+  window.addEventListener("pageshow", (suKien) => {
+    if (suKien.persisted && trangThaiGiaoDich.maDaTao) {
+      const dichDen = trangThaiGiaoDich.user?.role === "NHAN_VIEN" ? "admin.html" : "orders.html";
       location.replace(
-        target +
+        dichDen +
           "?code=" +
-          encodeURIComponent(state.maDaTao) +
-          (state.user ? "" : "&guest=1"),
+          encodeURIComponent(trangThaiGiaoDich.maDaTao) +
+          (trangThaiGiaoDich.user ? "" : "&guest=1"),
       );
     }
   });
-  async function copyQr(value) {
-    if (!value) return;
+  async function saoChepQr(giaTri) {
+    if (!giaTri) return;
     try {
-      await navigator.clipboard.writeText(value);
-      qrStatus.textContent = "Đã sao chép.";
+      await navigator.clipboard.writeText(giaTri);
+      trangThaiQr.textContent = "Đã sao chép.";
     } catch {
-      qrStatus.textContent =
+      trangThaiQr.textContent =
         "Không thể sao chép tự động. Hãy nhấn giữ để chọn và sao chép.";
     }
   }
-  async function hienQr(ma, orderUrl, staff) {
-    const qrError = document.querySelector("#checkout-qr-error");
-    document.querySelector("#checkout-order-link").href = orderUrl;
-    document.querySelector("#checkout-order-link").textContent = staff
+  async function hienQr(ma, duongDanDon, nhanVien) {
+    const loiQr = document.querySelector("#checkout-qr-error");
+    document.querySelector("#checkout-order-link").href = duongDanDon;
+    document.querySelector("#checkout-order-link").textContent = nhanVien
       ? "Mở đơn để xác nhận thanh toán"
       : "Xem trạng thái đơn";
     document.querySelector("#checkout-qr-code").textContent = ma;
-    if (!deadline?.isActive()) return;
+    if (!boDemHan?.isActive()) return;
     document.querySelector("#checkout-qr-image").replaceChildren();
-    for (const id of ["bank", "account", "account-name", "amount", "content"])
-      document.querySelector("#checkout-" + id).textContent = "";
-    currentQr = null;
-    if (currentQrPngUrl) URL.revokeObjectURL(currentQrPngUrl);
-    currentQrPngUrl = null;
-    downloadQr.hidden = true;
-    downloadQr.removeAttribute("href");
-    qrStatus.textContent = "";
-    qrError.textContent = "";
-    qrDialog.showModal();
+    for (const maMuc of ["bank", "account", "account-name", "amount", "content"])
+      document.querySelector("#checkout-" + maMuc).textContent = "";
+    maQrHienTai = null;
+    if (duongDanAnhQr) URL.revokeObjectURL(duongDanAnhQr);
+    duongDanAnhQr = null;
+    nutTaiQr.hidden = true;
+    nutTaiQr.removeAttribute("href");
+    trangThaiQr.textContent = "";
+    loiQr.textContent = "";
+    hopQr.showModal();
     try {
-      const prefix = state.user ? "/api/orders" : "/api/guest/orders";
-      const requestedAt = Date.now();
+      const duongDanGoc = trangThaiGiaoDich.user ? "/api/orders" : "/api/guest/orders";
+      const yeuCauLuc = Date.now();
       const qr = await CineSnackApi.goi(
-        `${prefix}/${encodeURIComponent(ma)}/payment-qr`,
+        `${duongDanGoc}/${encodeURIComponent(ma)}/payment-qr`,
       );
-      if (!deadline.isActive()) return;
+      if (!boDemHan.isActive()) return;
       if (qr.expiresAt && qr.serverTime)
-        watchDeadline(qr.expiresAt, qr.serverTime, requestedAt);
-      if (!deadline.isActive()) return;
-      currentQr = qr;
-      const image = document.createElement("img");
-      image.width = 260;
-      image.height = 260;
-      image.crossOrigin = "anonymous";
-      image.alt = `QR chuyển khoản ${CineSnack.dinhDangTien(qr.amount)}, nội dung ${qr.content}`;
-      image.addEventListener("load", async () => {
-        if (!deadline.isActive() || currentQr !== qr) return;
+        theoDoiHan(qr.expiresAt, qr.serverTime, yeuCauLuc);
+      if (!boDemHan.isActive()) return;
+      maQrHienTai = qr;
+      const anh = document.createElement("img");
+      anh.width = 260;
+      anh.height = 260;
+      anh.crossOrigin = "anonymous";
+      anh.alt = `QR chuyển khoản ${CineSnack.dinhDangTien(qr.amount)}, nội dung ${qr.content}`;
+      anh.addEventListener("load", async () => {
+        if (!boDemHan.isActive() || maQrHienTai !== qr) return;
         try {
-          const png = await CineSnack.qrPngUrl(image);
-          if (!deadline.isActive() || currentQr !== qr) {
-            URL.revokeObjectURL(png);
+          const anhPng = await CineSnack.qrPngUrl(anh);
+          if (!boDemHan.isActive() || maQrHienTai !== qr) {
+            URL.revokeObjectURL(anhPng);
             return;
           }
-          currentQrPngUrl = png;
-          downloadQr.href = currentQrPngUrl;
-          downloadQr.download = `CineSnack-${ma}.png`;
-          downloadQr.hidden = false;
+          duongDanAnhQr = anhPng;
+          nutTaiQr.href = duongDanAnhQr;
+          nutTaiQr.download = `CineSnack-${ma}.png`;
+          nutTaiQr.hidden = false;
         } catch {
-          if (!deadline.isActive()) return;
-          qrStatus.textContent =
+          if (!boDemHan.isActive()) return;
+          trangThaiQr.textContent =
             "Không tạo được ảnh PNG từ QR. Bạn vẫn có thể quét mã đang hiển thị.";
         }
       });
-      image.addEventListener("error", () => {
-        if (!deadline.isActive()) return;
-        image.remove();
-        qrError.textContent = "Không tải được ảnh QR. Mở đơn để thử lại.";
+      anh.addEventListener("error", () => {
+        if (!boDemHan.isActive()) return;
+        anh.remove();
+        loiQr.textContent = "Không tải được ảnh QR. Mở đơn để thử lại.";
       });
-      image.src = qr.imageUrl;
-      document.querySelector("#checkout-qr-image").replaceChildren(image);
-      for (const [id, value] of Object.entries({
+      anh.src = qr.imageUrl;
+      document.querySelector("#checkout-qr-image").replaceChildren(anh);
+      for (const [maMuc, giaTri] of Object.entries({
         bank: qr.bankName,
         account: qr.accountNo,
         "account-name": qr.accountName,
         amount: CineSnack.dinhDangTien(qr.amount),
         content: qr.content,
       }))
-        document.querySelector("#checkout-" + id).textContent = value || "—";
+        document.querySelector("#checkout-" + maMuc).textContent = giaTri || "—";
       if (qr.autoConfirm) {
-        const note = document.querySelector("#checkout-qr-note");
-        note.textContent =
+        const ghiChu = document.querySelector("#checkout-qr-note");
+        ghiChu.textContent =
           "Chuyển đúng số tiền và nội dung. CineSnack sẽ tự cập nhật khi nhận được giao dịch.";
-        stopWatchingPayment = CineSnackDeadline.watchOrder(
-          `${prefix}/${encodeURIComponent(ma)}`,
-          (status) => {
-            if (status === "HUY") {
-              removeQr();
-              qrError.textContent = loi.textContent =
+        dungTheoDoiThanhToan = CineSnackDeadline.watchOrder(
+          `${duongDanGoc}/${encodeURIComponent(ma)}`,
+          (trangThai) => {
+            if (trangThai === "HUY") {
+              goQr();
+              loiQr.textContent = loi.textContent =
                 "Đơn đã hủy. Không chuyển tiền cho đơn này.";
               return;
             }
-            removeQr();
-            paidOrderUrl = orderUrl;
-            openQr.disabled = false;
-            openQr.textContent = "Xem đơn đã thanh toán";
+            goQr();
+            duongDanDonDaTra = duongDanDon;
+            nutMoQr.disabled = false;
+            nutMoQr.textContent = "Xem đơn đã thanh toán";
             document.querySelector("#checkout-order-link").textContent =
               "Xem đơn đã thanh toán";
-            if (qrDialog.open) qrDialog.close();
+            if (hopQr.open) hopQr.close();
             CineSnackOrderQr.showSuccess({
               hasEmail: Boolean(email.value.trim()),
-              hasTickets: g.ghe.length > 0,
-              orderUrl,
+              hasTickets: gio.ghe.length > 0,
+              orderUrl: duongDanDon,
             });
           },
         );
       }
-    } catch (error) {
-      if (!deadline.isActive()) return;
-      qrError.textContent =
-        error.message + " Đơn đã được tạo; bạn có thể mở đơn để xem lại.";
+    } catch (loiGoi) {
+      if (!boDemHan.isActive()) return;
+      loiQr.textContent =
+        loiGoi.message + " Đơn đã được tạo; bạn có thể mở đơn để xem lại.";
     }
   }
-  function attach() {
-    openQr.addEventListener("click", () => {
-      if (paidOrderUrl) location.href = paidOrderUrl;
-      else if (deadline?.isActive()) qrDialog.showModal();
+  function ganSuKien() {
+    nutMoQr.addEventListener("click", () => {
+      if (duongDanDonDaTra) location.href = duongDanDonDaTra;
+      else if (boDemHan?.isActive()) hopQr.showModal();
     });
     document
       .querySelector("#checkout-copy-account")
-      .addEventListener("click", () => copyQr(currentQr?.accountNo));
+      .addEventListener("click", () => saoChepQr(maQrHienTai?.accountNo));
     document
       .querySelector("#checkout-copy-content")
-      .addEventListener("click", () => copyQr(currentQr?.content));
+      .addEventListener("click", () => saoChepQr(maQrHienTai?.content));
   }
 
-  return { watchDeadline, hienQr, attach };
+  return { theoDoiHan, hienQr, ganSuKien };
 };

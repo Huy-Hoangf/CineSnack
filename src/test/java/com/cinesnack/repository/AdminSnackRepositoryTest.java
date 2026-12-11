@@ -12,30 +12,30 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class AdminSnackRepositoryTest {
 
     @Test
-    void updatesProductAndComboIndependently() {
-        var db = new JdbcTemplate(
+    void capNhatSanPhamVaComboDocLap() {
+        var truyVan = new JdbcTemplate(
             new DriverManagerDataSource(
                 "jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1",
                 "sa",
                 ""
             )
         );
-        db.execute(
+        truyVan.execute(
             "CREATE TABLE SAN_PHAM(san_pham_id BIGINT,ten_san_pham VARCHAR(100),loai_san_pham VARCHAR(20),gia_ban DECIMAL(12,2),trang_thai VARCHAR(20))"
         );
-        db.execute(
+        truyVan.execute(
             "CREATE TABLE COMBO(combo_id BIGINT,ten_combo VARCHAR(100),gia_ban DECIMAL(12,2),trang_thai VARCHAR(20))"
         );
-        db.update(
+        truyVan.update(
             "INSERT INTO SAN_PHAM VALUES(1,'Bap','BAP',30000,'HOAT_DONG')"
         );
-        db.update("INSERT INTO COMBO VALUES(1,'Combo',50000,'HOAT_DONG')");
-        var repo = new AdminSnackRepository(db);
-        assertEquals(2, repo.list().size());
+        truyVan.update("INSERT INTO COMBO VALUES(1,'Combo',50000,'HOAT_DONG')");
+        var khoDuLieu = new AdminSnackRepository(truyVan);
+        assertEquals(2, khoDuLieu.danhSach().size());
         assertEquals(
             "NGUNG_HOAT_DONG",
-            repo
-                .update(
+            khoDuLieu
+                .capNhatMatHang(
                     true,
                     1,
                     null,
@@ -47,12 +47,12 @@ class AdminSnackRepositoryTest {
         );
         assertEquals(
             0,
-            db
+            truyVan
                 .queryForObject("SELECT gia_ban FROM COMBO", BigDecimal.class)
                 .compareTo(new BigDecimal("50000"))
         );
         assertNull(
-            repo.update(false, 99, null, null, BigDecimal.ZERO, "HOAT_DONG")
+            khoDuLieu.capNhatMatHang(false, 99, null, null, BigDecimal.ZERO, "HOAT_DONG")
         );
     }
 }

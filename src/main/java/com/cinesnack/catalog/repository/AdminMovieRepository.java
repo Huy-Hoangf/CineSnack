@@ -19,34 +19,34 @@ public class AdminMovieRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Catalog.Movie> movies(int page, int size) {
+    public List<Catalog.Movie> dsPhim(int page, int size) {
         return jdbc.query(
             "SELECT * FROM PHIM ORDER BY phim_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
-            (r, i) -> movie(r),
+            (r, i) -> docPhim(r),
             (long) page * size,
             size
         );
     }
 
-    public Catalog.Movie movie(long id) {
+    public Catalog.Movie timPhim(long id) {
         var rows = jdbc.query(
             "SELECT * FROM PHIM WHERE phim_id=?",
-            (r, i) -> movie(r),
+            (r, i) -> docPhim(r),
             id
         );
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    public Catalog.Movie lockMovie(long id) {
+    public Catalog.Movie khoaPhim(long id) {
         var rows = jdbc.query(
             "SELECT * FROM PHIM WITH (XLOCK,HOLDLOCK) WHERE phim_id=?",
-            (r, i) -> movie(r),
+            (r, i) -> docPhim(r),
             id
         );
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    public long insertMovie(AdminCatalog.MovieRequest m) {
+    public long themPhim(AdminCatalog.MovieRequest m) {
         return Sql.themVaLayMa(
             jdbc,
             "INSERT INTO PHIM(ten_phim,the_loai,mo_ta,dien_vien,thoi_luong_phut,phan_loai_do_tuoi,poster_url,trang_thai,dao_dien,trailer_url,dinh_dang) OUTPUT INSERTED.phim_id VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -64,7 +64,7 @@ public class AdminMovieRepository {
         );
     }
 
-    public void updateMovie(long id, AdminCatalog.MovieRequest m) {
+    public void capNhatPhim(long id, AdminCatalog.MovieRequest m) {
         jdbc.update(
             "UPDATE PHIM SET ten_phim=?,the_loai=?,mo_ta=?,dien_vien=?,thoi_luong_phut=?,phan_loai_do_tuoi=?,poster_url=?,trang_thai=?,dao_dien=?,trailer_url=?,dinh_dang=COALESCE(CAST(? AS VARCHAR(2)),dinh_dang) WHERE phim_id=?",
             m.name().trim(),
@@ -82,11 +82,11 @@ public class AdminMovieRepository {
         );
     }
 
-    public boolean movieHasShows(long id) {
+    public boolean phimCoSuatChieu(long id) {
         return count("SELECT COUNT(*) FROM SUAT_CHIEU WHERE phim_id=?", id);
     }
 
-    public boolean movieHasUpcomingShowsWithDifferentRoomFormat(long id, String format, LocalDateTime now) {
+    public boolean phimCoSuatToiKhacDinhDangPhong(long id, String format, LocalDateTime now) {
         return count(
             """
             SELECT COUNT(*) FROM SUAT_CHIEU s JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
@@ -97,28 +97,28 @@ public class AdminMovieRepository {
         );
     }
 
-    public boolean movieHasTickets(long id) {
+    public boolean phimCoVe(long id) {
         return count(
             "SELECT COUNT(*) FROM VE v JOIN SUAT_CHIEU s ON s.suat_chieu_id=v.suat_chieu_id WHERE s.phim_id=?",
             id
         );
     }
 
-    public boolean movieHasPendingTickets(long id) {
+    public boolean phimCoVeChoThanhToan(long id) {
         return count(
             "SELECT COUNT(*) FROM VE v JOIN SUAT_CHIEU s ON s.suat_chieu_id=v.suat_chieu_id WHERE s.phim_id=? AND v.trang_thai='CHO_THANH_TOAN'",
             id
         );
     }
 
-    public void archiveMovie(long id) {
+    public void luuTruPhim(long id) {
         jdbc.update(
             "UPDATE PHIM SET trang_thai='NGUNG_CHIEU' WHERE phim_id=?",
             id
         );
     }
 
-    public void deleteMovie(long id) {
+    public void xoaPhim(long id) {
         jdbc.update("DELETE FROM PHIM WHERE phim_id=?", id);
     }
 
@@ -126,7 +126,7 @@ public class AdminMovieRepository {
         return jdbc.queryForObject(sql, Integer.class, args) > 0;
     }
 
-    private Catalog.Movie movie(ResultSet r) throws SQLException {
+    private Catalog.Movie docPhim(ResultSet r) throws SQLException {
         return new Catalog.Movie(
             r.getLong("phim_id"),
             r.getString("ten_phim"),

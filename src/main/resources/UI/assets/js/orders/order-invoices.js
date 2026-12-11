@@ -1,52 +1,52 @@
 "use strict";
 window.CineSnackOrderModules = window.CineSnackOrderModules || {};
-window.CineSnackOrderModules.invoices = (context) => {
-  const { taoPhanTu } = context;
-  async function themHoaDon(root, donHang, invoiceUrl, accessHeaders, tickets, user, run) {
-    const invoices = taoPhanTu("div");
-    invoices.id = "hoa-don";
-    root.append(taoPhanTu("h3", "Hóa đơn đã thanh toán"), invoices);
+window.CineSnackOrderModules.invoices = (nguCanh) => {
+  const { taoPhanTu } = nguCanh;
+  async function themHoaDon(goc, donHang, duongDanHoaDon, tieuDeTruyCap, ve, nguoiDung, thucHien) {
+    const hoaDon = taoPhanTu("div");
+    hoaDon.id = "hoa-don";
+    goc.append(taoPhanTu("h3", "Hóa đơn đã thanh toán"), hoaDon);
     if (donHang.status === "DA_THANH_TOAN") {
       try {
-        const ds = await CineSnackApi.goi(invoiceUrl, {
-          extraHeaders: accessHeaders,
+        const ds = await CineSnackApi.goi(duongDanHoaDon, {
+          extraHeaders: tieuDeTruyCap,
         });
-        for (const h of ds) {
-          const card = taoPhanTu("article", undefined, "invoice");
-          card.append(
+        for (const tieuDe of ds) {
+          const thePhim = taoPhanTu("article", undefined, "invoice");
+          thePhim.append(
             taoPhanTu(
               "h3",
-              h.type === "VE" ? "Hóa đơn vé" : "Hóa đơn bắp nước",
+              tieuDe.type === "VE" ? "Hóa đơn vé" : "Hóa đơn bắp nước",
             ),
-            taoPhanTu("p", h.code + " · " + CineSnack.dinhDangTien(h.total)),
+            taoPhanTu("p", tieuDe.code + " · " + CineSnack.dinhDangTien(tieuDe.total)),
           );
-          const lines = taoPhanTu("ul");
-          for (const l of h.lines)
-            lines.append(
+          const cacDong = taoPhanTu("ul");
+          for (const dong of tieuDe.lines)
+            cacDong.append(
               taoPhanTu(
                 "li",
-                `${l.quantity} × ${l.description} — ${CineSnack.dinhDangTien(l.quantity * l.unitPrice)}`,
+                `${dong.quantity} × ${dong.description} — ${CineSnack.dinhDangTien(dong.quantity * dong.unitPrice)}`,
               ),
             );
-          card.append(lines);
+          thePhim.append(cacDong);
           if (window.CineSnackPrint) {
-            if (h.type !== "VE") card.append(CineSnackPrint.invoiceButton(h));
-            else if (user?.role === "NHAN_VIEN")
-              card.append(CineSnackPrint.ticketsButton(tickets, run));
+            if (tieuDe.type !== "VE") thePhim.append(CineSnackPrint.invoiceButton(tieuDe));
+            else if (nguoiDung?.role === "NHAN_VIEN")
+              thePhim.append(CineSnackPrint.ticketsButton(ve, thucHien));
           }
-          invoices.append(card);
+          hoaDon.append(thePhim);
         }
-      } catch (error) {
-        invoices.append(
+      } catch (suCo) {
+        hoaDon.append(
           taoPhanTu(
             "p",
-            "Đơn đã thanh toán. Chưa tải được hóa đơn: " + error.message,
+            "Đơn đã thanh toán. Chưa tải được hóa đơn: " + suCo.message,
             "loi",
           ),
         );
       }
     } else
-      invoices.append(
+      hoaDon.append(
         taoPhanTu("p", "Đơn chưa thanh toán, chưa có hóa đơn được phát hành."),
       );
   }

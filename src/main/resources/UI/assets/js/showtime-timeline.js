@@ -1,217 +1,217 @@
 "use strict";
-(function (root) {
-  const DAY = 86400000;
-  const labels = { SAP_CHIEU: "Sắp chiếu", DANG_CHIEU: "Đang chiếu", DA_CHIEU: "Đã chiếu", HUY: "Đã hủy" };
-  const time = (value) => new Intl.DateTimeFormat("vi-VN", {
+(function (goc) {
+  const MOT_NGAY = 86400000;
+  const nhan = { SAP_CHIEU: "Sắp chiếu", DANG_CHIEU: "Đang chiếu", DA_CHIEU: "Đã chiếu", HUY: "Đã hủy" };
+  const thoiGian = (giaTri) => new Intl.DateTimeFormat("vi-VN", {
     timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit",
-  }).format(new Date(value));
-  const clock = new Intl.DateTimeFormat("vi-VN", {
+  }).format(new Date(giaTri));
+  const dongHo = new Intl.DateTimeFormat("vi-VN", {
     timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit",
   });
-  function dayStart(date) { return Date.parse(date + "T00:00:00+07:00"); }
-  function shiftDate(date, delta) {
-    return new Date(Date.parse(date + "T00:00:00Z") + delta * DAY).toISOString().slice(0, 10);
+  function dauNgay(ngay) { return Date.parse(ngay + "T00:00:00+07:00"); }
+  function doiNgay(ngay, doLech) {
+    return new Date(Date.parse(ngay + "T00:00:00Z") + doLech * MOT_NGAY).toISOString().slice(0, 10);
   }
-  function layout(shows, date) {
-    const start = dayStart(date), end = start + DAY;
-    const items = shows.filter((show) => Date.parse(show.startsAt) < end && Date.parse(show.endsAt) > start)
-      .map((show) => ({ ...show,
-        startMinute: (Math.max(start, Date.parse(show.startsAt)) - start) / 60000,
-        endMinute: (Math.min(end, Date.parse(show.endsAt)) - start) / 60000,
-      })).sort((a, b) => a.roomId - b.roomId || Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id - b.id);
-    let roomId, lanes = [];
-    for (const item of items) {
-      if (roomId !== item.roomId) { roomId = item.roomId; lanes = []; }
-      let lane = lanes.findIndex((until) => until <= item.startMinute);
-      if (lane < 0) lane = lanes.length;
-      lanes[lane] = item.endMinute;
-      item.lane = lane;
+  function sapXep(suatChieu, ngay) {
+    const batDau = dauNgay(ngay), ketThuc = batDau + MOT_NGAY;
+    const cacMuc = suatChieu.filter((suat) => Date.parse(suat.startsAt) < ketThuc && Date.parse(suat.endsAt) > batDau)
+      .map((suat) => ({ ...suat,
+        startMinute: (Math.max(batDau, Date.parse(suat.startsAt)) - batDau) / 60000,
+        endMinute: (Math.min(ketThuc, Date.parse(suat.endsAt)) - batDau) / 60000,
+      })).sort((suatA, suatB) => suatA.roomId - suatB.roomId || Date.parse(suatA.startsAt) - Date.parse(suatB.startsAt) || suatA.id - suatB.id);
+    let maPhong, cacLan = [];
+    for (const muc of cacMuc) {
+      if (maPhong !== muc.roomId) { maPhong = muc.roomId; cacLan = []; }
+      let lan = cacLan.findIndex((denLuc) => denLuc <= muc.startMinute);
+      if (lan < 0) lan = cacLan.length;
+      cacLan[lan] = muc.endMinute;
+      muc.lane = lan;
     }
-    return items;
+    return cacMuc;
   }
-  function element(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = text;
-    if (className) node.className = className;
-    return node;
+  function taoPhanTu(the, vanBan, tenLop) {
+    const phanTu = document.createElement(the);
+    if (vanBan != null) phanTu.textContent = vanBan;
+    if (tenLop) phanTu.className = tenLop;
+    return phanTu;
   }
-  function action(text, callback) {
-    const node = element("button", text, "account-button");
-    node.type = "button";
-    node.addEventListener("click", callback);
-    return node;
+  function hanhDong(vanBan, goiLai) {
+    const phanTu = taoPhanTu("button", vanBan, "account-button");
+    phanTu.type = "button";
+    phanTu.addEventListener("click", goiLai);
+    return phanTu;
   }
-  function render(container, shows, date, rooms, onEdit) {
-    const items = layout(shows, date);
-    const oldScroll = container.querySelector(".showtime-scroll");
-    const previousLeft = container.dataset.timelineDate === date ? oldScroll?.scrollLeft : null;
-    container.dataset.timelineDate = date;
-    container.replaceChildren();
-    if (!items.length) {
-      container.append(element("p", "Không có suất chiếu phù hợp trong ngày này."));
+  function hienThi(khungChua, suatChieu, ngay, cacPhong, khiSua) {
+    const cacMuc = sapXep(suatChieu, ngay);
+    const cuonCu = khungChua.querySelector(".showtime-scroll");
+    const viTriCu = khungChua.dataset.timelineDate === ngay ? cuonCu?.scrollLeft : null;
+    khungChua.dataset.timelineDate = ngay;
+    khungChua.replaceChildren();
+    if (!cacMuc.length) {
+      khungChua.append(taoPhanTu("p", "Không có suất chiếu phù hợp trong ngày này."));
       return;
     }
-    const scroll = element("div", null, "showtime-scroll");
-    scroll.tabIndex = 0;
-    scroll.setAttribute("role", "region");
-    scroll.setAttribute("aria-label", "Timeline lịch chiếu ngày " + date + ". Cuộn ngang để xem đủ 24 giờ.");
-    const chart = element("div", null, "showtime-chart");
-    const axis = element("div", null, "showtime-axis");
-    axis.append(element("strong", "Phòng / giờ", "showtime-room"));
-    for (let hour = 0; hour <= 24; hour++) {
-      const tick = element("span", String(hour).padStart(2, "0") + ":00", "showtime-tick");
-      tick.style.left = (160 + hour * 60) + "px";
-      axis.append(tick);
+    const vungCuon = taoPhanTu("div", null, "showtime-scroll");
+    vungCuon.tabIndex = 0;
+    vungCuon.setAttribute("role", "region");
+    vungCuon.setAttribute("aria-label", "Timeline lịch chiếu ngày " + ngay + ". Cuộn ngang để xem đủ 24 giờ.");
+    const bieuDo = taoPhanTu("div", null, "showtime-chart");
+    const truc = taoPhanTu("div", null, "showtime-axis");
+    truc.append(taoPhanTu("strong", "Phòng / giờ", "showtime-room"));
+    for (let gio = 0; gio <= 24; gio++) {
+      const mocGio = taoPhanTu("span", String(gio).padStart(2, "0") + ":00", "showtime-tick");
+      mocGio.style.left = (160 + gio * 60) + "px";
+      truc.append(mocGio);
     }
-    chart.append(axis);
-    const roomMap = new Map(rooms.map((room) => [Number(room.id), room.name]));
-    for (const show of items) roomMap.set(show.roomId, show.roomName);
-    for (const [roomId, name] of [...roomMap].sort((a, b) => a[0] - b[0])) {
-      const roomShows = items.filter((show) => show.roomId === roomId);
-      const row = element("div", null, "showtime-row");
-      row.style.height = Math.max(1, ...roomShows.map((show) => show.lane + 1)) * 88 + "px";
-      row.append(element("strong", name, "showtime-room"));
-      for (const show of roomShows) {
-        const description = show.movieName + " · " + time(show.startsAt) + " → " + time(show.endsAt) + " · " + (labels[show.status] || show.status);
-        const block = action("", () => onEdit(show));
-        block.className = "showtime-block";
-        block.dataset.status = show.status;
-        block.style.left = (160 + show.startMinute) + "px";
-        block.style.width = Math.max(1, show.endMinute - show.startMinute - 2) + "px";
-        block.style.top = (show.lane * 88 + 4) + "px";
-        block.title = description;
-        block.setAttribute("aria-label", "Sửa " + description);
-        block.append(element("strong", show.movieName), element("small", time(show.startsAt) + " → " + time(show.endsAt)), element("small", labels[show.status] || show.status));
-        row.append(block);
+    bieuDo.append(truc);
+    const banDoPhong = new Map(cacPhong.map((phong) => [Number(phong.id), phong.name]));
+    for (const suat of cacMuc) banDoPhong.set(suat.roomId, suat.roomName);
+    for (const [maPhong, ten] of [...banDoPhong].sort((suatA, suatB) => suatA[0] - suatB[0])) {
+      const suatTrongPhong = cacMuc.filter((suat) => suat.roomId === maPhong);
+      const hang = taoPhanTu("div", null, "showtime-row");
+      hang.style.height = Math.max(1, ...suatTrongPhong.map((suat) => suat.lane + 1)) * 88 + "px";
+      hang.append(taoPhanTu("strong", ten, "showtime-room"));
+      for (const suat of suatTrongPhong) {
+        const moTa = suat.movieName + " · " + thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt) + " · " + (nhan[suat.status] || suat.status);
+        const khoi = hanhDong("", () => khiSua(suat));
+        khoi.className = "showtime-block";
+        khoi.dataset.status = suat.status;
+        khoi.style.left = (160 + suat.startMinute) + "px";
+        khoi.style.width = Math.max(1, suat.endMinute - suat.startMinute - 2) + "px";
+        khoi.style.top = (suat.lane * 88 + 4) + "px";
+        khoi.title = moTa;
+        khoi.setAttribute("aria-label", "Sửa " + moTa);
+        khoi.append(taoPhanTu("strong", suat.movieName), taoPhanTu("small", thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt)), taoPhanTu("small", nhan[suat.status] || suat.status));
+        hang.append(khoi);
       }
-      chart.append(row);
+      bieuDo.append(hang);
     }
-    scroll.append(chart);
-    container.append(scroll);
-    const earliest = Math.min(...items.map((show) => show.startMinute));
-    scroll.scrollLeft = previousLeft ?? Math.max(0, earliest - 40);
-    const agenda = element("ol", null, "showtime-agenda");
-    agenda.setAttribute("aria-label", "Suất chiếu theo giờ bắt đầu");
-    const byStart = [...items].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id - b.id);
-    for (const show of byStart) {
-      const row = element("li");
-      const entry = action("", () => onEdit(show));
-      entry.className = "agenda-entry";
-      const start = new Date(show.startsAt), end = new Date(show.endsAt);
-      const hours = clock.format(start) + " – " + clock.format(end);
-      const span = element("span", hours, "agenda-hours");
-      if (start.getTime() < dayStart(date)) span.append(element("small", "Từ hôm trước"));
-      if (end.getTime() >= dayStart(date) + DAY) span.append(element("small", "Đến hôm sau"));
-      const info = element("span", null, "agenda-info");
-      info.append(element("strong", show.movieName), element("small", show.roomName + " · " + (labels[show.status] || show.status)));
-      entry.append(span, info);
-      entry.setAttribute("aria-label", "Sửa " + show.movieName + ", " + time(show.startsAt) + " → " + time(show.endsAt) + ", " + info.lastChild.textContent);
-      row.append(entry);
-      agenda.append(row);
+    vungCuon.append(bieuDo);
+    khungChua.append(vungCuon);
+    const somNhat = Math.min(...cacMuc.map((suat) => suat.startMinute));
+    vungCuon.scrollLeft = viTriCu ?? Math.max(0, somNhat - 40);
+    const lichTrinh = taoPhanTu("ol", null, "showtime-agenda");
+    lichTrinh.setAttribute("aria-label", "Suất chiếu theo giờ bắt đầu");
+    const theoGioBatDau = [...cacMuc].sort((suatA, suatB) => Date.parse(suatA.startsAt) - Date.parse(suatB.startsAt) || suatA.id - suatB.id);
+    for (const suat of theoGioBatDau) {
+      const hang = taoPhanTu("li");
+      const muc = hanhDong("", () => khiSua(suat));
+      muc.className = "agenda-entry";
+      const batDau = new Date(suat.startsAt), ketThuc = new Date(suat.endsAt);
+      const gio = dongHo.format(batDau) + " – " + dongHo.format(ketThuc);
+      const doan = taoPhanTu("span", gio, "agenda-hours");
+      if (batDau.getTime() < dauNgay(ngay)) doan.append(taoPhanTu("small", "Từ hôm trước"));
+      if (ketThuc.getTime() >= dauNgay(ngay) + MOT_NGAY) doan.append(taoPhanTu("small", "Đến hôm sau"));
+      const thongTin = taoPhanTu("span", null, "agenda-info");
+      thongTin.append(taoPhanTu("strong", suat.movieName), taoPhanTu("small", suat.roomName + " · " + (nhan[suat.status] || suat.status)));
+      muc.append(doan, thongTin);
+      muc.setAttribute("aria-label", "Sửa " + suat.movieName + ", " + thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt) + ", " + thongTin.lastChild.textContent);
+      hang.append(muc);
+      lichTrinh.append(hang);
     }
-    container.append(agenda);
-    const details = element("details", null, "showtime-accessible");
-    details.append(element("summary", "Danh sách đầy đủ trong ngày (" + items.length + " suất)"));
-    const tableScroll = element("div", null, "bang-cuon");
-    tableScroll.tabIndex = 0;
-    tableScroll.setAttribute("role", "region");
-    tableScroll.setAttribute("aria-label", "Danh sách suất chiếu trong ngày");
-    const table = element("table", null, "workspace-table");
-    table.append(element("caption", "Lịch chiếu ngày " + date + " · giờ Việt Nam"));
-    const header = element("tr");
-    for (const text of ["Phòng", "Phim", "Bắt đầu → kết thúc", "Trạng thái", "Thao tác"]) {
-      const th = element("th", text); th.scope = "col"; header.append(th);
+    khungChua.append(lichTrinh);
+    const chiTiet = taoPhanTu("details", null, "showtime-accessible");
+    chiTiet.append(taoPhanTu("summary", "Danh sách đầy đủ trong ngày (" + cacMuc.length + " suất)"));
+    const cuonBang = taoPhanTu("div", null, "bang-cuon");
+    cuonBang.tabIndex = 0;
+    cuonBang.setAttribute("role", "region");
+    cuonBang.setAttribute("aria-label", "Danh sách suất chiếu trong ngày");
+    const bang = taoPhanTu("table", null, "workspace-table");
+    bang.append(taoPhanTu("caption", "Lịch chiếu ngày " + ngay + " · giờ Việt Nam"));
+    const dauTrang = taoPhanTu("tr");
+    for (const vanBan of ["Phòng", "Phim", "Bắt đầu → kết thúc", "Trạng thái", "Thao tác"]) {
+      const oTieuDe = taoPhanTu("th", vanBan); oTieuDe.scope = "col"; dauTrang.append(oTieuDe);
     }
-    const head = element("thead"); head.append(header); table.append(head);
-    const body = element("tbody");
-    for (const show of items) {
-      const tr = element("tr");
-      for (const text of [show.roomName, show.movieName, time(show.startsAt) + " → " + time(show.endsAt), labels[show.status] || show.status]) tr.append(element("td", text));
-      const td = element("td"); td.append(action("Sửa " + show.movieName, () => onEdit(show))); tr.append(td); body.append(tr);
+    const dauBang = taoPhanTu("thead"); dauBang.append(dauTrang); bang.append(dauBang);
+    const noiDung = taoPhanTu("tbody");
+    for (const suat of cacMuc) {
+      const hang = taoPhanTu("tr");
+      for (const vanBan of [suat.roomName, suat.movieName, thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt), nhan[suat.status] || suat.status]) hang.append(taoPhanTu("td", vanBan));
+      const o = taoPhanTu("td"); o.append(hanhDong("Sửa " + suat.movieName, () => khiSua(suat))); hang.append(o); noiDung.append(hang);
     }
-    table.append(body); tableScroll.append(table); details.append(tableScroll); container.append(details);
+    bang.append(noiDung); cuonBang.append(bang); chiTiet.append(cuonBang); khungChua.append(chiTiet);
   }
-  function init({ container, listElement, countElement, request, onEdit, onError }) {
-    let active = false, generation = 0, rooms = [], roomsLoaded = false;
-    const toolbar = element("div", null, "workspace-toolbar showtime-controls");
-    const controls = element("form", null, "workspace-form showtime-controls");
-    controls.hidden = true;
-    const view = element("div"); view.hidden = true;
-    const status = element("p", "", "workspace-hint"); status.setAttribute("role", "status");
-    const date = element("input"); date.type = "date"; date.required = true;
-    date.value = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-    function labeled(text, input) {
-      const label = element("label", text);
-      input.setAttribute("aria-label", text);
-      label.append(input);
-      return label;
+  function khoiTao({ container: khungChua, listElement: phanTuDanhSach, countElement: phanTuSoLuong, request: yeuCau, onEdit: khiSua, onError: khiLoi }) {
+    let dangHoatDong = false, lanTai = 0, cacPhong = [], daTaiPhong = false;
+    const thanhCongCu = taoPhanTu("div", null, "workspace-toolbar showtime-controls");
+    const dieuKhien = taoPhanTu("form", null, "workspace-form showtime-controls");
+    dieuKhien.hidden = true;
+    const khungXem = taoPhanTu("div"); khungXem.hidden = true;
+    const trangThai = taoPhanTu("p", "", "workspace-hint"); trangThai.setAttribute("role", "status");
+    const ngay = taoPhanTu("input"); ngay.type = "date"; ngay.required = true;
+    ngay.value = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+    function ganNhan(vanBan, oNhap) {
+      const nhan = taoPhanTu("label", vanBan);
+      oNhap.setAttribute("aria-label", vanBan);
+      nhan.append(oNhap);
+      return nhan;
     }
-    const room = element("select"), filter = element("select");
-    function option(select, value, text) { const node = element("option", text); node.value = value; select.append(node); }
-    option(room, "", "Tất cả phòng"); option(filter, "", "Tất cả trạng thái");
-    for (const [value, text] of Object.entries(labels)) option(filter, value, text);
-    const listButton = action("Danh sách", () => switchView(false));
-    const timelineButton = action("Lịch theo ngày", () => switchView(true));
-    toolbar.setAttribute("role", "group"); toolbar.setAttribute("aria-label", "Chế độ xem lịch chiếu");
-    toolbar.append(listButton, timelineButton);
-    controls.append(action("← Ngày trước", () => move(-1)), labeled("Ngày (giờ Việt Nam)", date), action("Ngày sau →", () => move(1)), labeled("Phòng", room), labeled("Trạng thái", filter));
-    const refreshButton = element("button", "Cập nhật", "account-button"); refreshButton.type = "submit"; controls.append(refreshButton);
-    container.append(toolbar, controls, status, view);
-    function edit(show) { Promise.resolve().then(() => onEdit(show)).catch(onError); }
-    async function refresh() {
-      if (!active || !controls.reportValidity()) return;
-      const current = ++generation, selectedDate = date.value;
-      status.textContent = "Đang tải lịch chiếu…";
-      if (view.dataset.timelineDate !== selectedDate) view.replaceChildren();
-      view.inert = true;
-      view.setAttribute("aria-busy", "true");
+    const phong = taoPhanTu("select"), loc = taoPhanTu("select");
+    function luaChon(oChon, giaTri, vanBan) { const phanTu = taoPhanTu("option", vanBan); phanTu.value = giaTri; oChon.append(phanTu); }
+    luaChon(phong, "", "Tất cả phòng"); luaChon(loc, "", "Tất cả trạng thái");
+    for (const [giaTri, vanBan] of Object.entries(nhan)) luaChon(loc, giaTri, vanBan);
+    const nutDanhSach = hanhDong("Danh sách", () => doiKieuXem(false));
+    const nutDongThoiGian = hanhDong("Lịch theo ngày", () => doiKieuXem(true));
+    thanhCongCu.setAttribute("role", "group"); thanhCongCu.setAttribute("aria-label", "Chế độ xem lịch chiếu");
+    thanhCongCu.append(nutDanhSach, nutDongThoiGian);
+    dieuKhien.append(hanhDong("← Ngày trước", () => diChuyen(-1)), ganNhan("Ngày (giờ Việt Nam)", ngay), hanhDong("Ngày sau →", () => diChuyen(1)), ganNhan("Phòng", phong), ganNhan("Trạng thái", loc));
+    const nutLamMoi = taoPhanTu("button", "Cập nhật", "account-button"); nutLamMoi.type = "submit"; dieuKhien.append(nutLamMoi);
+    khungChua.append(thanhCongCu, dieuKhien, trangThai, khungXem);
+    function nutSua(suat) { Promise.resolve().then(() => khiSua(suat)).catch(khiLoi); }
+    async function lamMoi() {
+      if (!dangHoatDong || !dieuKhien.reportValidity()) return;
+      const hienTai = ++lanTai, ngayDaChon = ngay.value;
+      trangThai.textContent = "Đang tải lịch chiếu…";
+      if (khungXem.dataset.timelineDate !== ngayDaChon) khungXem.replaceChildren();
+      khungXem.inert = true;
+      khungXem.setAttribute("aria-busy", "true");
       try {
-        const params = new URLSearchParams({ date: selectedDate, status: filter.value });
-        if (room.value) params.set("roomId", room.value);
-        const [shows, loadedRooms] = await Promise.all([
-          request("/api/admin/showtimes/timeline?" + params),
-          roomsLoaded ? Promise.resolve(rooms) : request("/api/admin/rooms"),
+        const thamSo = new URLSearchParams({ date: ngayDaChon, status: loc.value });
+        if (phong.value) thamSo.set("roomId", phong.value);
+        const [suatChieu, phongDaTai] = await Promise.all([
+          yeuCau("/api/admin/showtimes/timeline?" + thamSo),
+          daTaiPhong ? Promise.resolve(cacPhong) : yeuCau("/api/admin/rooms"),
         ]);
-        if (current !== generation || !active) return;
-        rooms = loadedRooms; roomsLoaded = true;
-        const selectedRoom = room.value, known = new Map(rooms.map((r) => [Number(r.id), r.name]));
-        for (const show of shows) known.set(show.roomId, show.roomName);
+        if (hienTai !== lanTai || !dangHoatDong) return;
+        cacPhong = phongDaTai; daTaiPhong = true;
+        const phongDaChon = phong.value, daBiet = new Map(cacPhong.map((phong) => [Number(phong.id), phong.name]));
+        for (const suat of suatChieu) daBiet.set(suat.roomId, suat.roomName);
         // Keep archived rooms selectable after changing day or status.
-        for (const previous of [...room.options].slice(1)) if (!known.has(Number(previous.value))) known.set(Number(previous.value), previous.textContent);
-        room.replaceChildren(); option(room, "", "Tất cả phòng");
-        for (const [id, name] of [...known].sort((a, b) => a[0] - b[0])) option(room, id, name);
-        room.value = selectedRoom;
-        const visibleRooms = rooms.filter((r) => !selectedRoom || String(r.id) === selectedRoom);
-        render(view, shows, selectedDate, visibleRooms, edit);
-        status.textContent = selectedDate + " · " + shows.length + " suất · giờ Việt Nam";
-      } catch (error) {
-        if (current !== generation || !active) return;
-        view.replaceChildren();
-        status.textContent = "Không tải được lịch chiếu. Chọn Cập nhật để thử lại. " + error.message;
+        for (const truocDo of [...phong.options].slice(1)) if (!daBiet.has(Number(truocDo.value))) daBiet.set(Number(truocDo.value), truocDo.textContent);
+        phong.replaceChildren(); luaChon(phong, "", "Tất cả phòng");
+        for (const [ma, ten] of [...daBiet].sort((suatA, suatB) => suatA[0] - suatB[0])) luaChon(phong, ma, ten);
+        phong.value = phongDaChon;
+        const phongHienThi = cacPhong.filter((phong) => !phongDaChon || String(phong.id) === phongDaChon);
+        hienThi(khungXem, suatChieu, ngayDaChon, phongHienThi, nutSua);
+        trangThai.textContent = ngayDaChon + " · " + suatChieu.length + " suất · giờ Việt Nam";
+      } catch (suCo) {
+        if (hienTai !== lanTai || !dangHoatDong) return;
+        khungXem.replaceChildren();
+        trangThai.textContent = "Không tải được lịch chiếu. Chọn Cập nhật để thử lại. " + suCo.message;
       } finally {
-        if (current === generation) {
-          view.inert = false;
-          view.removeAttribute("aria-busy");
+        if (hienTai === lanTai) {
+          khungXem.inert = false;
+          khungXem.removeAttribute("aria-busy");
         }
       }
     }
-    function switchView(value, reload = true) {
-      active = value; generation++;
-      controls.hidden = view.hidden = !value;
-      listElement.hidden = countElement.hidden = value;
-      listButton.setAttribute("aria-pressed", String(!value)); timelineButton.setAttribute("aria-pressed", String(value));
-      status.textContent = "";
-      view.inert = false;
-      view.removeAttribute("aria-busy");
-      if (value && reload) refresh();
+    function doiKieuXem(giaTri, taiLai = true) {
+      dangHoatDong = giaTri; lanTai++;
+      dieuKhien.hidden = khungXem.hidden = !giaTri;
+      phanTuDanhSach.hidden = phanTuSoLuong.hidden = giaTri;
+      nutDanhSach.setAttribute("aria-pressed", String(!giaTri)); nutDongThoiGian.setAttribute("aria-pressed", String(giaTri));
+      trangThai.textContent = "";
+      khungXem.inert = false;
+      khungXem.removeAttribute("aria-busy");
+      if (giaTri && taiLai) lamMoi();
     }
-    function move(delta) { if (date.value) { date.value = shiftDate(date.value, delta); refresh(); } }
-    controls.addEventListener("submit", (event) => { event.preventDefault(); refresh(); });
-    for (const input of [date, room, filter]) input.addEventListener("change", refresh);
-    switchView(true, false);
-    return { refresh };
+    function diChuyen(doLech) { if (ngay.value) { ngay.value = doiNgay(ngay.value, doLech); lamMoi(); } }
+    dieuKhien.addEventListener("submit", (suKien) => { suKien.preventDefault(); lamMoi(); });
+    for (const oNhap of [ngay, phong, loc]) oNhap.addEventListener("change", lamMoi);
+    doiKieuXem(true, false);
+    return { refresh: lamMoi };
   }
-  const api = { layout, shiftDate, render, init };
+  const api = { layout: sapXep, shiftDate: doiNgay, render: hienThi, init: khoiTao };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.CineSnackTimeline = api;
+  else goc.CineSnackTimeline = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -1,104 +1,104 @@
 "use strict";
 window.CineSnackOrderModules = window.CineSnackOrderModules || {};
-window.CineSnackOrderModules.detail = (context) => {
-  const { nhan, taoPhanTu, taoThongTinDon, themVeVaBapNuoc, themHoaDon } = context;
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) location.reload();
+window.CineSnackOrderModules.detail = (nguCanh) => {
+  const { nhan, taoPhanTu, taoThongTinDon, themVeVaBapNuoc, themHoaDon } = nguCanh;
+  window.addEventListener("pageshow", (suKien) => {
+    if (suKien.persisted) location.reload();
   });
   const lanTaiChiTiet = new WeakMap();
-  const activePaymentQr = new WeakMap();
-  function lanMoi(box) {
-    const lan = (lanTaiChiTiet.get(box) || 0) + 1;
-    lanTaiChiTiet.set(box, lan);
+  const maQrDangMo = new WeakMap();
+  function lanMoi(khung) {
+    const lan = (lanTaiChiTiet.get(khung) || 0) + 1;
+    lanTaiChiTiet.set(khung, lan);
     return lan;
   }
-  async function taiChiTietDon(code, user, guestToken) {
-    const prefix = user ? "/api/orders" : "/api/guest/orders";
-    const accessHeaders =
-      !user && guestToken ? { "X-Guest-Access-Token": guestToken } : {};
-    const data = await CineSnackApi.goi(prefix + "/" + encodeURIComponent(code), {
-      extraHeaders: accessHeaders,
+  async function taiChiTietDon(ma, nguoiDung, maKhach) {
+    const tienTo = nguoiDung ? "/api/orders" : "/api/guest/orders";
+    const tieuDeTruyCap =
+      !nguoiDung && maKhach ? { "X-Guest-Access-Token": maKhach } : {};
+    const duLieu = await CineSnackApi.goi(tienTo + "/" + encodeURIComponent(ma), {
+      extraHeaders: tieuDeTruyCap,
     });
-    return { data, prefix, accessHeaders };
+    return { data: duLieu, prefix: tienTo, accessHeaders: tieuDeTruyCap };
   }
 
   async function hienChiTiet(
-    box,
-    code,
-    user,
+    khung,
+    ma,
+    nguoiDung,
     thayDoi = async () => {},
     hopLe = () => true,
-    guestToken = null,
+    maKhach = null,
   ) {
     if (!hopLe()) return;
-    const lan = lanMoi(box);
-    const { data, prefix, accessHeaders } = await taiChiTietDon(
-      code,
-      user,
-      guestToken,
+    const lan = lanMoi(khung);
+    const { data: duLieu, prefix: tienTo, accessHeaders: tieuDeTruyCap } = await taiChiTietDon(
+      ma,
+      nguoiDung,
+      maKhach,
     );
-    const donHang = data.order;
-    const root = taoThongTinDon(data);
-    themVeVaBapNuoc(root, data, user, run, async (itemId) => {
+    const donHang = duLieu.order;
+    const goc = taoThongTinDon(duLieu);
+    themVeVaBapNuoc(goc, duLieu, nguoiDung, thucHien, async (maMuc) => {
       await CineSnackApi.goi(
-        `/api/admin/orders/${encodeURIComponent(code)}/snacks/${itemId}/deliver`,
+        `/api/admin/orders/${encodeURIComponent(ma)}/snacks/${maMuc}/deliver`,
         { method: "POST" },
       );
-      await hienChiTiet(box, code, user, thayDoi, hopLe, guestToken);
+      await hienChiTiet(khung, ma, nguoiDung, thayDoi, hopLe, maKhach);
       await thayDoi();
     });
-    function run(...args) { return actionApi.run(...args); }
-    const actionApi = CineSnackOrderModules.actions({
-      box, code, user, thayDoi, hopLe, guestToken, donHang, root, prefix,
-      taoPhanTu, nhan, lanMoi, hienChiTiet, getPaymentQr: () => paymentQr,
+    function thucHien(...doiSo) { return apiHanhDong.run(...doiSo); }
+    const apiHanhDong = CineSnackOrderModules.actions({
+      box: khung, code: ma, user: nguoiDung, thayDoi, hopLe, guestToken: maKhach, donHang, root: goc, prefix: tienTo,
+      taoPhanTu, nhan, lanMoi, hienChiTiet, getPaymentQr: () => maQrThanhToan,
     });
-    const { cancel, message, expire } = actionApi;
-    const paymentQr = donHang.status === "CHO_THANH_TOAN"
-      ? CineSnackOrderQr.create(donHang, prefix, () => {
-          expire();
-        }, async (status) => {
-          if (!hopLe() || lanTaiChiTiet.get(box) !== lan) return;
-          if (status === "DA_THANH_TOAN" && box.id === "chi-tiet-don") {
-            paymentQr.dispose();
-            paymentQr.node.remove();
-            cancel.disabled = true;
+    const { cancel: huy, message: thongDiep, expire: hetHan } = apiHanhDong;
+    const maQrThanhToan = donHang.status === "CHO_THANH_TOAN"
+      ? CineSnackOrderQr.create(donHang, tienTo, () => {
+          hetHan();
+        }, async (trangThai) => {
+          if (!hopLe() || lanTaiChiTiet.get(khung) !== lan) return;
+          if (trangThai === "DA_THANH_TOAN" && khung.id === "chi-tiet-don") {
+            maQrThanhToan.dispose();
+            maQrThanhToan.node.remove();
+            huy.disabled = true;
             CineSnackOrderQr.showSuccess({
               hasEmail: Boolean(donHang.email?.trim()),
-              hasTickets: data.tickets.length > 0,
+              hasTickets: duLieu.tickets.length > 0,
             });
           }
           try {
-            await hienChiTiet(box, code, user, thayDoi, hopLe, guestToken);
+            await hienChiTiet(khung, ma, nguoiDung, thayDoi, hopLe, maKhach);
             await thayDoi();
-          } catch (error) {
-            message.textContent = error.message;
+          } catch (suCo) {
+            thongDiep.textContent = suCo.message;
           }
         })
       : null;
-    if (paymentQr) root.append(paymentQr.node);
+    if (maQrThanhToan) goc.append(maQrThanhToan.node);
     await themHoaDon(
-      root,
+      goc,
       donHang,
-      `${prefix}/${encodeURIComponent(code)}/invoices`,
-      accessHeaders,
-      data.tickets,
-      user,
-      run,
+      `${tienTo}/${encodeURIComponent(ma)}/invoices`,
+      tieuDeTruyCap,
+      duLieu.tickets,
+      nguoiDung,
+      thucHien,
     );
-    const emailDelivery = donHang.status === "DA_THANH_TOAN"
-      && ["NHAN_VIEN", "QUAN_TRI"].includes(user?.role) && window.CineSnackInvoiceEmail
-      ? CineSnackInvoiceEmail.create(donHang, () => hopLe() && lanTaiChiTiet.get(box) === lan)
+    const guiEmail = donHang.status === "DA_THANH_TOAN"
+      && ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung?.role) && window.CineSnackInvoiceEmail
+      ? CineSnackInvoiceEmail.create(donHang, () => hopLe() && lanTaiChiTiet.get(khung) === lan)
       : null;
-    if (emailDelivery) root.append(emailDelivery.root);
-    if (hopLe() && lanTaiChiTiet.get(box) === lan) {
-      activePaymentQr.get(box)?.dispose();
-      box.replaceChildren(root);
-      emailDelivery?.load();
-      if (paymentQr) {
-        activePaymentQr.set(box, paymentQr);
-        paymentQr.activate();
-      } else activePaymentQr.delete(box);
-    } else paymentQr?.dispose();
+    if (guiEmail) goc.append(guiEmail.root);
+    if (hopLe() && lanTaiChiTiet.get(khung) === lan) {
+      maQrDangMo.get(khung)?.dispose();
+      khung.replaceChildren(goc);
+      guiEmail?.load();
+      if (maQrThanhToan) {
+        maQrDangMo.set(khung, maQrThanhToan);
+        maQrThanhToan.activate();
+      } else maQrDangMo.delete(khung);
+    } else maQrThanhToan?.dispose();
   }
   return { hienChiTiet };
 };

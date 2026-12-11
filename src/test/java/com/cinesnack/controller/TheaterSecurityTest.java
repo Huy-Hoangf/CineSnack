@@ -41,17 +41,17 @@ class TheaterSecurityTest {
     static class Config {
 
         @Bean
-        UserRepository users() {
+        UserRepository dichVuNguoiDung() {
             return mock(UserRepository.class);
         }
 
         @Bean
-        RoomManagementService rooms() {
+        RoomManagementService dsPhong() {
             return mock(RoomManagementService.class);
         }
 
         @Bean
-        TicketCheckInService checkIn() {
+        TicketCheckInService kiemVe() {
             return mock(TicketCheckInService.class);
         }
     }
@@ -62,12 +62,12 @@ class TheaterSecurityTest {
     MockMvc mvc;
 
     @BeforeEach
-    void setup() {
+    void chuanBi() {
         mvc = webAppContextSetup(context).apply(springSecurity()).build();
     }
 
     @Test
-    void roomManagementIsAdminOnlyIncludingNestedRoutes() throws Exception {
+    void chiQuanTriDuocQuanLyPhongKeCaDuongDanCon() throws Exception {
         mvc.perform(get("/api/admin/rooms/management")).andExpect(
             status().isUnauthorized()
         );
@@ -84,7 +84,7 @@ class TheaterSecurityTest {
     }
 
     @Test
-    void setupRejectsOversizedLayoutsAndRequiresCsrf() throws Exception {
+    void taoSoDoTuChoiKichThuocQuaLonVaCanCsrf() throws Exception {
         mvc.perform(
             post("/api/admin/rooms/1/seats/setup")
                 .with(user("admin").roles("QUAN_TRI"))
@@ -101,7 +101,7 @@ class TheaterSecurityTest {
     }
 
     @Test
-    void deleteRoomRequiresAdminAndCsrf() throws Exception {
+    void xoaPhongCanQuanTriVaCsrf() throws Exception {
         mvc.perform(
             delete("/api/admin/rooms/1")
                 .with(user("staff").roles("NHAN_VIEN"))
@@ -118,7 +118,7 @@ class TheaterSecurityTest {
     }
 
     @Test
-    void checkInIsStaffOnlyAndRequiresCsrfAndValidCode() throws Exception {
+    void kiemVeChiDanhChoNhanVienVaCanCsrfCungMaHopLe() throws Exception {
         mvc.perform(
             post("/api/staff/tickets/scan")
                 .with(user("customer").roles("KHACH_HANG"))
@@ -149,7 +149,7 @@ class TheaterSecurityTest {
     }
 
     @Test
-    void issueRequiresStaffSessionAndCsrf() throws Exception {
+    void phatHanhVeCanPhienNhanVienVaCsrf() throws Exception {
         mvc.perform(
             post("/api/staff/tickets/issue")
                 .with(user("customer").roles("KHACH_HANG"))

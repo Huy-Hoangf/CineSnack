@@ -16,12 +16,14 @@ import java.time.*;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.web.server.ResponseStatusException;
 
 class OrderServiceTest {
 
     @Test
-    void staffAndAdminCannotCreateOnlineOrdersEvenThroughService() {
+    void nhanVienVaQuanTriKhongTaoDonOnlineDuQuaDichVu() {
         for (String role : List.of("NHAN_VIEN", "QUAN_TRI")) {
             when(dichVuNguoiDung.layTaiKhoanHoatDong("worker")).thenReturn(new User(7,"worker","",role,"HOAT_DONG"));
             assertEquals(403, assertThrows(ResponseStatusException.class,
@@ -31,7 +33,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void snackBarcodeOnlyDeliversWaitingItemsAndRejectsReuse() {
+    void maVachBapNuocChiGiaoMonChoVaTuChoiDungLai() {
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
         when(khoDonHang.giaoTheoHoaDon(eq("HDB1"), eq(7L), any())).thenReturn(2, 0);
         assertEquals(2, dichVu.giaoTheoHoaDon("HDB1", "staff"));
@@ -39,7 +41,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void customersCannotRedeemSnackBarcode() {
+    void khachKhongDuocDungMaVachNhanBapNuoc() {
         when(dichVuNguoiDung.layTaiKhoanHoatDong("customer")).thenReturn(new User(8,"customer","","KHACH_HANG","HOAT_DONG"));
         assertEquals(403, assertThrows(ResponseStatusException.class, () -> dichVu.giaoTheoHoaDon("HDB1", "customer")).getStatusCode().value());
         verify(khoDonHang, never()).giaoTheoHoaDon(anyString(), anyLong(), any());
@@ -129,8 +131,14 @@ class OrderServiceTest {
         );
     }
 
-    @Test
-    void gheCouplePhaiDatHaiChoVoiGiaThuong() {
+    @ParameterizedTest
+    @CsvSource({"70000, 20000, 90000, 180000", "100000, 30000, 130000, 260000"})
+    void gheCouplePhaiDatHaiChoVoiGiaVip(
+        BigDecimal giaThuong, BigDecimal phuThuVip, BigDecimal giaMoiGhe, BigDecimal giaCap
+    ) {
+        when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
+            new BookingCatalogRepository.Show(1, 2, giaThuong, phuThuVip, hienTai.plusHours(1), "SAP_CHIEU")
+        );
         when(danhMucDatVe.timGhe(1L)).thenReturn(
             new BookingCatalogRepository.Seat(1, 2, "HOAT_DONG", "COUPLE", "A1"));
         when(danhMucDatVe.timGhe(2L)).thenReturn(
@@ -139,22 +147,24 @@ class OrderServiceTest {
             () -> dichVu.taoDonHang(new CreateOrderRequest(
                 "customer@example.com", 1L, List.of(1L), List.of(), List.of()
             ), "customer@example.com"));
-        assertEquals(0, new BigDecimal("160000").compareTo(
+        assertEquals(0, giaCap.compareTo(
             dichVu.taoDonHang(new CreateOrderRequest(
                 "customer@example.com", 1L, List.of(1L, 2L), List.of(), List.of()
             ), "customer@example.com").tongTien()));
+        verify(khoDonHang).themVe(5L, 1L, 1L, giaMoiGhe);
+        verify(khoDonHang).themVe(5L, 1L, 2L, giaMoiGhe);
     }
 
     @Test
     void gioiHanDatVeToiDaBayNgay() {
-        var request = taoYeuCau(List.of(1L));
+        var yeuCau = taoYeuCau(List.of(1L));
         when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
             new BookingCatalogRepository.Show(1, 2, new BigDecimal("80000"), hienTai.plusDays(7), "SAP_CHIEU"),
             new BookingCatalogRepository.Show(1, 2, new BigDecimal("80000"), hienTai.plusDays(7).plusSeconds(1), "SAP_CHIEU")
         );
-        assertEquals("CHO_THANH_TOAN", dichVu.taoDonHang(request, "customer@example.com").trangThai());
+        assertEquals("CHO_THANH_TOAN", dichVu.taoDonHang(yeuCau, "customer@example.com").trangThai());
         var error = assertThrows(ResponseStatusException.class,
-            () -> dichVu.taoDonHang(request, "customer@example.com"));
+            () -> dichVu.taoDonHang(yeuCau, "customer@example.com"));
         assertEquals(409, error.getStatusCode().value());
         assertTrue(error.getReason().contains("7 ngày"));
     }
@@ -467,54 +477,54 @@ class OrderServiceTest {
     }
 
     @Test
-    void zeroTotalOnlineSnackOrdersAreRejectedForGuestsAndCustomers() {
+    void tuChoiDonBapNuocOnlineKhongDongCuaKhachVaNguoiDung() {
         when(danhMucDatVe.timCombo(1L)).thenReturn(
             new BookingCatalogRepository.Food(1, "Combo", BigDecimal.ZERO, "HOAT_DONG")
         );
-        var request = new CreateOrderRequest("customer@example.com", null, List.of(),
+        var yeuCau = new CreateOrderRequest("customer@example.com", null, List.of(),
             List.of(), List.of(new CreateOrderRequest.ComboChoice(1L, 1)));
         var guestError = assertThrows(ResponseStatusException.class, () ->
-            dichVu.taoDonKhach(request));
+            dichVu.taoDonKhach(yeuCau));
         var customerError = assertThrows(ResponseStatusException.class, () ->
-            dichVu.taoDonHang(request, "customer@example.com"));
+            dichVu.taoDonHang(yeuCau, "customer@example.com"));
         assertEquals(400, guestError.getStatusCode().value());
         assertEquals(400, customerError.getStatusCode().value());
         verifyNoInteractions(khoDonHang);
     }
 
     @Test
-    void zeroTotalOnlineTicketsAreRejectedBeforeWritingOrderOrHoldingSeats() {
+    void tuChoiVeOnlineKhongDongTruocKhiGhiDonHayGiuGhe() {
         when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
             new BookingCatalogRepository.Show(1, 2, BigDecimal.ZERO,
                 hienTai.plusHours(1), "SAP_CHIEU")
         );
-        var request = new CreateOrderRequest("customer@example.com", 1L, List.of(1L),
+        var yeuCau = new CreateOrderRequest("customer@example.com", 1L, List.of(1L),
             List.of(), List.of());
         assertEquals(400, assertThrows(ResponseStatusException.class, () ->
-            dichVu.taoDonKhach(request)).getStatusCode().value());
+            dichVu.taoDonKhach(yeuCau)).getStatusCode().value());
         assertEquals(400, assertThrows(ResponseStatusException.class, () ->
-            dichVu.taoDonHang(request, "customer@example.com")).getStatusCode().value());
+            dichVu.taoDonHang(yeuCau, "customer@example.com")).getStatusCode().value());
         verify(khoDonHang, atLeastOnce()).gheDaDuocDat(1L, 1L);
         verifyNoMoreInteractions(khoDonHang);
     }
 
     @Test
-    void zeroTotalCounterOrderRemainsAllowed() {
+    void donTaiQuayKhongDongVanDuocPhep() {
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff@example.com")).thenReturn(
             new User(2L, "staff@example.com", "hash", "NHAN_VIEN", "HOAT_DONG")
         );
         when(danhMucDatVe.timCombo(1L)).thenReturn(
             new BookingCatalogRepository.Food(1, "Combo", BigDecimal.ZERO, "HOAT_DONG")
         );
-        var request = new CreateOrderRequest(null, null, List.of(), List.of(),
+        var yeuCau = new CreateOrderRequest(null, null, List.of(), List.of(),
             List.of(new CreateOrderRequest.ComboChoice(1L, 1)));
-        assertEquals(0, dichVu.taoDonTaiQuay(request, "staff@example.com").tongTien().signum());
+        assertEquals(0, dichVu.taoDonTaiQuay(yeuCau, "staff@example.com").tongTien().signum());
         verify(khoDonHang).taoDonHang(isNull(), anyString(), isNull(),
             eq(BigDecimal.ZERO), any(), any());
     }
 
     @Test
-    void onlineOrderWithPaidTicketAndFreeComboRemainsAllowed() {
+    void donOnlineCoVeTraTienVaComboMienPhiVanDuocPhep() {
         when(danhMucDatVe.timCombo(1L)).thenReturn(
             new BookingCatalogRepository.Food(1, "Combo", BigDecimal.ZERO, "HOAT_DONG")
         );

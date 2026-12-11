@@ -23,8 +23,8 @@ class AdminCatalogValidationTest {
     }
 
     @Test
-    void movieRejectsUnsafePosterAndUnknownStatus() {
-        var request = new AdminCatalog.MovieRequest(
+    void phimTuChoiAnhKhongAnToanVaTrangThaiLa() {
+        var yeuCau = new AdminCatalog.MovieRequest(
             "Phim",
             "Hài",
             "Nội dung",
@@ -35,7 +35,7 @@ class AdminCatalogValidationTest {
             "UNKNOWN"
         );
         var fields = validator
-            .validate(request)
+            .validate(yeuCau)
             .stream()
             .map(v -> v.getPropertyPath().toString())
             .toList();
@@ -44,8 +44,8 @@ class AdminCatalogValidationTest {
     }
 
     @Test
-    void movieRejectsOversizedDescriptionAndActors() {
-        var request = new AdminCatalog.MovieRequest(
+    void phimTuChoiMoTaVaDienVienQuaDai() {
+        var yeuCau = new AdminCatalog.MovieRequest(
             "Phim",
             "Hài",
             "a".repeat(2001),
@@ -56,7 +56,7 @@ class AdminCatalogValidationTest {
             "DANG_CHIEU"
         );
         var fields = validator
-            .validate(request)
+            .validate(yeuCau)
             .stream()
             .map(v -> v.getPropertyPath().toString())
             .toList();
@@ -65,8 +65,8 @@ class AdminCatalogValidationTest {
     }
 
     @Test
-    void scheduleRejectsFractionalCashPriceAndInvalidIdentifiers() {
-        var request = new AdminCatalog.ShowRequest(
+    void lichChieuTuChoiGiaLeVaMaKhongHopLe() {
+        var yeuCau = new AdminCatalog.ShowRequest(
             0L,
             -1L,
             OffsetDateTime.parse("2026-10-15T10:00:00+07:00"),
@@ -74,7 +74,7 @@ class AdminCatalogValidationTest {
             "SAP_CHIEU"
         );
         var fields = validator
-            .validate(request)
+            .validate(yeuCau)
             .stream()
             .map(v -> v.getPropertyPath().toString())
             .toList();
@@ -84,7 +84,7 @@ class AdminCatalogValidationTest {
     }
 
     @Test
-    void validMovieAndScheduleMatchDatabaseStatuses() {
+    void phimVaLichHopLeKhopTrangThaiCoSoDuLieu() {
         assertTrue(
             validator
                 .validate(

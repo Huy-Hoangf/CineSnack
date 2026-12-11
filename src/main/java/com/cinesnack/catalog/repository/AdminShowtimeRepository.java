@@ -22,44 +22,44 @@ public class AdminShowtimeRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Catalog.Show> shows(int page, int size) {
+    public List<Catalog.Show> dsSuatChieu(int page, int size) {
         return jdbc.query(
             SHOW_SELECT +
                 "ORDER BY s.bat_dau DESC,s.suat_chieu_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
-            (r, i) -> show(r),
+            (r, i) -> docSuatChieu(r),
             (long) page * size,
             size
         );
     }
 
-    public List<Catalog.Show> timeline(LocalDateTime start, LocalDateTime end, Long roomId, String status) {
+    public List<Catalog.Show> lichChieu(LocalDateTime start, LocalDateTime end, Long roomId, String status) {
         return jdbc.query(
             SHOW_SELECT + "WHERE s.bat_dau<? AND s.ket_thuc>? AND (? IS NULL OR s.phong_id=?) " +
                 "AND (?='' OR s.trang_thai=?) ORDER BY s.phong_id,s.bat_dau,s.suat_chieu_id",
-            (r, i) -> show(r), end, start, roomId, roomId, status, status
+            (r, i) -> docSuatChieu(r), end, start, roomId, roomId, status, status
         );
     }
 
-    public Catalog.Show show(long id) {
+    public Catalog.Show timSuatChieu(long id) {
         var rows = jdbc.query(
             SHOW_SELECT + "WHERE s.suat_chieu_id=?",
-            (r, i) -> show(r),
+            (r, i) -> docSuatChieu(r),
             id
         );
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    public Catalog.Show lockShow(long id) {
+    public Catalog.Show khoaSuatChieu(long id) {
         var rows = jdbc.query(
             "SELECT suat_chieu_id FROM SUAT_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE suat_chieu_id=?",
             (r, i) -> r.getLong(1),
             id
         );
-        return rows.isEmpty() ? null : show(id);
+        return rows.isEmpty() ? null : timSuatChieu(id);
     }
 
     // Serialize schedule writes per room; the DB overlap trigger is a second guard.
-    public String lockActiveRoomType(long id) {
+    public String khoaLoaiPhongHoatDong(long id) {
         var rows = jdbc.query(
             "SELECT UPPER(LTRIM(RTRIM(loai_phong))) FROM PHONG_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE phong_id=? AND trang_thai='HOAT_DONG'",
             (r, i) -> r.getString(1),
@@ -68,14 +68,14 @@ public class AdminShowtimeRepository {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    public boolean hasActiveSeat(long roomId) {
+    public boolean coGheHoatDong(long roomId) {
         return count(
             "SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG'",
             roomId
         );
     }
 
-    public boolean overlaps(
+    public boolean trungLichChieu(
         long roomId,
         LocalDateTime start,
         LocalDateTime end,
@@ -90,11 +90,11 @@ public class AdminShowtimeRepository {
         );
     }
 
-    public boolean showHasTickets(long id) {
+    public boolean suatChieuCoVe(long id) {
         return count("SELECT COUNT(*) FROM VE WHERE suat_chieu_id=?", id);
     }
 
-    public long insertShow(
+    public long themSuatChieu(
         AdminCatalog.ShowRequest s,
         LocalDateTime start,
         LocalDateTime end
@@ -114,7 +114,7 @@ public class AdminShowtimeRepository {
         );
     }
 
-    public void updateShow(
+    public void capNhatSuatChieu(
         long id,
         AdminCatalog.ShowRequest s,
         LocalDateTime start,
@@ -134,11 +134,11 @@ public class AdminShowtimeRepository {
         );
     }
 
-    public void deleteShow(long id) {
+    public void xoaSuatChieu(long id) {
         jdbc.update("DELETE FROM SUAT_CHIEU WHERE suat_chieu_id=?", id);
     }
 
-    public List<AdminCatalog.Room> rooms() {
+    public List<AdminCatalog.Room> dsPhong() {
         return jdbc.query(
             "SELECT phong_id,ten_phong,UPPER(LTRIM(RTRIM(loai_phong))) FROM PHONG_CHIEU WHERE trang_thai='HOAT_DONG' ORDER BY phong_id",
             (r, i) -> new AdminCatalog.Room(r.getLong(1), r.getString(2), r.getString(3))
@@ -149,7 +149,7 @@ public class AdminShowtimeRepository {
         return jdbc.queryForObject(sql, Integer.class, args) > 0;
     }
 
-    private Catalog.Show show(ResultSet r) throws SQLException {
+    private Catalog.Show docSuatChieu(ResultSet r) throws SQLException {
         return new Catalog.Show(
             r.getLong("suat_chieu_id"),
             r.getLong("phim_id"),

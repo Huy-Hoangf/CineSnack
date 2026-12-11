@@ -50,9 +50,9 @@ public class PaymentService {
     }
 
     private PaymentService(OrderRepository orders, PaymentRepository payments,
-        UserService users, Clock clock, PaymentCompletionService completion) {
-        this(orders, payments, users, clock, completion,
-            new SepayPaymentService(orders, payments, users, clock, completion));
+        UserService dichVuNguoiDung, Clock dongHo, PaymentCompletionService completion) {
+        this(orders, payments, dichVuNguoiDung, dongHo, completion,
+            new SepayPaymentService(orders, payments, dichVuNguoiDung, dongHo, completion));
     }
 
     @Autowired

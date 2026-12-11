@@ -16,15 +16,54 @@ test('show form lists rooms matching the selected movie format', async t => {
   await app.dangNhap(page, 'admin@example.test', 'admin.html');
   await page.locator('[data-muc=suat]').click();
   await page.locator('#them-suat').click();
-  const movie = page.locator('#suat-form [name=movieId]');
-  const room = page.locator('#suat-form [name=roomId]');
+  const form = page.locator('#nhieu-suat-form');
+  const movie = form.locator('#nhieu-suat-phim');
+  const room = form.locator('[data-truong=phong]');
   await movie.selectOption('1');
-  assert.deepEqual(await room.locator('option').evaluateAll(options => options.map(option => option.value)), ['1']);
+  assert.deepEqual(await room.locator('option').evaluateAll(options => options.map(option => option.value)), ['', '1']);
   await movie.selectOption('2');
-  assert.deepEqual(await room.locator('option').evaluateAll(options => options.map(option => option.value)), ['2']);
-  await movie.selectOption('3');
-  assert.equal(await room.inputValue(), '');
-  assert.match(await room.textContent(), /định dạng/i);
+  assert.deepEqual(await room.locator('option').evaluateAll(options => options.map(option => option.value)), ['', '2']);
+  assert.equal(await movie.locator('option[value="3"]').isDisabled(), true);
+});
+
+test('one create button opens one row and adds rooms with different available times', async t => {
+  const app = await chuanBi(t), page = await app.trangMoi();
+  await page.route('**/api/admin/rooms', route => route.fulfill({ json: [
+    { id: 1, name: 'Phòng 01', type: '2D' },
+    { id: 2, name: 'Phòng 02', type: '2D' },
+  ] }));
+  await page.route('**/api/admin/showtimes/availability?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const date = params.get('date'), time = params.get('roomId') === '1' ? '09:00' : '13:57';
+    return route.fulfill({ json: [{ somNhat: date + 'T' + time, muonNhat: date + 'T20:00' }] });
+  });
+  await page.route('**/api/admin/showtimes/batch', route => route.fulfill({ status: 201, json: [] }));
+  await app.dangNhap(page, 'admin@example.test', 'admin.html');
+  await page.locator('[data-muc=suat]').click();
+  assert.equal(await page.getByRole('button', { name: /Thêm suất chiếu|Tạo nhiều suất/, exact: false }).count(), 1);
+  await page.locator('#them-suat').click();
+  const form = page.locator('#nhieu-suat-form');
+  assert.equal(await form.locator('fieldset').count(), 1);
+  await form.getByRole('button', { name: 'Lưu suất chiếu', exact: true }).waitFor();
+  await form.locator('#nhieu-suat-phim').selectOption('1');
+  await form.getByRole('button', { name: 'Thêm dòng' }).click();
+  for (const [index, roomId] of ['1', '2'].entries()) {
+    const row = form.locator('fieldset').nth(index);
+    await row.locator('[data-truong=phong]').selectOption(roomId);
+    const gio = row.locator('[data-truong=gio]');
+    const option = gio.locator('option:not([value=""])').first();
+    await option.waitFor({ state: 'attached' });
+    await gio.selectOption(await option.getAttribute('value'));
+  }
+  const request = page.waitForRequest('**/api/admin/showtimes/batch');
+  await form.getByRole('button', { name: 'Lưu tất cả' }).click();
+  const { dsSuat } = (await request).postDataJSON();
+  assert.deepEqual(dsSuat.map(x => [x.roomId, x.startsAt.slice(11, 16), x.pricingMode, x.status]), [
+    [1, '09:00', 'POLICY', 'SAP_CHIEU'],
+    [2, '13:57', 'POLICY', 'SAP_CHIEU'],
+  ]);
+  await page.locator('#nhieu-suat-hop').waitFor({ state: 'hidden' });
+  assert.deepEqual(app.loi, []);
 });
 
 test('movie metadata remains text, trailer opens safely, admin sends new fields', async t => {

@@ -23,17 +23,17 @@ import org.springframework.web.server.ResponseStatusException;
 class GuestOrderServiceTest {
 
     @Test
-    void staffCanReadAndCashPayGuestOrderButEmailMatchingUserCannotReadIt() {
+    void nhanVienDocVaThuTienDonKhachNhungNguoiDungCungThuDienTuKhongDocDuoc() {
         var orders = mock(OrderRepository.class);
         var userRepository = mock(UserRepository.class);
-        var users = new UserService(userRepository);
+        var dichVuNguoiDung = new UserService(userRepository);
         var payments = mock(PaymentRepository.class);
         var invoices = mock(InvoiceService.class);
-        var clock = Clock.fixed(
+        var dongHo = Clock.fixed(
             Instant.parse("2026-10-15T03:00:00Z"),
             ZoneId.of("Asia/Ho_Chi_Minh")
         );
-        var now = LocalDateTime.now(clock);
+        var now = LocalDateTime.now(dongHo);
         var guestOrder = new Order(
             7,
             null,
@@ -58,21 +58,21 @@ class GuestOrderServiceTest {
                 "HOAT_DONG"
             )
         );
-        var service = new OrderService(
+        var dichVu = new OrderService(
             orders,
             mock(BookingCatalogRepository.class),
-            users,
-            clock, mock(com.cinesnack.discount.DiscountRepository.class)
+            dichVuNguoiDung,
+            dongHo, mock(com.cinesnack.discount.DiscountRepository.class)
         );
 
         assertEquals(
             guestOrder,
-            service.layChiTiet("DHGUEST", "staff@example.com").donHang()
+            dichVu.layChiTiet("DHGUEST", "staff@example.com").donHang()
         );
         assertEquals(
             403,
             assertThrows(ResponseStatusException.class, () ->
-                service.layChiTiet("DHGUEST", "guest@example.com")
+                dichVu.layChiTiet("DHGUEST", "guest@example.com")
             )
                 .getStatusCode()
                 .value()
@@ -99,8 +99,8 @@ class GuestOrderServiceTest {
             orders,
             payments,
             invoices,
-            users,
-            clock,
+            dichVuNguoiDung,
+            dongHo,
             event -> {}
         ).thanhToanTaiQuay(
             "DHGUEST",

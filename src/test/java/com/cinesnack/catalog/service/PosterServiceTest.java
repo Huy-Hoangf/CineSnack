@@ -18,31 +18,31 @@ class PosterServiceTest {
     Path directory;
 
     @Test
-    void storesPngAndDeletesItAfterRollback() throws Exception {
+    void luuAnhPngVaXoaSauHoanTac() throws Exception {
         var output = new ByteArrayOutputStream();
         ImageIO.write(
             new BufferedImage(3, 3, BufferedImage.TYPE_INT_RGB),
             "png",
             output
         );
-        var service = new PosterService(directory);
+        var dichVu = new PosterService(directory);
         var file = new MockMultipartFile(
             "poster",
             "fake.jpg",
             "image/jpeg",
             output.toByteArray()
         );
-        String url = service.luu(file);
+        String url = dichVu.luu(file);
         Path stored = directory.resolve(url.substring("/posters/".length()));
         assertTrue(Files.isRegularFile(stored));
         assertNotNull(ImageIO.read(stored.toFile()));
-        service.xoaAnhMoi(url);
+        dichVu.xoaAnhMoi(url);
         assertFalse(Files.exists(stored));
     }
 
     @Test
-    void rejectsSpoofedImages() {
-        var service = new PosterService(directory);
+    void tuChoiAnhGiaMao() {
+        var dichVu = new PosterService(directory);
         var file = new MockMultipartFile(
             "poster",
             "x.png",
@@ -51,7 +51,7 @@ class PosterServiceTest {
         );
         assertEquals(
             400,
-            assertThrows(ResponseStatusException.class, () -> service.luu(file))
+            assertThrows(ResponseStatusException.class, () -> dichVu.luu(file))
                 .getStatusCode()
                 .value()
         );

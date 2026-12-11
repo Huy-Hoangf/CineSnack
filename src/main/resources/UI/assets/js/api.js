@@ -2,52 +2,52 @@
 window.CineSnackApi = (() => {
   let csrf;
   async function layCsrf() {
-    const ph = await fetch("/api/csrf", {
+    const phanHoi = await fetch("/api/csrf", {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-    if (!ph.ok) throw new Error("Không thể lấy token phiên. Vui lòng thử lại.");
-    csrf = await ph.json();
+    if (!phanHoi.ok) throw new Error("Không thể lấy token phiên. Vui lòng thử lại.");
+    csrf = await phanHoi.json();
     return csrf;
   }
   async function goi(
-    url,
-    { method = "GET", body, form = false, extraHeaders = {} } = {},
+    duongDan,
+    { method: phuongThuc = "GET", body: noiDung, form: dangBieuMau = false, extraHeaders: tieuDeBoSung = {} } = {},
   ) {
-    if (!/^\/api\//.test(url)) throw new Error("Đường dẫn API không hợp lệ.");
-    const headers = { Accept: "application/json" };
-    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
-      const token = csrf || (await layCsrf());
-      headers[token.headerName] = token.token;
+    if (!/^\/api\//.test(duongDan)) throw new Error("Đường dẫn API không hợp lệ.");
+    const tieuDe = { Accept: "application/json" };
+    if (!["GET", "HEAD", "OPTIONS"].includes(phuongThuc)) {
+      const maPhien = csrf || (await layCsrf());
+      tieuDe[maPhien.headerName] = maPhien.token;
     }
-    const laFormData = body instanceof FormData;
-    if (body !== undefined && !laFormData)
-      headers["Content-Type"] = form
+    const laFormData = noiDung instanceof FormData;
+    if (noiDung !== undefined && !laFormData)
+      tieuDe["Content-Type"] = dangBieuMau
         ? "application/x-www-form-urlencoded"
         : "application/json";
-    Object.assign(headers, extraHeaders);
-    let ph;
+    Object.assign(tieuDe, tieuDeBoSung);
+    let phanHoi;
     try {
-      ph = await fetch(url, {
-        method,
-        headers,
+      phanHoi = await fetch(duongDan, {
+        method: phuongThuc,
+        headers: tieuDe,
         credentials: "same-origin",
         body:
-          body === undefined
+          noiDung === undefined
             ? undefined
             : laFormData
-              ? body
-              : form
-                ? new URLSearchParams(body)
-                : JSON.stringify(body),
+              ? noiDung
+              : dangBieuMau
+                ? new URLSearchParams(noiDung)
+                : JSON.stringify(noiDung),
       });
     } catch {
       throw new Error(
         "Mất kết nối. Nếu đang tạo đơn, hãy kiểm tra Đơn của tôi trước khi đặt lại.",
       );
     }
-    const data = ph.status === 204 ? null : await ph.json().catch(() => null);
-    if (!ph.ok) {
+    const duLieu = phanHoi.status === 204 ? null : await phanHoi.json().catch(() => null);
+    if (!phanHoi.ok) {
       const macDinh = {
         401: "Bạn cần đăng nhập.",
         403: "Bạn không có quyền hoặc phiên xác thực đã thay đổi. Tải lại trang để thử lại.",
@@ -56,28 +56,28 @@ window.CineSnackApi = (() => {
       };
       throw Object.assign(
         new Error(
-          data?.message ||
-            macDinh[ph.status] ||
+          duLieu?.message ||
+            macDinh[phanHoi.status] ||
             "Không thể xử lý yêu cầu. Vui lòng thử lại.",
         ),
-        { status: ph.status },
+        { status: phanHoi.status },
       );
     }
-    return data;
+    return duLieu;
   }
   async function taiKhoan() {
     try {
       return await goi("/api/auth/me");
-    } catch (e) {
-      if (e.status === 401) return null;
-      throw e;
+    } catch (loi) {
+      if (loi.status === 401) return null;
+      throw loi;
     }
   }
-  async function dangNhap(email, password) {
+  async function dangNhap(email, matKhau) {
     await goi("/api/auth/login", {
       method: "POST",
       form: true,
-      body: { username: email, password },
+      body: { username: email, password: matKhau },
     });
     csrf = undefined;
     await layCsrf();
@@ -87,8 +87,8 @@ window.CineSnackApi = (() => {
     await goi("/api/auth/logout", { method: "POST" });
     csrf = undefined;
   }
-  async function dangKy(body) {
-    return goi("/api/auth/register", { method: "POST", body });
+  async function dangKy(noiDung) {
+    return goi("/api/auth/register", { method: "POST", body: noiDung });
   }
   return { goi, taiKhoan, dangNhap, dangXuat, dangKy };
 })();

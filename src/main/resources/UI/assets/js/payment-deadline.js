@@ -1,61 +1,62 @@
 "use strict";
-(function (root) {
-  function start({ expiresAt, serverTime, requestedAt, onTick = () => {}, onExpire = () => {},
-    now = () => Date.now(), schedule = (fn) => setInterval(fn, 1000),
-    cancel = (id) => clearInterval(id) }) {
-    const deadline = Date.parse(expiresAt);
-    const server = serverTime == null ? null : Date.parse(serverTime);
-    if (!Number.isFinite(deadline) || (server !== null && !Number.isFinite(server)))
+(function (goc) {
+  function batDau({ expiresAt: hetHanLuc, serverTime: gioMayChu, requestedAt: yeuCauLuc,
+    onTick: khiDemNguoc = () => {}, onExpire: khiHetHan = () => {},
+    now: bayGio = () => Date.now(), schedule: henGio = (ham) => setInterval(ham, 1000),
+    cancel: huyHenGio = (maHen) => clearInterval(maHen) }) {
+    const hanChot = Date.parse(hetHanLuc);
+    const gioChu = gioMayChu == null ? null : Date.parse(gioMayChu);
+    if (!Number.isFinite(hanChot) || (gioChu !== null && !Number.isFinite(gioChu)))
       throw new Error("Không xác định được thời hạn giữ chỗ.");
-    const receivedAt = now();
+    const nhanLuc = bayGio();
     // Charge the full round trip conservatively; a delayed response must not
     // grant extra hold time when synchronizing with the server clock.
-    const latency = requestedAt == null ? 0 : Math.max(0, receivedAt - requestedAt);
-    const offset = server === null ? 0 : server + latency - receivedAt;
-    let timer, stopped = false;
-    function stop() {
-      stopped = true;
-      if (timer !== undefined) cancel(timer);
+    const doTre = yeuCauLuc == null ? 0 : Math.max(0, nhanLuc - yeuCauLuc);
+    const doLech = gioChu === null ? 0 : gioChu + doTre - nhanLuc;
+    let boHen, daDung = false;
+    function dung() {
+      daDung = true;
+      if (boHen !== undefined) huyHenGio(boHen);
     }
-    function refresh() {
-      if (stopped) return false;
-      const seconds = Math.max(0, Math.ceil((deadline - now() - offset) / 1000));
-      onTick(`${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`);
-      if (!seconds) {
-        stop();
-        onExpire();
+    function lamMoi() {
+      if (daDung) return false;
+      const soGiay = Math.max(0, Math.ceil((hanChot - bayGio() - doLech) / 1000));
+      khiDemNguoc(`${String(Math.floor(soGiay / 60)).padStart(2, "0")}:${String(soGiay % 60).padStart(2, "0")}`);
+      if (!soGiay) {
+        dung();
+        khiHetHan();
         return false;
       }
       return true;
     }
-    if (refresh()) timer = schedule(refresh);
-    return { refresh, isActive: refresh, stop };
+    if (lamMoi()) boHen = henGio(lamMoi);
+    return { refresh: lamMoi, isActive: lamMoi, stop: dung };
   }
-  function watchOrder(url, onStatus) {
-    let timer, stopped = false;
-    function stop() {
-      stopped = true;
-      clearTimeout(timer);
+  function theoDoiDon(duongDan, khiDoiTrangThai) {
+    let boHen, daDung = false;
+    function dung() {
+      daDung = true;
+      clearTimeout(boHen);
     }
-    async function check() {
-      let status;
+    async function kiemTra() {
+      let trangThai;
       try {
-        if (!document.hidden) status = (await CineSnackApi.goi(url)).order.status;
-      } catch (error) {
-        if ([401, 403, 404].includes(error.status)) stop();
+        if (!document.hidden) trangThai = (await CineSnackApi.goi(duongDan)).order.status;
+      } catch (loi) {
+        if ([401, 403, 404].includes(loi.status)) dung();
       }
-      if (stopped) return;
-      if (status === "DA_THANH_TOAN" || status === "HUY") {
-        stop();
-        onStatus(status);
+      if (daDung) return;
+      if (trangThai === "DA_THANH_TOAN" || trangThai === "HUY") {
+        dung();
+        khiDoiTrangThai(trangThai);
       } else {
-        timer = setTimeout(check, 3000);
+        boHen = setTimeout(kiemTra, 3000);
       }
     }
-    timer = setTimeout(check, 3000);
-    return stop;
+    boHen = setTimeout(kiemTra, 3000);
+    return dung;
   }
-  const api = { start, watchOrder };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (root) root.CineSnackDeadline = api;
+  const giaoDien = { start: batDau, watchOrder: theoDoiDon };
+  if (typeof module !== "undefined" && module.exports) module.exports = giaoDien;
+  if (goc) goc.CineSnackDeadline = giaoDien;
 })(typeof window !== "undefined" ? window : null);

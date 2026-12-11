@@ -1,21 +1,21 @@
 "use strict";
 window.CineSnackShowPricing = (() => {
-  function setMode(form, mode) {
-    form.elements.namedItem("pricingMode").value = mode || "MANUAL";
-    const manual = form.elements.namedItem("pricingMode").value === "MANUAL";
-    for (const name of ["price", "vipSurcharge"]) {
-      const input = form.elements.namedItem(name);
-      input.required = manual;
-      input.disabled = !manual;
+  function datCheDo(bieuMau, cheDo) {
+    bieuMau.elements.namedItem("pricingMode").value = cheDo || "MANUAL";
+    const thuCong = bieuMau.elements.namedItem("pricingMode").value === "MANUAL";
+    for (const ten of ["price", "vipSurcharge"]) {
+      const oNhap = bieuMau.elements.namedItem(ten);
+      oNhap.required = thuCong;
+      oNhap.disabled = !thuCong;
     }
   }
-  function request(form) {
-    const pricingMode = form.elements.namedItem("pricingMode").value;
-    return pricingMode === "POLICY" ? { pricingMode } : {
-      pricingMode, price: Number(form.elements.namedItem("price").value),
-      vipSurcharge: Number(form.elements.namedItem("vipSurcharge").value)
+  function taoYeuCau(bieuMau) {
+    const cheDoGia = bieuMau.elements.namedItem("pricingMode").value;
+    return cheDoGia === "POLICY" ? { pricingMode: cheDoGia } : {
+      pricingMode: cheDoGia, price: Number(bieuMau.elements.namedItem("price").value),
+      vipSurcharge: Number(bieuMau.elements.namedItem("vipSurcharge").value)
     };
   }
-  document.getElementById("suat-form").elements.namedItem("pricingMode").addEventListener("change", event => setMode(event.target.form, event.target.value));
-  return { setMode, request };
+  document.getElementById("suat-form").elements.namedItem("pricingMode").addEventListener("change", suKien => datCheDo(suKien.target.form, suKien.target.value));
+  return { datCheDo, taoYeuCau };
 })();
