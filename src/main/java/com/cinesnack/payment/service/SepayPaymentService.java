@@ -41,6 +41,8 @@ public class SepayPaymentService {
         Order don = khoDonHang.timVaKhoa(maDon);
         LocalDateTime luc = LocalDateTime.now(dongHo).truncatedTo(ChronoUnit.SECONDS);
         if (khoThanhToan.daNhanSePay(idSePay)) return true;
+        // Một giao dịch đã vào đối soát giữ nguyên bằng chứng ban đầu, kể cả sau hoàn tiền.
+        if (khoThanhToan.daDoiSoatSePay(idSePay)) return false;
         String lyDo = lyDoDoiSoat(don, soTienNhan, luc);
         if (lyDo != null) {
             khoThanhToan.luuDoiSoatSePay(idSePay, maDon, soTienNhan, don == null ? null : don.tongTien(), lyDo, luc);
@@ -48,7 +50,6 @@ public class SepayPaymentService {
         }
 
         khoThanhToan.taoThanhToanSePay(don.maSo(), soTienNhan, idSePay, luc);
-        khoThanhToan.xoaDoiSoatSePay(idSePay, maDon);
         completion.hoanTatThanhToan(don, luc);
         return true;
     }

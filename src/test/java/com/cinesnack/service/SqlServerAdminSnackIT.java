@@ -26,13 +26,15 @@ class SqlServerAdminSnackIT {
 
     @Configuration
     @EnableTransactionManagement
-    @Import({ AdminSnackRepository.class, AdminSnackService.class })
+    @Import({ AdminSnackRepository.class, AdminSnackService.class, com.cinesnack.catalog.repository.KhoThanhPhanCombo.class })
     static class Config {
 
         @Bean
         DataSource dataSource() {
             return new DriverManagerDataSource(
-                System.getenv("CINESNACK_TEST_DB_URL")
+                System.getenv("CINESNACK_TEST_DB_URL"),
+                System.getenv("CINESNACK_TEST_DB_USER"),
+                System.getenv("CINESNACK_TEST_DB_PASSWORD")
             );
         }
 
@@ -72,7 +74,7 @@ class SqlServerAdminSnackIT {
             "Kiểm thử combo",
             null,
             new BigDecimal("59000"),
-            "HOAT_DONG"
+            "NGUNG_HOAT_DONG"
         );
         assertTrue(product.id() > 0);
         assertTrue(combo.id() > 0);

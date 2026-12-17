@@ -17,6 +17,10 @@ test("staff searches orders and retries only a failed invoice email", async t =>
   const date = new Date().toISOString();
   let attempts = [{ id: 1, staffId: null, status: "FAILED", updatedAt: date }];
   let retryCount = 0;
+  await page.route(`**/api/orders/${order.code}/payments`, route => route.fulfill({ json: [{
+    method: "TIEN_MAT", transactionCode: "TM001", cashierId: 2,
+    amount: 59000, amountReceived: 100000, change: 41000,
+  }] }));
   await page.route(`**/api/admin/orders/${order.code}/invoice-email`, route =>
     route.fulfill({ json: attempts }));
   await page.route(`**/api/admin/orders/${order.code}/invoice-email/retry`, route => {
@@ -36,6 +40,9 @@ test("staff searches orders and retries only a failed invoice email", async t =>
   const dialog = page.locator("#don-hop");
   const email = dialog.locator(".invoice-email");
   await dialog.locator("#trang-thai-don").filter({ hasText: "Đã thanh toán" }).waitFor();
+  await dialog.getByRole("button", { name: "Xem giao dịch thanh toán" }).click();
+  await dialog.locator(".payment-history").getByText(/TM001.*Nhân viên #2/).waitFor();
+  assert.match(await dialog.locator(".payment-history").textContent(), /Tiền khách đưa/);
   await email.getByText("Gửi thất bại", { exact: true }).waitFor();
   await email.getByRole("button", { name: "Gửi lại hóa đơn" }).click();
   await email.getByRole("status").filter({ hasText: "Chưa rõ kết quả" }).waitFor();

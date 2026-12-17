@@ -78,6 +78,7 @@ class GuestOrderServiceTest {
                 .value()
         );
 
+        when(orders.laDonTaiQuay(7L)).thenReturn(true);
         when(orders.coTheThanhToan(7, now)).thenReturn(true);
         when(orders.tinhTongChiTiet(7)).thenReturn(new BigDecimal("75000"));
         when(
@@ -92,7 +93,7 @@ class GuestOrderServiceTest {
             "THANH_CONG",
             now
         );
-        when(payments.taoThanhToanTienMat(eq(7L), any(), eq(now))).thenReturn(
+        when(payments.taoThanhToanTienMat(eq(7L), any(), eq(now), anyLong(), any(), any())).thenReturn(
             payment
         );
         var receipt = new PaymentService(

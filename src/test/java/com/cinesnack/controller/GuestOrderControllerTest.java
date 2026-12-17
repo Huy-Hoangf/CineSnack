@@ -44,7 +44,7 @@ class GuestOrderControllerTest {
     private final LocalDateTime now = LocalDateTime.now(dongHo);
     private MockMvc mvc;
     private final String yeuCau = """
-    {"email":"guest@example.com","showTimeId":null,"seatIds":[],
+    {"requestId":"create-test","email":"guest@example.com","showTimeId":null,"seatIds":[],
      "snacks":[],"combos":[{"comboId":1,"quantity":2}]}
     """;
 
@@ -117,6 +117,25 @@ class GuestOrderControllerTest {
             eq(now)
         );
         verifyNoInteractions(dichVuNguoiDung);
+    }
+
+    @Test
+    void requestIdChiKhoiPhucDonTrongDungPhamViPhien() throws Exception {
+        var session = new MockHttpSession();
+        String noiDung = yeuCau.replace("create-test", "retry-guest");
+        var dto = new com.cinesnack.booking.dto.CreateOrderRequest("guest@example.com",null,List.of(),
+            List.of(),List.of(new com.cinesnack.booking.dto.CreateOrderRequest.ComboChoice(1L,2)),null,"retry-guest");
+        String phamVi = "KHACH_VANG:" + OrderService.bamSha256(session.getId());
+        when(orders.timYeuCauDaKhoa(phamVi,"retry-guest")).thenReturn(
+            new OrderRepository.YeuCauDaTao(order(null,"HUY"),OrderService.dauVanTayYeuCau(dto)));
+        mvc.perform(post("/api/guest/orders").session(session).contentType("application/json").content(noiDung))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("DHGUEST"))
+            .andExpect(jsonPath("$.status").value("HUY"));
+        assertTrue(access.layMaDon(session).contains("DHGUEST"));
+        verify(orders,never()).taoDonHang(any(),anyString(),anyString(),any(),any(),any());
+        mvc.perform(post("/api/guest/orders").session(new MockHttpSession()).contentType("application/json").content(noiDung))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.not("DHGUEST")));
+        verify(orders,times(1)).taoDonHang(any(),anyString(),anyString(),any(),any(),any());
     }
 
     @Test

@@ -3,6 +3,40 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chuanBi } = require("./helpers.cjs");
 
+test("reprint requires a reason and preserves the request key across a lost response", async (t) => {
+  const app = await chuanBi(t), page = await app.trangMoi();
+  await page.setContent('<html lang="vi"><body></body></html>');
+  await page.addScriptTag({ path: path.resolve("src/main/resources/UI/assets/vendor/JsBarcode.code128-3.11.6.min.js") });
+  await page.evaluate(() => {
+    window.CineSnack = { dinhDangSuat: x => x, dinhDangTien: x => x };
+    window.requests = [];
+    window.promptCount = 0;
+    window.prompt = () => { window.promptCount++; return "Máy in hết giấy"; };
+    window.CineSnackApi = { goi: async (_, options) => {
+      requests.push(structuredClone(options.body));
+      throw new Error("Mất kết nối sau khi gửi yêu cầu");
+    }};
+  });
+  await page.addScriptTag({ path: path.resolve("src/main/resources/UI/assets/js/ticket-print.js") });
+  await page.evaluate(() => {
+    const button = CineSnackPrint.ticketsButton([{
+      code: "VE1", seatCode: "A1", movieName: "Phim", roomName: "Phòng 1", unitPrice: 50000,
+      startsAt: "2026-11-15T20:00:00+07:00", status: "DA_THANH_TOAN", printed: true,
+    }], async (_, action) => { try { await action(); } catch (_) {} });
+    document.body.append(button);
+  });
+  await page.getByRole("button", { name: "In lại vé từng ghế" }).click();
+  await page.getByRole("button", { name: "In lại vé từng ghế" }).click();
+  const requests = await page.evaluate(() => window.requests);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[0], requests[1]);
+  assert.deepEqual(requests[0].codes, ["VE1"]);
+  assert.equal(requests[0].reason, "Máy in hết giấy");
+  assert.match(requests[0].requestId, /^[a-f0-9-]{36}$/);
+  assert.equal(await page.evaluate(() => window.promptCount), 1);
+  assert.deepEqual(app.loi, []);
+});
+
 test("separate ticket pages and snack invoice contain decodable CODE128 barcodes", async (t) => {
   const app = await chuanBi(t);
   const page = await app.trangMoi();

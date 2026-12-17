@@ -91,7 +91,7 @@ window.CineSnackOrderModules.render = () => {
       list.append(
         taoPhanTu(
           "li",
-          `Ghế ${v.seatCode || "#" + v.seatId} · ${CineSnack.dinhDangTien(v.unitPrice)}`,
+          `Ghế ${v.seatCode || "#" + v.seatId} · ${CineSnack.dinhDangTien(v.unitPrice)} · ${nhan[v.status] || v.status}`,
         ),
       );
     for (const s of data.snacks) {
@@ -99,6 +99,13 @@ window.CineSnackOrderModules.render = () => {
         "li",
         `${s.quantity} × ${s.name} · ${CineSnack.dinhDangTien(s.quantity * s.unitPrice)} · ${nhan[s.status] || s.status}`,
       );
+      if (s.comboId) {
+        let thanhPhan = [];
+        try { thanhPhan = JSON.parse(s.componentsSnapshot || "[]"); } catch { /* Dữ liệu cũ chưa có snapshot. */ }
+        item.append(taoPhanTu("small", thanhPhan.length
+          ? " · Mỗi combo gồm: " + thanhPhan.map(p => `${p.quantity} × ${p.name}`).join(", ")
+          : " · Đơn cũ chưa lưu thành phần tại thời điểm mua."));
+      }
       if (
         ["NHAN_VIEN", "QUAN_TRI"].includes(user?.role) &&
         s.status === "CHO_NHAN"
@@ -119,12 +126,16 @@ window.CineSnackOrderModules.render = () => {
       list.append(item);
     }
     root.append(list);
+    if (donHang.status === "DA_THANH_TOAN" && data.tickets.some((ve) => ve.status === "HUY")) {
+      root.append(taoPhanTu("p", `Một số vé đã bị hủy và không còn dùng để vào rạp. Vui lòng liên hệ rạp theo mã đơn ${donHang.code} để đối chiếu yêu cầu hoàn tiền đang chờ xử lý. Các vé còn hiệu lực và phần bắp nước chưa bị hủy vẫn hiển thị bên dưới.`, "thong-bao"));
+    }
     if (data.tickets.length && donHang.status === "DA_THANH_TOAN") {
       const codes = taoPhanTu("details", undefined, "ticket-codes"),
         values = taoPhanTu("ul");
       for (const ticket of data.tickets) {
         const item = taoPhanTu("li", `${ticket.seatCode ? "Ghế " + ticket.seatCode : "Vé"}: ${ticket.code}`);
         if (ticket.status === "DA_SOAT") item.append(taoPhanTu("strong", "Vé đã soát"));
+        else if (ticket.status === "HUY") item.append(taoPhanTu("strong", "Vé đã hủy · Không còn hiệu lực"));
         else if (ticket.status === "DA_THANH_TOAN") {
           try { item.append(CineSnackTicketCode.taoMaVach(ticket.code)); }
           catch (error) { item.append(taoPhanTu("p", error.message)); }

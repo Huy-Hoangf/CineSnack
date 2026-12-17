@@ -57,6 +57,7 @@ class PaymentServiceTest {
         when(khoDonHang.timVaKhoa("DH01")).thenReturn(
             donHang("CHO_THANH_TOAN", hienTai.plusMinutes(10))
         );
+        when(khoDonHang.laDonTaiQuay(1L)).thenReturn(true);
         when(khoDonHang.coTheThanhToan(1L, hienTai)).thenReturn(true);
         when(khoDonHang.tinhTongChiTiet(1L)).thenReturn(
             new BigDecimal("229000.00")
@@ -65,8 +66,39 @@ class PaymentServiceTest {
             khoDonHang.doiTrangThai(1L, "CHO_THANH_TOAN", "DA_THANH_TOAN")
         ).thenReturn(1);
         when(
-            khoThanhToan.taoThanhToanTienMat(eq(1L), any(), eq(hienTai))
+            khoThanhToan.taoThanhToanTienMat(eq(1L), any(), eq(hienTai), eq(2L), any(), any())
         ).thenReturn(giaoDich());
+    }
+
+    @Test
+    void khongThuTienMatChoDonOnline() {
+        when(khoDonHang.laDonTaiQuay(1L)).thenReturn(false);
+        var loi = assertThrows(ResponseStatusException.class,
+            () -> dichVu.thanhToanTaiQuay("DH01", new BigDecimal("250000"), "staff@example.com"));
+        assertEquals(409, loi.getStatusCode().value());
+        verifyNoInteractions(dichVuHoaDon, events);
+        verify(khoThanhToan, never()).taoThanhToanTienMat(anyLong(), any(), any(), anyLong(), any(), any());
+    }
+
+    @Test
+    void thuTienMatLuuNhanVienVaTienDuaTienThua() {
+        dichVu.thanhToanTaiQuay("DH01", new BigDecimal("250000"), "staff@example.com");
+        verify(khoThanhToan).taoThanhToanTienMat(
+            1L, new BigDecimal("229000.00"), hienTai, 2L,
+            new BigDecimal("250000"), new BigDecimal("21000.00"));
+    }
+
+    @Test
+    void thuLaiTienMatTraBienLaiDaLuuKhongTinhTheoPayloadMoi() {
+        when(khoDonHang.timVaKhoa("DH01")).thenReturn(
+            donHang("DA_THANH_TOAN", hienTai.minusMinutes(1)));
+        var daCo = new Payment(1L, 1L, "TM01", "TIEN_MAT", new BigDecimal("229000.00"),
+            "THANH_CONG", hienTai, 2L, new BigDecimal("250000"), new BigDecimal("21000"));
+        when(khoThanhToan.timThanhToanThanhCong(1L)).thenReturn(daCo);
+        var ketQua = dichVu.thanhToanTaiQuay("DH01", new BigDecimal("300000"), "staff@example.com");
+        assertEquals(daCo, ketQua.giaoDich());
+        assertEquals(new BigDecimal("21000"), ketQua.tienThua());
+        verifyNoInteractions(dichVuHoaDon, events);
     }
 
     @Test
@@ -114,7 +146,7 @@ class PaymentServiceTest {
         verify(khoThanhToan).taoThanhToanTienMat(
             1L,
             new BigDecimal("229000.00"),
-            hienTai
+            hienTai, 2L, new BigDecimal("250000"), new BigDecimal("21000.00")
         );
         verify(khoDonHang).xacNhanChiTietDaThanhToan(1L);
         verify(dichVuHoaDon).phatHanh(
@@ -192,64 +224,21 @@ class PaymentServiceTest {
     }
 
     @Test
-    void nhanVienXacNhanChuyenKhoanDungTongTien() {
-        when(
-            khoThanhToan.taoThanhToanChuyenKhoan(
-                1L,
-                new BigDecimal("229000.00"),
-                "BANK123",
-                hienTai
-            )
-        ).thenReturn(
-            new Payment(
-                2L,
-                1L,
-                "BANK123",
-                "CHUYEN_KHOAN",
-                new BigDecimal("229000.00"),
-                "THANH_CONG",
-                hienTai
-            )
-        );
-        var giaoDich = dichVu.xacNhanChuyenKhoan(
-            "DH01",
-            "BANK123",
-            new BigDecimal("229000"),
-            "staff@example.com"
-        );
-        assertEquals("CHUYEN_KHOAN", giaoDich.phuongThuc());
-        verify(dichVuHoaDon).phatHanh(any(), eq(hienTai));
-        verify(events).publishEvent(
-            new PaymentConfirmed(
-                "DH01",
-                "customer@example.com",
-                new BigDecimal("229000.00")
-            )
-        );
+    void nhanVienXacNhanChuyenKhoanDungTongTienTheoChinhSachAdmin() {
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+            () -> dichVu.xacNhanChuyenKhoan("DH01", "BANK123", new BigDecimal("229000"), "staff@example.com"))
+            .getStatusCode().value());
+        verifyNoInteractions(dichVuHoaDon, events);
+        verify(khoThanhToan, never()).taoThanhToanChuyenKhoan(anyLong(), any(), anyString(), any());
     }
 
     @Test
-    void tuChoiChuyenKhoanKhacTongTien() {
-        assertEquals(
-            400,
-            assertThrows(ResponseStatusException.class, () ->
-                dichVu.xacNhanChuyenKhoan(
-                    "DH01",
-                    "BANK124",
-                    new BigDecimal("230000"),
-                    "staff@example.com"
-                )
-            )
-                .getStatusCode()
-                .value()
-        );
-        verify(khoThanhToan, never()).taoThanhToanChuyenKhoan(
-            anyLong(),
-            any(),
-            anyString(),
-            any()
-        );
-        verifyNoInteractions(events);
+    void tuChoiChuyenKhoanKhacTongTienTheoChinhSachAdmin() {
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+            () -> dichVu.xacNhanChuyenKhoan("DH01", "BANK123", new BigDecimal("229000"), "staff@example.com"))
+            .getStatusCode().value());
+        verifyNoInteractions(dichVuHoaDon, events);
+        verify(khoThanhToan, never()).taoThanhToanChuyenKhoan(anyLong(), any(), anyString(), any());
     }
 
     @Test
@@ -287,91 +276,17 @@ class PaymentServiceTest {
             donHang("DA_THANH_TOAN", hienTai.minusMinutes(1))
         );
         kiemTraMaTrangThai(409, new BigDecimal("300000"));
-        verifyNoInteractions(khoThanhToan, dichVuHoaDon);
+        verify(khoThanhToan).timThanhToanThanhCong(1L);
+        verifyNoInteractions(dichVuHoaDon);
     }
 
     @Test
-    void chuyenKhoanLapChiTraGiaoDichDungPhuongThucMaVaSoTien() {
-        when(khoDonHang.timVaKhoa("DH01")).thenReturn(
-            donHang("DA_THANH_TOAN", hienTai.minusMinutes(1))
-        );
-        Payment daCo = new Payment(
-            2L,
-            1L,
-            "BANK123",
-            "CHUYEN_KHOAN",
-            new BigDecimal("229000.00"),
-            "THANH_CONG",
-            hienTai
-        );
-        when(khoThanhToan.timThanhToanThanhCong(1L)).thenReturn(daCo);
-        assertEquals(
-            daCo,
-            dichVu.xacNhanChuyenKhoan(
-                "DH01",
-                "BANK123",
-                new BigDecimal("229000"),
-                "staff@example.com"
-            )
-        );
-        assertEquals(
-            409,
-            assertThrows(ResponseStatusException.class, () ->
-                dichVu.xacNhanChuyenKhoan(
-                    "DH01",
-                    "BANK123",
-                    new BigDecimal("230000"),
-                    "staff@example.com"
-                )
-            )
-                .getStatusCode()
-                .value()
-        );
-        when(khoThanhToan.timThanhToanThanhCong(1L)).thenReturn(giaoDich());
-        assertEquals(
-            409,
-            assertThrows(ResponseStatusException.class, () ->
-                dichVu.xacNhanChuyenKhoan(
-                    "DH01",
-                    "TM01",
-                    new BigDecimal("229000"),
-                    "staff@example.com"
-                )
-            )
-                .getStatusCode()
-                .value()
-        );
-        when(khoThanhToan.timThanhToanThanhCong(1L)).thenReturn(
-            new Payment(
-                3L,
-                1L,
-                "BANK123",
-                "CHUYEN_KHOAN",
-                new BigDecimal("228000"),
-                "THANH_CONG",
-                hienTai
-            )
-        );
-        assertEquals(
-            409,
-            assertThrows(ResponseStatusException.class, () ->
-                dichVu.xacNhanChuyenKhoan(
-                    "DH01",
-                    "BANK123",
-                    new BigDecimal("229000"),
-                    "staff@example.com"
-                )
-            )
-                .getStatusCode()
-                .value()
-        );
-        verify(khoThanhToan, never()).taoThanhToanChuyenKhoan(
-            anyLong(),
-            any(),
-            anyString(),
-            any()
-        );
-        verifyNoInteractions(events);
+    void chuyenKhoanLapChiTraGiaoDichDungPhuongThucMaVaSoTienTheoChinhSachAdmin() {
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+            () -> dichVu.xacNhanChuyenKhoan("DH01", "BANK123", new BigDecimal("229000"), "staff@example.com"))
+            .getStatusCode().value());
+        verifyNoInteractions(dichVuHoaDon, events);
+        verify(khoThanhToan, never()).taoThanhToanChuyenKhoan(anyLong(), any(), anyString(), any());
     }
 
     @Test

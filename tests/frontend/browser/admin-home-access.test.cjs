@@ -78,7 +78,9 @@ test("mobile workspace opens the authorized menu and fits the daily report", asy
   await page.locator("#baocao-result article").first().waitFor();
   assert.equal(await upcoming.locator("tbody tr").count(), 7);
   assert.equal(await menu.getAttribute("aria-expanded"), "false");
-  assert.match(await page.locator("#baocao-result article").first().innerText(), /Tổng doanh thu/);
+  assert.match(await page.locator("#baocao-result article").first().innerText(), /Tiền đã thu sau giảm/);
+  assert.match(await page.locator("#baocao-result").innerText(), /Tiền đã hoàn/);
+  assert.match(await page.locator("#baocao-result").innerText(), /Doanh thu thuần/);
   const report = page.locator("#baocao-result");
   assert.match(await report.locator(".report-day-detail").innerText(), /Tiền giảm 500\.000.*Thực thu 4\.000\.000/);
   assert.equal(await report.locator(".report-segment.tickets").evaluate(el => parseFloat(el.style.height).toFixed(1)), "68.9");

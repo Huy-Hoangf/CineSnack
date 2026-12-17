@@ -83,7 +83,7 @@ public class CatalogRepository {
             """
             SELECT TOP(300) s.*,p.ten_phim,r.ten_phong FROM SUAT_CHIEU s
             JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
-            WHERE s.trang_thai='SAP_CHIEU' AND s.bat_dau>? AND s.bat_dau<=? AND r.trang_thai='HOAT_DONG'
+            WHERE s.trang_thai<>'HUY' AND s.bat_dau>? AND s.bat_dau<=? AND r.trang_thai='HOAT_DONG'
               AND p.trang_thai='DANG_CHIEU' AND (? IS NULL OR s.phim_id=?) ORDER BY s.bat_dau,s.suat_chieu_id
             """,
             (d, i) ->
@@ -101,7 +101,7 @@ public class CatalogRepository {
                     ),
                     d.getBigDecimal("gia_co_ban"),
                     d.getBigDecimal("phu_thu_vip"),
-                    d.getString("trang_thai"),
+                    "SAP_CHIEU",
                     d.getString("che_do_gia")
                 ),
             luc,
@@ -116,7 +116,7 @@ public class CatalogRepository {
             """
             SELECT g.ghe_id,g.ma_ghe,g.loai_ghe,
               s.gia_co_ban + CASE WHEN g.loai_ghe IN ('VIP', 'COUPLE') THEN s.phu_thu_vip ELSE 0 END AS gia_ghe,
-              CASE WHEN g.trang_thai='HOAT_DONG' AND r.trang_thai='HOAT_DONG' AND p.trang_thai='DANG_CHIEU' AND s.trang_thai='SAP_CHIEU' AND s.bat_dau>? AND s.bat_dau<=?
+              CASE WHEN g.trang_thai='HOAT_DONG' AND r.trang_thai='HOAT_DONG' AND p.trang_thai='DANG_CHIEU' AND s.trang_thai<>'HUY' AND s.bat_dau>? AND s.bat_dau<=?
                 AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.ghe_id=g.ghe_id
                   AND v.trang_thai IN('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')) THEN 1 ELSE 0 END con_trong
             FROM SUAT_CHIEU s JOIN GHE g ON g.phong_id=s.phong_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id JOIN PHIM p ON p.phim_id=s.phim_id
@@ -158,7 +158,12 @@ public class CatalogRepository {
                 )
         );
         var combo = truyVan.query(
-            "SELECT TOP(200) combo_id,ten_combo,gia_ban FROM COMBO WHERE trang_thai='HOAT_DONG' ORDER BY combo_id",
+            """
+            SELECT TOP(200) combo_id,ten_combo,gia_ban FROM COMBO WHERE trang_thai='HOAT_DONG'
+            AND EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c WHERE c.combo_id=COMBO.combo_id)
+            AND NOT EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c JOIN SAN_PHAM p ON p.san_pham_id=c.san_pham_id
+                WHERE c.combo_id=COMBO.combo_id AND p.trang_thai<>'HOAT_DONG') ORDER BY combo_id
+            """,
             (d, i) ->
                 new Catalog.Food(
                     d.getLong("combo_id"),
@@ -166,6 +171,8 @@ public class CatalogRepository {
                     d.getBigDecimal("gia_ban")
                 )
         );
-        return new Catalog.Snacks(sanPham, combo);
+        var thanhPhan = new KhoThanhPhanCombo(truyVan);
+        return new Catalog.Snacks(sanPham, combo.stream().map(muc ->
+            new Catalog.Food(muc.maSo(),muc.ten(),muc.gia(),thanhPhan.danhSach(muc.maSo()))).toList());
     }
 }

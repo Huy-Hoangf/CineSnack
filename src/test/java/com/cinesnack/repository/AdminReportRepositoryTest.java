@@ -54,6 +54,7 @@ class AdminReportRepositoryTest {
         truyVan.update(
             "INSERT INTO CHI_TIET_HOA_DON_BONG_NUOC VALUES(1,'DA_NHAN',2,30000)"
         );
+        truyVan.execute("CREATE TABLE YEU_CAU_HOAN_TIEN(don_hang_id BIGINT,trang_thai VARCHAR(20),so_tien_da_hoan DECIMAL(18,2),xu_ly_luc TIMESTAMP)");
         var report = new AdminReportRepository(truyVan).baoCaoNgay(
             LocalDate.of(2026, 11, 4)
         );
@@ -86,5 +87,13 @@ class AdminReportRepositoryTest {
                 .baoCaoNgay(LocalDate.of(2026, 11, 5))
                 .orders()
         );
+        // Canceling service does not refund money: keep the original paid snapshots.
+        truyVan.update("UPDATE VE SET trang_thai='HUY' WHERE don_hang_id=1");
+        truyVan.update("UPDATE CHI_TIET_HOA_DON_BONG_NUOC SET trang_thai_phuc_vu='HUY' WHERE don_hang_id=1");
+        truyVan.update("UPDATE SUAT_CHIEU SET trang_thai='HUY' WHERE suat_chieu_id=10");
+        assertEquals(report, new AdminReportRepository(truyVan).baoCaoNgay(LocalDate.of(2026,11,4)));
+        var huyTheoSuat = new AdminReportRepository(truyVan).khoangNgay(LocalDate.of(2026,11,8),LocalDate.of(2026,11,8),true).get(0);
+        assertEquals(1, huyTheoSuat.orders());
+        assertEquals(0, huyTheoSuat.totalRevenue().compareTo(new BigDecimal("120000")));
     }
 }

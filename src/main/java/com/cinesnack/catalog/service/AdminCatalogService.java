@@ -113,6 +113,11 @@ public class AdminCatalogService {
         if (dsPhim.phimCoVeChoThanhToan(id)) throw loiXungDot(
             "Phim còn vé chờ thanh toán; chưa thể ngừng chiếu."
         );
+        var anhHuong = dsPhim.demVeChuaPhucVu(id, LocalDateTime.now(dongHo));
+        if (anhHuong != null && anhHuong.soVe() > 0) throw loiXungDot(
+            "Phim còn " + anhHuong.soSuat() + " suất với " + anhHuong.soVe()
+                + " vé chưa phục vụ xong; chưa thể ngừng chiếu."
+        );
         if (dsPhim.phimCoSuatChieu(id)) dsPhim.luuTruPhim(id);
         else dsPhim.xoaPhim(id);
     }
@@ -188,6 +193,9 @@ public class AdminCatalogService {
         Catalog.Show old = null;
         if (id != null) {
             old = yeuCauSuatChieu(id);
+            if (showtimes.suatChieuCoLichSuHuy(id)) throw loiXungDot(
+                "Suất chiếu đã ghi nhận hủy; giữ nguyên lịch sử, không thể sửa hoặc mở bán lại."
+            );
             if (showtimes.suatChieuCoVe(id)) throw loiXungDot(
                 "Suất chiếu đã có lịch sử vé; không thể sửa."
             );
@@ -240,6 +248,9 @@ public class AdminCatalogService {
     public void xoaSuatChieu(long id, String email) {
         kiemTraQuyenQuanTri(email);
         yeuCauSuatChieu(id);
+        if (showtimes.suatChieuCoLichSuHuy(id)) throw loiXungDot(
+            "Suất chiếu đã ghi nhận hủy; không thể xóa lịch sử."
+        );
         if (showtimes.suatChieuCoVe(id)) throw loiXungDot(
             "Suất chiếu đã có lịch sử vé; không thể xóa."
         );

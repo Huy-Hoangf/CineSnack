@@ -15,6 +15,22 @@ import org.springframework.web.server.ResponseStatusException;
 class TicketCheckInServiceTest {
 
     @Test
+    void inLaiGiuNguyenMaVeVaTruyenLyDoCungMaYeuCau() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
+        when(khoDuLieu.ghiNhanYeuCauIn(eq("VE1"), eq(7L), any(), eq("Het giay"), eq("123e4567-e89b-12d3-a456-426614174000"))).thenReturn(true);
+        var ketQua = dichVu.phatHanhVe(" VE1 ", "staff", " Het giay ", "123e4567-e89b-12d3-a456-426614174000");
+        assertEquals(7, ketQua.staffId());
+        verify(khoDuLieu).timThongTinVe("VE1");
+        verify(khoDuLieu, never()).danhDauDaIn(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void tuChoiMaYeuCauInKhongHopLeTruocKhiGhiDuLieu() {
+        assertThrows(ResponseStatusException.class, () -> dichVu.phatHanhVe("VE1", "staff", "Het giay", "bad"));
+        verifyNoInteractions(khoDuLieu);
+    }
+
+    @Test
     void inLoatNhanQuyenTungVeVaTuChoiTrung() {
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(new User(7,"staff","","NHAN_VIEN","HOAT_DONG"));
         when(khoDuLieu.danhDauDaIn(anyString(), eq(7L), any())).thenReturn(1);

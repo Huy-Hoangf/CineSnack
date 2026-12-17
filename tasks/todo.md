@@ -1,0 +1,18 @@
+# Tiến độ đang thực hiện
+- [x] Xác nhận phạm vi và quyền tự triển khai.
+- [x] Git status, công cụ, baseline Maven/frontend/JS.
+- [x] Lưu nguồn tạo đơn, nhân viên xác thực và chặn tiền mặt cho đơn online/không rõ nguồn.
+- [x] SQL test mới, backup/verify và kiểm tra chạy lại giữ dữ liệu.
+- [x] Tái hiện và bỏ backfill snapshot gây thay đổi dữ liệu khi chạy lại SQL.
+- [x] Test SQL đồng thời tranh ghế, idempotency, webhook, tiền mặt, giao món.
+- [x] Lưu webhook sai nội dung/tài khoản vào đối soát.
+- [x] Ẩn hash mật khẩu khỏi JSON.
+- [x] Hàng đợi email bền vững và worker giới hạn năm đơn/lượt.
+- [x] Tiến độ thành viên từ cấu hình backend; browser điện thoại 390px.
+- [ ] Khảo sát đầy đủ từng endpoint, caller, role và mọi nút/form.
+- [ ] Xác minh chuyển khoản thủ công và audit đầy đủ.
+- [ ] Hoàn tiền, thông báo hủy suất, doanh thu thuần và chi tiêu sau hoàn.
+- [ ] Khôi phục Guest, quên mật khẩu và thu hồi session.
+- [ ] Combo, validation toàn bộ, báo cáo lấp đầy/phim bán chạy.
+- [ ] Đồng bộ toàn bộ identifier tiếng Việt theo symbol/AST.
+- [ ] Ma trận regression đầy đủ 36 đầu mục và nghiệm thu.

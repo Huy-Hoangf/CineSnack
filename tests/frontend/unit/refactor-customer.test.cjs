@@ -29,7 +29,7 @@ function chuanBi(files, extra = {}) {
   };
   const context = vm.createContext({
     console, URLSearchParams, location: {}, history: { replaceState() {} },
-    sessionStorage: { removeItem() {} },
+    sessionStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
     document: {
       getElementById: o, querySelector: o, createElement: taoPhanTu,
       addEventListener(type, callback) { o("document").addEventListener(type, callback); },

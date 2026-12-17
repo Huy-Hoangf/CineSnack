@@ -20,8 +20,15 @@ public record CreateOrderRequest(
     @NotNull
     @Size(max = 20)
     List<@NotNull @Valid ComboChoice> dsCombo,
-    @JsonProperty("discountCode") @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String maGiamGia
+    @JsonProperty("discountCode") @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String maGiamGia,
+    @JsonProperty("requestId") @NotBlank(groups=KhiTaoDon.class,message="Mã yêu cầu checkout là bắt buộc.")
+    @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String maYeuCau
 ) {
+    public interface KhiTaoDon {}
+    public CreateOrderRequest(String email, Long show, List<Long> dsGhe,
+        List<SnackChoice> snacks, List<ComboChoice> combos, String discountCode) {
+        this(email, show, dsGhe, snacks, combos, discountCode, null);
+    }
     public CreateOrderRequest(String email, Long show, List<Long> dsGhe,
         List<SnackChoice> snacks, List<ComboChoice> combos) {
         this(email, show, dsGhe, snacks, combos, null);

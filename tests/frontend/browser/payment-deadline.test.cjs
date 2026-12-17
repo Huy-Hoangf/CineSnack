@@ -10,7 +10,7 @@ async function checkout(t, delayed = false, autoConfirm = false) {
   await page.evaluate(({now})=>sessionStorage.setItem('cinesnack-gio-v2',JSON.stringify({
     version:2,maSuatChieu:null,phim:null,suat:null,ghe:[],snacks:[{productId:31,name:'Nước',quantity:1,unitPrice:30000}],combos:[]
   })),{now});
-  const order={code:'DHTIMER',createdAt:new Date(now).toISOString(),expiresAt:new Date(now+5000).toISOString()};
+  const order={code:'DHTIMER',total:30000,status:'CHO_THANH_TOAN',createdAt:new Date(now).toISOString(),expiresAt:new Date(now+5000).toISOString()};
   await page.route('**/api/guest/orders',r=>r.fulfill({status:201,json:order}));
   let release;
   const gate = new Promise(r=>release=r);

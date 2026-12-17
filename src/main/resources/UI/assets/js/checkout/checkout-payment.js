@@ -6,13 +6,30 @@ CineSnackCheckout.taoThanhToan = ({ state: trangThai, g: gio, loi, form: bieuMau
     if (maGiamGia) noiDungDon.discountCode = maGiamGia;
     return noiDungDon;
   }
+  const khoaYeuCau = "cinesnack-checkout-request";
+  function ganMaYeuCau(noiDungDon) {
+    const phamVi = trangThai.user ? trangThai.user.role + ":" + trangThai.user.id : "GUEST";
+    const noiDung = JSON.stringify(noiDungDon);
+    let daLuu;
+    try { daLuu = JSON.parse(sessionStorage.getItem(khoaYeuCau) || "null"); }
+    catch { daLuu = null; }
+    if (daLuu && daLuu.phamVi === phamVi && daLuu.noiDung !== noiDung &&
+        !confirm("Giỏ hoặc email đã thay đổi. Kiểm tra Đơn của tôi nếu lần trước mất phản hồi. Xác nhận tạo yêu cầu mới?")) return null;
+    if (!daLuu || daLuu.phamVi !== phamVi || daLuu.noiDung !== noiDung) {
+      daLuu = { phamVi, noiDung, maYeuCau: window.crypto?.randomUUID?.() ||
+        Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) };
+      // Persist before POST so a reload after a lost response uses the same key.
+      sessionStorage.setItem(khoaYeuCau, JSON.stringify(daLuu));
+    }
+    return { ...noiDungDon, requestId: daLuu.maYeuCau };
+  }
   function ganSuKien() {
     bieuMau.addEventListener("submit", async (suKien) => {
       suKien.preventDefault();
       if (trangThai.gui || trangThai.previewing || trangThai.khongRo || nut.disabled) return;
       if (trangThai.maDaTao) {
         location.href =
-          "orders.html?code=" +
+          (trangThai.user?.role === "NHAN_VIEN" ? "admin.html?code=" : "orders.html?code=") +
           encodeURIComponent(trangThai.maDaTao) +
           (trangThai.user ? "" : "&guest=1");
         return;
@@ -35,6 +52,9 @@ CineSnackCheckout.taoThanhToan = ({ state: trangThai, g: gio, loi, form: bieuMau
       loi.textContent = "Đang tạo đơn…";
       try {
         const nhanVien = trangThai.user?.role === "NHAN_VIEN";
+        const tongXemTruoc = trangThai.tongXemTruoc ?? CineSnack.tinhTien?.(gio)?.tong;
+        const noiDungDon = ganMaYeuCau(taoNoiDungDon(nhanVien ? "" : trangThai.appliedCode));
+        if (!noiDungDon) { loi.textContent = "Chưa tạo yêu cầu mới."; return; }
         const yeuCauLuc = Date.now();
         const donHang = await CineSnackApi.goi(
           nhanVien
@@ -44,10 +64,19 @@ CineSnackCheckout.taoThanhToan = ({ state: trangThai, g: gio, loi, form: bieuMau
               : "/api/guest/orders",
           {
             method: "POST",
-            body: taoNoiDungDon(nhanVien ? "" : trangThai.appliedCode),
+            body: noiDungDon,
           },
         );
         trangThai.maDaTao = donHang.code;
+        const duongDanDon = nhanVien
+          ? "admin.html?code=" + encodeURIComponent(donHang.code)
+          : "orders.html?code=" + encodeURIComponent(donHang.code) + (trangThai.user ? "" : "&guest=1");
+        if (donHang.status && donHang.status !== "CHO_THANH_TOAN") {
+          sessionStorage.removeItem(khoaYeuCau);
+          sessionStorage.removeItem(CineSnack.khoaGio);
+          location.href = duongDanDon;
+          return;
+        }
         // Bao gia chi de tham khao; hien thi gia server da chot truoc khi quet QR.
         const tongDaChot = CineSnack.dinhDangTien(donHang.total);
         document.querySelector("#tom-tat-tong").textContent = tongDaChot;
@@ -57,14 +86,17 @@ CineSnackCheckout.taoThanhToan = ({ state: trangThai, g: gio, loi, form: bieuMau
         document.querySelector("#discount-subtotal").textContent = CineSnack.dinhDangTien(Number(donHang.total) + Number(donHang.discount || 0));
         document.querySelector("#discount-amount").textContent = "−" + CineSnack.dinhDangTien(donHang.discount || 0);
         document.querySelector("#discount-source").textContent = donHang.discountCode ? "Giảm giá · " + donHang.discountCode : "Ưu đãi thành viên";
+        if (Number.isFinite(Number(tongXemTruoc)) && Number(tongXemTruoc) !== Number(donHang.total) &&
+            !confirm("Tổng tiền đã thay đổi từ " + CineSnack.dinhDangTien(tongXemTruoc) + " thành " + tongDaChot +
+              ". Xác nhận giá mới trước khi tiếp tục thanh toán đơn " + donHang.code + "?")) {
+          loi.textContent = "Đơn " + donHang.code + " đã tạo, chưa mở QR. Hãy xem lại đơn hoặc hủy nếu không đồng ý giá mới.";
+          nut.textContent = "Xem đơn đã tạo";
+          return;
+        }
+        sessionStorage.removeItem(khoaYeuCau);
         try {
           sessionStorage.removeItem(CineSnack.khoaGio);
         } catch {}
-        const duongDanDon = nhanVien
-          ? "admin.html?code=" + encodeURIComponent(donHang.code)
-          : "orders.html?code=" +
-            encodeURIComponent(donHang.code) +
-            (trangThai.user ? "" : "&guest=1");
         if (nhanVien && bieuMau.elements.paymentMethod.value === "cash") {
           location.href = duongDanDon;
           return;

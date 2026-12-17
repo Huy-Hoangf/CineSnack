@@ -4,6 +4,7 @@ window.CineSnackWorkspace = (() => {
   const cacMuc = [
     { id: "baocao", label: "Tổng quan", role: "QUAN_TRI" },
     { id: "don", label: "Đơn hàng" },
+    { id: "doisoat", label: "Đối soát SePay", role: "QUAN_TRI" },
     { id: "xem-lich", label: "Xem lịch & ghế", role: "NHAN_VIEN", href: "booking.html" },
     { id: "ban-tai-quay", label: "Tạo đơn tại quầy", role: "NHAN_VIEN", href: "booking.html?mode=counter" },
     { id: "ve", label: "Nhận vé / Soát vé", role: "NHAN_VIEN", href: "theater.html#check-in" },

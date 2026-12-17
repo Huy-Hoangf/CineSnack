@@ -135,7 +135,17 @@ window.CineSnackAccountHeader = {
         nut.focus();
       });
 
-      tieuDePopup.append(nutDong);
+      const docTatCa = document.createElement("button");
+      docTatCa.type = "button"; docTatCa.className = "nut-doc-thong-bao";
+      docTatCa.textContent = "Đọc tất cả";
+      docTatCa.addEventListener("click", async () => {
+        if (docTatCa.disabled) return;
+        docTatCa.disabled = true;
+        try { await CineSnackApi.goi("/api/notifications/read-all", { method: "POST" }); await taiThongBao(); }
+        catch (loi) { trangThai.textContent = loi.message; }
+        finally { docTatCa.disabled = false; }
+      });
+      tieuDePopup.append(docTatCa, nutDong);
 
       const trangThai = document.createElement("p");
       trangThai.className = "thong-bao-trang-thai";
@@ -263,6 +273,11 @@ window.CineSnackAccountHeader = {
               hetHan.textContent =
                 "Hết hạn: " + dinhDangHetHan(thongBao.ketThuc);
 
+              if (thongBao.loaiThongBao) {
+                maGiamGia.textContent = "Đơn: " + thongBao.maDon;
+                moTa.textContent = thongBao.noiDung;
+                hetHan.hidden = true;
+              }
               dong.append(tieuDe, maGiamGia, moTa, hetHan);
 
               if (!thongBao.daDoc) {
@@ -415,11 +430,32 @@ window.CineSnackAccountHeader = {
           CineSnackApi.goi("/api/membership/me")
             .then((hang) => {
               danhTinh.textContent =
-                hang.maHang + " · " + hang.phanTramGiam + "% ưu đãi";
+                (hang.tenHang || hang.maHang) + " · " + hang.phanTramGiam + "% ưu đãi";
               danhTinh.title =
                 "Chi tiêu tích lũy: " +
                 Number(hang.tongChiTieu).toLocaleString("vi-VN") +
-                " đ";
+                " đ · Giảm tối đa " + CineSnack.dinhDangTien(hang.giamToiDa);
+              if (hang.tienDo != null) {
+                const tienDo = document.createElement("progress");
+                tienDo.max = 100;
+                tienDo.value = Number(hang.tienDo);
+                tienDo.setAttribute("aria-label", "Tiến độ hạng thành viên");
+                tienDo.style.width = "min(100%, 24rem)";
+                const thongTin = document.createElement("span");
+                thongTin.textContent = hang.maHangTiepTheo
+                  ? `Còn ${CineSnack.dinhDangTien(hang.conThieu)} để đạt hạng ${hang.tenHangTiepTheo}`
+                  : "Bạn đã đạt hạng cao nhất";
+                let khungTienDo = document.querySelector(".thanh-vien-tien-do");
+                if (!khungTienDo) {
+                  khungTienDo = document.createElement("section");
+                  khungTienDo.className = "thanh-vien-tien-do";
+                  khungTienDo.setAttribute("aria-label", "Hạng thành viên");
+                  document.querySelector("main")?.prepend(khungTienDo);
+                }
+                const tomTat = document.createElement("p");
+                tomTat.textContent = `${hang.tenHang || hang.maHang} · Chi tiêu ${CineSnack.dinhDangTien(hang.tongChiTieu)} · Ưu đãi ${hang.phanTramGiam}% · Giảm tối đa ${CineSnack.dinhDangTien(hang.giamToiDa)}`;
+                khungTienDo.replaceChildren(tomTat, tienDo, thongTin);
+              }
             })
             .catch(() => {});
           ganThongBao(khungTaiKhoan);

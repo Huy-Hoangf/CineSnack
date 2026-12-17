@@ -63,6 +63,8 @@ window.CineSnackAdmin.showtimes = (context) => {
           { deleteShow: s.id },
         ),
       );
+      if (s.status === "SAP_CHIEU") actions.append(button("Hủy suất", () => moHuySuat(s), { cancelShow: s.id }));
+      if (s.status === "HUY") actions.append(button("Xem hủy/hoàn", () => moHuySuat(s), { cancelShow: s.id }));
       cell(row).append(actions);
       layPhanTu("quan-tri-suat").append(row);
     }
@@ -71,6 +73,52 @@ window.CineSnackAdmin.showtimes = (context) => {
     layPhanTu("suat-truoc").disabled = showPage === 0;
     layPhanTu("suat-sau").disabled = shows.length < 100;
     await timeline.refresh();
+  }
+  async function moHuySuat(suat) {
+    if (!isAdmin()) return;
+    try {
+      const anhHuong = await CineSnackApi.goi(`/api/admin/showtimes/${suat.id}/cancellation`);
+      const hop = taoPhanTu("dialog");
+      hop.setAttribute("aria-label", "Hủy suất chiếu");
+      const bieuMau = taoPhanTu("form");
+      const thongTin = taoPhanTu("p", `${suat.movieName} · ${suat.roomName} · ${CineSnack.dinhDangSuat(suat.startsAt)}. ${anhHuong.paidOrders} đơn đã trả tiền, ${anhHuong.paidTickets} vé đã trả tiền, ${anhHuong.heldTickets} vé đang giữ, ${anhHuong.checkedTickets} vé đã soát. Tổng tiền các đơn liên quan: ${CineSnack.dinhDangTien(anhHuong.paidAmount)}; ${anhHuong.snackQuantity} phần bắp nước.`);
+      const lyDo = taoPhanTu("textarea");
+      lyDo.required = true; lyDo.maxLength = 500;
+      const nhanLyDo = taoPhanTu("label", "Lý do hủy suất"); nhanLyDo.append(lyDo);
+      const xacNhan = taoPhanTu("input"); xacNhan.type = "checkbox"; xacNhan.required = true;
+      const nhanXacNhan = taoPhanTu("label", "Tôi xác nhận ngừng bán và vô hiệu hóa vé; yêu cầu hoàn tiền chỉ được ghi nhận chờ xử lý, chưa có tiền được hoàn.");
+      nhanXacNhan.prepend(xacNhan);
+      const nutHuy = taoPhanTu("button", "Xác nhận hủy suất", "nut"); nutHuy.type = "submit";
+      const nutDong = taoPhanTu("button", "Đóng", "nut phu"); nutDong.type = "button";
+      const thongBao = taoPhanTu("p"); thongBao.setAttribute("role", "status");
+      nutDong.addEventListener("click", () => hop.close());
+      hop.addEventListener("close", () => hop.remove());
+      bieuMau.append(taoPhanTu("h2", "Hủy suất chiếu"), thongTin, nhanLyDo, nhanXacNhan,
+        taoPhanTu("p", "Đơn có nhiều suất hoặc bắp nước đã nhận sẽ cần đối chiếu thủ công; không tự hoàn tiền hay xóa hóa đơn."),
+        nutHuy, nutDong, thongBao);
+      if (anhHuong.cancellationRecorded) {
+        nhanLyDo.hidden = nhanXacNhan.hidden = nutHuy.hidden = true;
+        lyDo.required = xacNhan.required = false;
+        for (const yeuCau of anhHuong.refunds) bieuMau.append(taoPhanTu("p",
+          `${yeuCau.orderCode} · Chờ xử lý hoàn tiền · Giới hạn tối đa theo tiền đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}. Chưa hoàn tiền.`));
+      }
+      bieuMau.addEventListener("submit", async (suKien) => {
+        suKien.preventDefault();
+        if (nutHuy.disabled || !bieuMau.reportValidity()) return;
+        nutHuy.disabled = true; nutDong.disabled = true;
+        try {
+          const ketQua = await CineSnackApi.goi(`/api/admin/showtimes/${suat.id}/cancellation`, {
+            method: "POST", body: { reason: lyDo.value.trim(), confirmed: xacNhan.checked },
+          });
+          hop.close();
+          await taiDanhSachSuatChieu();
+          notice(`Đã hủy suất; ${ketQua.refunds.length} yêu cầu hoàn tiền đang chờ xử lý thủ công. Chưa ghi nhận hoàn tiền thành công.`);
+        } catch (suCo) { thongBao.textContent = suCo.message; }
+        finally { nutHuy.disabled = false; nutDong.disabled = false; }
+      });
+      hop.append(bieuMau); document.body.append(hop); hop.showModal();
+      (anhHuong.cancellationRecorded ? nutDong : lyDo).focus();
+    } catch (suCo) { error(suCo); }
   }
   async function editShow(show) {
     const form = layPhanTu("suat-form");

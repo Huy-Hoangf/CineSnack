@@ -15,5 +15,14 @@ public record Payment(
         pattern = "yyyy-MM-dd'T'HH:mm:ss'+07:00'"
     )
     @JsonProperty("paidAt")
-    LocalDateTime thanhToanLuc
-) {}
+    LocalDateTime thanhToanLuc,
+    @JsonProperty("cashierId") Long nhanVienThanhToanId,
+    @JsonProperty("amountReceived") BigDecimal tienKhachDua,
+    @JsonProperty("change") BigDecimal tienThua
+) {
+    public Payment(long maSo, long maDonHang, String maGiaoDich, String phuongThuc,
+        BigDecimal soTien, String trangThai, LocalDateTime thanhToanLuc) {
+        this(maSo, maDonHang, maGiaoDich, phuongThuc, soTien, trangThai, thanhToanLuc,
+            null, null, null);
+    }
+}

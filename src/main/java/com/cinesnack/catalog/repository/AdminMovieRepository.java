@@ -111,6 +111,18 @@ public class AdminMovieRepository {
         );
     }
 
+    public record VeChuaPhucVu(long soSuat, long soVe) {}
+
+    public VeChuaPhucVu demVeChuaPhucVu(long maPhim, LocalDateTime hienTai) {
+        return jdbc.queryForObject("""
+            SELECT COUNT(DISTINCT s.suat_chieu_id) so_suat, COUNT(*) so_ve
+            FROM SUAT_CHIEU s JOIN VE v ON v.suat_chieu_id=s.suat_chieu_id
+            WHERE s.phim_id=? AND s.ket_thuc>? AND s.trang_thai<>'HUY'
+              AND v.trang_thai IN ('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')
+            """, (dong, viTri) -> new VeChuaPhucVu(dong.getLong("so_suat"), dong.getLong("so_ve")),
+            maPhim, hienTai);
+    }
+
     public void luuTruPhim(long id) {
         jdbc.update(
             "UPDATE PHIM SET trang_thai='NGUNG_CHIEU' WHERE phim_id=?",

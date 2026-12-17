@@ -17,7 +17,6 @@ import com.cinesnack.payment.entity.Payment;
 import com.cinesnack.payment.repository.PaymentRepository;
 import com.cinesnack.payment.service.GmailEmailClient;
 import com.cinesnack.payment.service.InvoiceEmailDelivery;
-import com.cinesnack.payment.service.PaymentConfirmationEmailListener;
 import com.cinesnack.payment.service.PaymentEmailDetailsService;
 import com.cinesnack.payment.service.PaymentInvoicePdf;
 import com.cinesnack.payment.service.PaymentService;
@@ -102,13 +101,6 @@ class PaymentTransactionTest {
         @Bean
         GuestOrderTokenService guestTokens() {
             return mock(GuestOrderTokenService.class);
-        }
-
-        @Bean
-        PaymentConfirmationEmailListener paymentConfirmationEmailListener(
-            InvoiceEmailDelivery delivery
-        ) {
-            return new PaymentConfirmationEmailListener(delivery);
         }
 
         @Bean
@@ -212,6 +204,7 @@ class PaymentTransactionTest {
                 hienTai
             )
         );
+        when(khoDonHang.laDonTaiQuay(1L)).thenReturn(true);
         when(khoDonHang.coTheThanhToan(1, hienTai)).thenReturn(true);
         when(khoDonHang.timTheoMa("DH01")).thenAnswer(call -> new Order(
             1, 1L, "DH01", "email@example.com", BigDecimal.TEN,
@@ -223,7 +216,7 @@ class PaymentTransactionTest {
                 ? List.of(new Invoice(1, 1, "HDV01", "VE", "email@example.com", BigDecimal.TEN,
                     hienTai, List.of())) : List.of());
         when(khoDonHang.tinhTongChiTiet(1)).thenReturn(BigDecimal.TEN);
-        when(khoThanhToan.taoThanhToanTienMat(eq(1L), any(), any())).thenAnswer(
+        when(khoThanhToan.taoThanhToanTienMat(eq(1L), any(), any(), eq(2L), any(), any())).thenAnswer(
             lanGoi -> {
                 truyVan.update("INSERT INTO TX_PAYMENT VALUES (1)");
                 return new Payment(
@@ -298,9 +291,12 @@ class PaymentTransactionTest {
         verifyNoInteractions(emailClient);
     }
 
+    @Autowired InvoiceEmailDelivery dichVuGuiHoaDon;
+
     @Test
     void thanhToanThanhCongLuuTatCa() {
         dichVu.thanhToanTaiQuay("DH01", BigDecimal.TEN, "staff");
+        verifyNoInteractions(emailClient);
         assertEquals(
             1,
             truyVan.queryForObject(
@@ -322,6 +318,8 @@ class PaymentTransactionTest {
                 String.class
             )
         );
+        dichVuGuiHoaDon.guiSauThanhToan(new com.cinesnack.payment.service.PaymentConfirmed(
+            "DH01", "email@example.com", BigDecimal.TEN));
         verify(emailClient).guiThu(
             eq(new com.cinesnack.payment.service.PaymentConfirmed(
                 "DH01",
@@ -342,6 +340,9 @@ class PaymentTransactionTest {
             .when(khoThanhToan).taoThanhToanSePay(1L, BigDecimal.TEN, 45L, LocalDateTime.now(dongHo));
         assertTrue(dichVu.xacNhanSePay("DH01", 45L, BigDecimal.TEN));
         assertTrue(dichVu.xacNhanSePay("DH01", 45L, BigDecimal.TEN));
+        verifyNoInteractions(emailClient);
+        dichVuGuiHoaDon.guiSauThanhToan(new com.cinesnack.payment.service.PaymentConfirmed(
+            "DH01", "email@example.com", BigDecimal.TEN));
         verify(emailClient, times(1)).guiThu(any(), any(), any(byte[].class));
     }
 }

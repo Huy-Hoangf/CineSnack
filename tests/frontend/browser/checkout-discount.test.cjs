@@ -41,7 +41,9 @@ test("customer can remove and reapply a preview before submitting the same order
   }));
   const request = page.waitForRequest("**/api/guest/orders");
   await page.locator("#thanh-toan-bieu-mau button[type=submit]").click();
-  assert.deepEqual((await request).postDataJSON(), previewBody);
+  const { requestId, ...noiDungDon } = (await request).postDataJSON();
+  assert.match(requestId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.deepEqual(noiDungDon, previewBody);
   assert.equal(previewBody.discountCode, "SAVE");
   await page.getByRole("alert").filter({hasText: "hết lượt"}).waitFor();
   await remove.click();

@@ -22,14 +22,18 @@ public class OrderQueryService {
 
     public OrderService.Details layChiTiet(String maDonHang, String thuDienTu) {
         Order donHang = layDonDuocPhepTruyCap(maDonHang, thuDienTu);
-        return chiTiet(donHang);
+        var chiTiet = chiTiet(donHang);
+        if (!dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu).laNhanVien()) return chiTiet;
+        return new OrderService.Details(donHang, chiTiet.dsVe(), chiTiet.dsBapNuoc(),
+            chiTiet.trangThaiDoiSoat(), khoDonHang.layNguonTaoDon(donHang.maSo()),chiTiet.dsThongBao());
     }
 
     OrderService.Details chiTiet(Order donHang) {
         return new OrderService.Details(
             donHang,
             khoDonHang.layVe(donHang.maSo()),
-            khoDonHang.layBapNuoc(donHang.maSo())
+            khoDonHang.layBapNuoc(donHang.maSo()),
+            khoDonHang.layTrangThaiDoiSoat(donHang.ma()),null,khoDonHang.layThongBaoDon(donHang.maSo())
         );
     }
 

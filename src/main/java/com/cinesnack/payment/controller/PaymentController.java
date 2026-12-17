@@ -1,7 +1,8 @@
 package com.cinesnack.payment.controller;
 
 import com.cinesnack.payment.dto.CashPaymentRequest;
-import com.cinesnack.payment.dto.TransferConfirmRequest;
+import com.cinesnack.payment.dto.YeuCauXacMinhChuyenKhoan;
+import com.cinesnack.payment.service.DichVuXacMinhChuyenKhoan;
 import com.cinesnack.payment.entity.Payment;
 import com.cinesnack.payment.service.PaymentService;
 import jakarta.validation.Valid;
@@ -18,7 +19,10 @@ public class PaymentController {
 
     private final PaymentService dichVuThanhToan;
 
-    public PaymentController(PaymentService dichVuThanhToan) {
+    private final DichVuXacMinhChuyenKhoan dichVuXacMinh;
+
+    public PaymentController(PaymentService dichVuThanhToan, DichVuXacMinhChuyenKhoan dichVuXacMinh) {
+        this.dichVuXacMinh = dichVuXacMinh;
         this.dichVuThanhToan = dichVuThanhToan;
     }
 
@@ -42,15 +46,10 @@ public class PaymentController {
         @PathVariable("code") @Pattern(
             regexp = "[A-Za-z0-9]{1,30}"
         ) String maDonHang,
-        @Valid @RequestBody TransferConfirmRequest yeuCau,
+        @Valid @RequestBody YeuCauXacMinhChuyenKhoan yeuCau,
         Principal nguoiDung
     ) {
-        return dichVuThanhToan.xacNhanChuyenKhoan(
-            maDonHang,
-            yeuCau.maGiaoDich(),
-            yeuCau.soTienNhan(),
-            nguoiDung.getName()
-        );
+        return dichVuXacMinh.xacNhan(maDonHang, yeuCau, nguoiDung.getName());
     }
 
     @GetMapping

@@ -18,12 +18,11 @@ public class UserController {
     public Map<String, Object> layTaiKhoan(Principal principal) {
         var u = nguoiDung.layTaiKhoanHoatDong(principal.getName());
         return Map.of(
-            "id",
-            u.maSo(),
-            "email",
-            u.thuDienTu(),
-            "role",
-            u.vaiTro()
-        );
+                "id",
+                u.maSo(),
+                "email",
+                u.thuDienTu(),
+                "role",
+                u.vaiTro());
     }
 }

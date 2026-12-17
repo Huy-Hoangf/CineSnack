@@ -2,6 +2,7 @@
 window.CineSnackCheckout = window.CineSnackCheckout || {};
 CineSnackCheckout.taoUuDai = ({ state: trangThai, g: gio, nut, email: oEmail, voucher: khungUuDai, codeInput: oNhapMa, apply: nutApDung, remove: nutGoMa, status: trangThaiUuDai, hienNutThanhToan, orderBody: taoNoiDungDon }) => {
   function hienUuDai(maGiamGia, baoGia) {
+    trangThai.tongXemTruoc = Number(baoGia?.total ?? CineSnack.tinhTien(gio).tong);
     trangThai.appliedCode = maGiamGia;
     oNhapMa.readOnly = Boolean(maGiamGia);
     nutApDung.hidden = Boolean(maGiamGia);

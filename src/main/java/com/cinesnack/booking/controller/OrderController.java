@@ -31,7 +31,7 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Order taoDonHang(
-        @Valid @RequestBody CreateOrderRequest yeuCau,
+        @Validated({jakarta.validation.groups.Default.class,CreateOrderRequest.KhiTaoDon.class}) @RequestBody CreateOrderRequest yeuCau,
         Principal nguoiDung
     ) {
         hetHan.xuLyHetHan();

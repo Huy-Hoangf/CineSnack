@@ -21,6 +21,8 @@ class BookingCatalogLockOrderTest {
         doReturn(
             List.of(9L),
             List.of(9L),
+            List.of(2L),
+            List.of(2L),
             List.of(
                 new BookingCatalogRepository.Show(
                     4,
@@ -41,7 +43,7 @@ class BookingCatalogLockOrderTest {
         assertNotNull(new BookingCatalogRepository(jdbc).timVaKhoaSuatChieu(4));
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc, times(3)).query(
+        verify(jdbc, times(5)).query(
             sql.capture(),
             org.mockito.ArgumentMatchers.<RowMapper<Object>>any(),
             any(Object[].class)
@@ -55,8 +57,9 @@ class BookingCatalogLockOrderTest {
         assertTrue(
             sql
                 .getAllValues()
-                .get(2)
+                .get(4)
                 .contains("SUAT_CHIEU WITH (UPDLOCK, HOLDLOCK)")
         );
+        assertTrue(sql.getAllValues().get(3).contains("PHONG_CHIEU WITH (HOLDLOCK)"));
     }
 }

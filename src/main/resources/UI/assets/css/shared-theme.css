@@ -1,3 +1,16 @@
+.thanh-vien-tien-do {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-block: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.thanh-vien-tien-do p { margin: 0 0 8px; }
+.thanh-vien-tien-do progress { display: block; margin-bottom: 8px; accent-color: var(--brand); }
+
 :root {
   --brand: #a33128;
   --brand-hover: #78231d;

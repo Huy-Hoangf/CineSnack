@@ -29,6 +29,7 @@ public class SepayWebhookService {
             Pattern.compile(
                     "(?<![a-z0-9])" + MA_DON.pattern() + "(?![a-z0-9])", Pattern.CASE_INSENSITIVE);
     private final PaymentService thanhToan;
+    private final DichVuTiepNhanSePay tiepNhan;
     private final ObjectMapper mapper;
     private final Clock dongHo;
     private final String khoa;
@@ -40,6 +41,14 @@ public class SepayWebhookService {
             Clock dongHo,
             @Value("${payment.sepay.webhook-secret:}") String khoa,
             @Value("${payment.qr.account-no:}") String soTaiKhoan) {
+        this(thanhToan,mapper,dongHo,khoa,soTaiKhoan,null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SepayWebhookService(PaymentService thanhToan,ObjectMapper mapper,Clock dongHo,
+        @Value("${payment.sepay.webhook-secret:}") String khoa,
+        @Value("${payment.qr.account-no:}") String soTaiKhoan,DichVuTiepNhanSePay tiepNhan) {
+        this.tiepNhan=tiepNhan;
         this.thanhToan = thanhToan;
         this.mapper = mapper;
         this.dongHo = dongHo;
@@ -51,6 +60,7 @@ public class SepayWebhookService {
         if (khoa.isBlank() || soTaiKhoan.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }
+        if (body==null || body.length>65536) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Webhook vượt giới hạn dữ liệu.");
         xacThuc(timestamp, signature, body);
 
         JsonNode giaoDich;
@@ -74,23 +84,54 @@ public class SepayWebhookService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        if (!"in".equals(giaoDich.path("transferType").asString(""))
-                || !soTaiKhoan.equals(giaoDich.path("accountNumber").asString(""))) {
-            return;
-        }
+        if (!"in".equals(giaoDich.path("transferType").asString(""))) return;
+        boolean dungTaiKhoan = soTaiKhoan.equals(giaoDich.path("accountNumber").asString(""));
 
         String ma = giaoDich.path("code").asString("");
         if (!MA_DON.matcher(ma).matches()) {
             var maTrongNoiDung = MA_TRONG_NOI_DUNG.matcher(giaoDich.path("content").asString(""));
-            if (!maTrongNoiDung.find()) return;
+            if (!maTrongNoiDung.find()) {
+                xuLy("KHONG_XAC_DINH",giaoDich,body,dungTaiKhoan ? "SAI_NOI_DUNG" : "SAI_TAI_KHOAN");
+                return;
+            }
             ma = maTrongNoiDung.group();
-            if (maTrongNoiDung.find()) return;
+            if (maTrongNoiDung.find()) {
+                xuLy("KHONG_XAC_DINH",giaoDich,body,dungTaiKhoan ? "SAI_NOI_DUNG" : "SAI_TAI_KHOAN");
+                return;
+            }
         }
         // Codes.taoMa tạo tiền tố viết hoa và hậu tố UUID viết thường.
         String maDon = "DH" + ma.substring(2).toLowerCase(Locale.ROOT);
-        if (!thanhToan.xacNhanSePay(maDon, id.asLong(), tien.decimalValue())) {
+        if (!dungTaiKhoan) {
+            xuLy(maDon,giaoDich,body,"SAI_TAI_KHOAN");
+            return;
+        }
+        if (!xuLy(maDon,giaoDich,body,null)) {
             LOG.info("Giao dịch SePay {} của đơn {} cần đối soát", id.asLong(), maDon);
         }
+    }
+
+    private boolean xuLy(String maDon,JsonNode duLieu,byte[] noiDungGoc,String lyDo) {
+        long ma=duLieu.path("id").asLong();
+        var soTien=duLieu.path("transferAmount").decimalValue();
+        if (tiepNhan==null) {
+            if (lyDo==null) return thanhToan.xacNhanSePay(maDon,ma,soTien);
+            thanhToan.ghiNhanSePayBatThuong(maDon,ma,soTien,lyDo);
+            return false;
+        }
+        String thamChieu=duLieu.path("referenceCode").asString("");
+        if (thamChieu.length()>100 || duLieu.path("accountNumber").asString("").length()>100)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Thông tin ngân hàng vượt giới hạn.");
+        java.time.LocalDateTime giaoDichLuc=null;
+        try { giaoDichLuc=java.time.LocalDateTime.parse(duLieu.path("transactionDate").asString(""),
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); }
+        catch (java.time.format.DateTimeParseException loi) { /* Giữ NULL khi ngân hàng không cung cấp thời điểm hợp lệ. */ }
+        String bam;
+        try { bam=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(noiDungGoc)); }
+        catch (GeneralSecurityException loi) { throw new IllegalStateException("Thiếu SHA-256",loi); }
+        return tiepNhan.nhan(new com.cinesnack.payment.repository.KhoGiaoDichNganHang.BangChungSePay(
+            ma,maDon,thamChieu.isBlank()?null:thamChieu,duLieu.path("accountNumber").asString(""),
+            soTien,giaoDichLuc,new String(noiDungGoc,StandardCharsets.UTF_8),bam,null),lyDo);
     }
 
     private void xacThuc(String timestamp, String signature, byte[] body) {

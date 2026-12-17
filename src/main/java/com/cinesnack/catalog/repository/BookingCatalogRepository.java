@@ -45,9 +45,14 @@ public class BookingCatalogRepository {
     ) {}
 
     private final JdbcTemplate truyVan;
+    private final java.time.Clock dongHo;
 
     public BookingCatalogRepository(JdbcTemplate truyVan) {
-        this.truyVan = truyVan;
+        this(truyVan,java.time.Clock.system(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public BookingCatalogRepository(JdbcTemplate truyVan,java.time.Clock dongHo) {
+        this.truyVan=truyVan;this.dongHo=dongHo;
     }
 
     public Show timVaKhoaSuatChieu(long maSo) {
@@ -66,12 +71,23 @@ public class BookingCatalogRepository {
         );
         if (activeMovies.isEmpty()) return null;
 
+        var cacMaPhong = truyVan.query(
+            "SELECT phong_id FROM SUAT_CHIEU WHERE suat_chieu_id=? AND phim_id=?",
+            (dong, viTri) -> dong.getLong("phong_id"), maSo, movieId
+        );
+        if (cacMaPhong.isEmpty()) return null;
+        long maPhong = cacMaPhong.get(0);
+        // Giữ khóa phòng đến khi đặt vé xong, cùng thứ tự với thao tác sửa sơ đồ.
+        var cacPhong = truyVan.query(
+            "SELECT phong_id FROM PHONG_CHIEU WITH (HOLDLOCK) WHERE phong_id=? AND trang_thai='HOAT_DONG'",
+            (dong, viTri) -> dong.getLong("phong_id"), maPhong
+        );
+        if (cacPhong.isEmpty()) return null;
         var dsSuatChieu = truyVan.query(
             """
-            SELECT suat_chieu_id, phong_id, gia_co_ban, phu_thu_vip, bat_dau, trang_thai
+            SELECT suat_chieu_id, phong_id, gia_co_ban, phu_thu_vip, bat_dau, ket_thuc, trang_thai
             FROM SUAT_CHIEU WITH (UPDLOCK, HOLDLOCK)
-            WHERE suat_chieu_id = ? AND phim_id = ?
-              AND EXISTS(SELECT 1 FROM PHONG_CHIEU r WHERE r.phong_id=SUAT_CHIEU.phong_id AND r.trang_thai='HOAT_DONG')
+            WHERE suat_chieu_id = ? AND phim_id = ? AND phong_id = ?
             """,
             (dong, viTri) ->
                 new Show(
@@ -80,10 +96,12 @@ public class BookingCatalogRepository {
                     dong.getBigDecimal("gia_co_ban"),
                     dong.getBigDecimal("phu_thu_vip"),
                     Sql.docThoiGian(dong, "bat_dau"),
-                    dong.getString("trang_thai")
+                    com.cinesnack.catalog.service.TrangThaiSuatChieu.hieuLuc(dong.getString("trang_thai"),
+                        Sql.docThoiGian(dong,"bat_dau"),Sql.docThoiGian(dong,"ket_thuc"),LocalDateTime.now(dongHo))
                 ),
             maSo,
-            movieId
+            movieId,
+            maPhong
         );
         return dsSuatChieu.isEmpty() ? null : dsSuatChieu.get(0);
     }
@@ -113,7 +131,12 @@ public class BookingCatalogRepository {
 
     public Food timCombo(long maSo) {
         return timMatHang(
-            "SELECT combo_id AS id, ten_combo AS ten, gia_ban, trang_thai FROM COMBO WHERE combo_id = ?",
+            """
+            SELECT combo_id AS id,ten_combo AS ten,gia_ban,trang_thai FROM COMBO WITH (HOLDLOCK) WHERE combo_id=?
+            AND EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c WHERE c.combo_id=COMBO.combo_id)
+            AND NOT EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c JOIN SAN_PHAM p ON p.san_pham_id=c.san_pham_id
+                WHERE c.combo_id=COMBO.combo_id AND p.trang_thai<>'HOAT_DONG')
+            """,
             maSo
         );
     }

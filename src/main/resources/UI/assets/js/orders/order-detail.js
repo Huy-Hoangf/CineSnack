@@ -39,6 +39,72 @@ window.CineSnackOrderModules.detail = (nguCanh) => {
     );
     const donHang = duLieu.order;
     const goc = taoThongTinDon(duLieu);
+    for (const thongBao of duLieu.orderNotifications || []) {
+      const khungThongBao = taoPhanTu("section", undefined, "workspace-notice");
+      khungThongBao.append(taoPhanTu("h3", thongBao.tieuDe), taoPhanTu("p", thongBao.noiDung));
+      goc.append(khungThongBao);
+    }
+    if (duLieu.salesSource && ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung?.role)) {
+      const nguon = duLieu.salesSource;
+      const kenhBan = { ONLINE: "Trực tuyến", TAI_QUAY: "Tại quầy" };
+      goc.append(taoPhanTu("p", `Kênh bán: ${kenhBan[nguon.kenhBan] || "Chưa xác định (dữ liệu cũ)"}`));
+      if (nguon.nhanVienTaoId != null) {
+        goc.append(taoPhanTu("p", `Nhân viên tạo đơn: #${nguon.nhanVienTaoId}`));
+      }
+    }
+    if (duLieu.paymentReview) {
+      const nhanDoiSoat = { CHO_XU_LY: "Đang đối soát giao dịch chuyển khoản", DA_XU_LY: "Giao dịch chuyển khoản đã được đối soát", DA_HOAN_TIEN: "Đã ghi nhận hoàn giao dịch chuyển khoản bất thường" };
+      goc.append(taoPhanTu("p", `${nhanDoiSoat[duLieu.paymentReview] || "Giao dịch cần đối soát"}. Khi cần hỗ trợ, hãy liên hệ rạp và cung cấp mã đơn ${donHang.code}.`, "order-status"));
+    }
+    if (donHang.status === "DA_THANH_TOAN" && ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung?.role)) {
+      const lichSu = taoPhanTu("section", undefined, "payment-history");
+      const nutTai = taoPhanTu("button", "Xem giao dịch thanh toán", "nut phu");
+      nutTai.type = "button";
+      const noiDung = taoPhanTu("div");
+      noiDung.setAttribute("role", "status");
+      nutTai.addEventListener("click", async () => {
+        nutTai.disabled = true;
+        noiDung.textContent = "Đang tải giao dịch…";
+        try {
+          const giaoDich = await CineSnackApi.goi(`/api/orders/${encodeURIComponent(ma)}/payments`);
+          if (!hopLe() || lanTaiChiTiet.get(khung) !== lan) return;
+          noiDung.replaceChildren();
+          if (!giaoDich.length) noiDung.textContent = "Chưa có giao dịch thanh toán.";
+          for (const muc of giaoDich) {
+            const doan = taoPhanTu("p", `${muc.transactionCode} · ${muc.method === "TIEN_MAT" ? "Tiền mặt" : "Chuyển khoản"} · ${CineSnack.dinhDangTien(muc.amount)}`);
+            if (muc.method === "TIEN_MAT") {
+              doan.append(taoPhanTu("span", muc.cashierId != null ? ` · Nhân viên #${muc.cashierId}` : " · Chưa có thông tin nhân viên (dữ liệu cũ)"));
+              if (muc.amountReceived != null && muc.change != null) {
+                doan.append(taoPhanTu("span", ` · Tiền khách đưa: ${CineSnack.dinhDangTien(muc.amountReceived)} · Tiền thừa: ${CineSnack.dinhDangTien(muc.change)}`));
+              }
+            }
+            noiDung.append(doan);
+          }
+          if (nguoiDung?.role === "QUAN_TRI") {
+            try {
+              const bangChung = await CineSnackApi.goi(`/api/admin/payment-evidence/order/${encodeURIComponent(ma)}`);
+              if (!hopLe() || lanTaiChiTiet.get(khung) !== lan) return;
+              for (const muc of bangChung) {
+                const dong = taoPhanTu("p", `Tham chiếu ngân hàng: ${muc.maThamChieu} · ${muc.nguon === "THU_CONG" ? "Admin xác minh thủ công" : "SePay tự động"}`);
+                if (muc.nguoiXacMinhId != null) dong.append(taoPhanTu("span", ` · Admin #${muc.nguoiXacMinhId} · ${muc.xacMinhLuc} · ${muc.ghiChu}`));
+                if (muc.chungTuId) {
+                  const tai = taoPhanTu("a", "Tải chứng từ", "account-button");
+                  tai.href = "/api/admin/payment-evidence/" + encodeURIComponent(muc.chungTuId);
+                  tai.download = ""; dong.append(tai);
+                }
+                noiDung.append(dong);
+              }
+            } catch (loi) { noiDung.append(taoPhanTu("p", "Chưa tải được bằng chứng ngân hàng: " + loi.message)); }
+          }
+        } catch (suCo) {
+          noiDung.textContent = suCo.message;
+        } finally {
+          nutTai.disabled = false;
+        }
+      });
+      lichSu.append(nutTai, noiDung);
+      goc.append(lichSu);
+    }
     themVeVaBapNuoc(goc, duLieu, nguoiDung, thucHien, async (maMuc) => {
       await CineSnackApi.goi(
         `/api/admin/orders/${encodeURIComponent(ma)}/snacks/${maMuc}/deliver`,
@@ -50,6 +116,7 @@ window.CineSnackOrderModules.detail = (nguCanh) => {
     function thucHien(...doiSo) { return apiHanhDong.run(...doiSo); }
     const apiHanhDong = CineSnackOrderModules.actions({
       box: khung, code: ma, user: nguoiDung, thayDoi, hopLe, guestToken: maKhach, donHang, root: goc, prefix: tienTo,
+      nguonTaoDon: duLieu.salesSource,
       taoPhanTu, nhan, lanMoi, hienChiTiet, getPaymentQr: () => maQrThanhToan,
     });
     const { cancel: huy, message: thongDiep, expire: hetHan } = apiHanhDong;
