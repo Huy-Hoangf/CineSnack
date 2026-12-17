@@ -25,6 +25,7 @@ public class SnackPickupService {
         this.query = query;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public OrderService.Details giaoBapNuoc(
         String maDon,
         long chiTietId,
@@ -35,6 +36,7 @@ public class SnackPickupService {
             HttpStatus.FORBIDDEN,
             "Chỉ nhân viên được giao bắp nước"
         );
+        khoDonHang.timVaKhoa(maDon);
         LocalDateTime luc = LocalDateTime.now(dongHo).truncatedTo(
             ChronoUnit.SECONDS
         );
@@ -57,6 +59,7 @@ public class SnackPickupService {
         return khoDonHang.choNhanBapNuoc();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public int giaoTheoHoaDon(String code, String email) {
         User staff = dichVuNguoiDung.layTaiKhoanHoatDong(email);
         if (!staff.laNhanVien()) throw new ResponseStatusException(

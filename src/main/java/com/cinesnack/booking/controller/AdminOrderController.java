@@ -32,7 +32,7 @@ public class AdminOrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Order taoDonTaiQuay(
-        @Valid @RequestBody CreateOrderRequest yeuCau,
+        @Validated({jakarta.validation.groups.Default.class,CreateOrderRequest.KhiTaoDon.class}) @RequestBody CreateOrderRequest yeuCau,
         Principal nguoiDung
     ) {
         hetHan.xuLyHetHan();

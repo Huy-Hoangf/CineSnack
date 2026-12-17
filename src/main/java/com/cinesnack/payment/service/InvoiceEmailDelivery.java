@@ -49,12 +49,25 @@ public class InvoiceEmailDelivery {
         this.dongHo = dongHo;
     }
 
-    private record SendClaim(long attemptId, PaymentConfirmed payment) {}
-
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void guiSauThanhToan(PaymentConfirmed payment) {
         Long attemptId = payments.batDauGuiHoaDon(payment.orderCode(), hienTai());
         if (attemptId != null) guiThu(attemptId, payment);
+    }
+
+    public void xuLyHangDoi() {
+        LocalDateTime hienTai = hienTai();
+        payments.danhDauGuiChuaXacDinh(hienTai.minusMinutes(5), hienTai);
+        for (String maDon : payments.layMaDonChoGui(5)) {
+            try {
+                Order don = orders.timTheoMa(maDon);
+                if (don == null || !"DA_THANH_TOAN".equals(don.trangThai())) continue;
+                guiSauThanhToan(new PaymentConfirmed(don.ma(), don.thuDienTu(), don.tongTien(),
+                    guestTokens.tao(don)));
+            } catch (RuntimeException loi) {
+                LOG.warn("Không xử lý được hàng đợi hóa đơn cho đơn {}", maDon);
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +82,7 @@ public class InvoiceEmailDelivery {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void guiLai(String code, long expectedAttemptId, String staffEmail) {
-        SendClaim claim = transaction.execute(status -> {
+        transaction.executeWithoutResult(status -> {
             long staffId = maNhanVien(staffEmail);
             Order order = yeuCauDaThanhToan(orders.timVaKhoa(code));
             if (order.thuDienTu() == null || order.thuDienTu().isBlank()) {
@@ -87,10 +100,9 @@ public class InvoiceEmailDelivery {
             if (!failed) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Trạng thái gửi đã thay đổi hoặc chưa thể gửi lại");
             }
-            var payment = new PaymentConfirmed(order.ma(), order.thuDienTu(), order.tongTien(), guestTokens.tao(order));
-            return new SendClaim(payments.taoLanGuiLai(order.maSo(), staffId, now), payment);
+            payments.taoLanGuiLai(order.maSo(), staffId, now);
         });
-        if (claim != null) guiThu(claim.attemptId(), claim.payment());
+        // Bản ghi PENDING đã commit; worker thực hiện gửi và tạo file đính kèm.
     }
 
     private void guiThu(long attemptId, PaymentConfirmed payment) {

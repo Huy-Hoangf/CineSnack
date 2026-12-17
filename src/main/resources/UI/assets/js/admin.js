@@ -14,6 +14,8 @@
   const { loadPickups } = CineSnackAdmin.pickups(context);
   const { loadDiscounts } = CineSnackAdmin.discounts(context);
   const { loadStaff } = CineSnackAdmin.staff(context);
+  const { loadReviews } = CineSnackAdmin.sepayReview(context);
+  const { taiHoanTien } = CineSnackAdmin.hoanTien(context);
   layPhanTu("admin-workspace").addEventListener("click", (event) => {
     const toggle = event.target.closest("button[data-form-toggle]");
     if (!toggle) return;
@@ -25,6 +27,8 @@
   });
   const taiBaoCao = () => CineSnackReport.taiBaoCao();
   const cacMucQuanTri = {
+    hoantien: { title: "Hoàn tiền", description: "Đối chiếu dịch vụ bị hủy và ghi nhận chứng từ hoàn tiền thực tế.", adminOnly: true, load: taiHoanTien },
+    doisoat: { title: "Đối soát SePay", description: "Đối chiếu giao dịch bất thường và ghi nhận kết quả xử lý thủ công.", adminOnly: true, load: loadReviews },
     don: {
       title: "Đơn hàng",
       description:

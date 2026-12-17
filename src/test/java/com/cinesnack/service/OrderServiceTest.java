@@ -120,6 +120,7 @@ class OrderServiceTest {
         Order donHang = dichVu.taoDonHang(yeuCau, "customer@example.com");
         assertEquals(0, donHang.tongTien().compareTo(new BigDecimal("219000")));
         assertEquals(hienTai.plusMinutes(15), donHang.hetHanLuc());
+        verify(khoDonHang).luuNguonTaoDon(5L, "ONLINE", null);
         verify(khoDonHang).themVe(5L, 1L, 1L, new BigDecimal("80000"));
         verify(khoDonHang).themBapNuoc(
             5L,
@@ -214,6 +215,7 @@ class OrderServiceTest {
 
     @Test
     void nhanVienCoTheTaoDonTaiQuay() {
+        when(khoDonHang.taoDonHang(isNull(), anyString(), anyString(), any(), any(), any())).thenReturn(6L);
         when(
             dichVuNguoiDung.layTaiKhoanHoatDong("staff@example.com")
         ).thenReturn(
@@ -225,6 +227,7 @@ class OrderServiceTest {
         );
         assertEquals("CHO_THANH_TOAN", don.trangThai());
         assertNull(don.maNguoiDung());
+        verify(khoDonHang).luuNguonTaoDon(6L, "TAI_QUAY", 2L);
     }
 
     @Test

@@ -37,6 +37,7 @@
     <script src="../assets/js/authentication.js?v=9" defer></script>
     <script src="../assets/js/admin/admin-common.js" defer></script>
     <script src="../assets/js/admin/admin-orders.js" defer></script>
+    <script src="../assets/js/admin/admin-sepay-review.js" defer></script>
     <script src="../assets/js/admin/admin-movies.js" defer></script>
     <script src="../assets/js/admin/admin-showtime-batch.js?v=3" defer></script>
     <script src="../assets/js/admin/admin-showtimes.js?v=4" defer></script>
@@ -44,6 +45,7 @@
     <script src="../assets/js/admin/admin-pickups.js" defer></script>
     <script src="../assets/js/admin/admin-discounts.js" defer></script>
     <script src="../assets/js/admin/admin-staff.js" defer></script>
+    <script src="../assets/js/admin/quan-ly-hoan-tien.js" defer></script>
     <script src="../assets/js/admin.js?v=16" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css?v=2" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
@@ -249,6 +251,12 @@
             </form>
             <p id="report-status" role="status"></p>
             <div id="baocao-result"></div>
+              <section class="workspace-card" aria-label="Lấp đầy và phim bán chạy">
+                <h2>Lấp đầy và phim bán chạy</h2>
+                <p>Không tính suất đã hủy. Sức chứa lịch sử chưa có snapshot được ghi là chưa xác định. Tiền vé sau giảm được phân bổ từ số tiền đã thu theo tỷ trọng giá gốc.</p>
+                <p id="van-hanh-status" role="status"></p>
+                <div id="van-hanh-result"></div>
+              </section>
           </section>
           <section id="muc-nhanvien" class="quan-tri-muc" hidden>
             <div class="ops-add">
@@ -279,7 +287,19 @@
                 <button type="submit" class="nut">Tạo tài khoản</button>
               </form>
             </div>
+            <form id="nhanvien-search" class="workspace-search">
+              <label for="nhanvien-q">Tìm họ tên hoặc email</label>
+              <input id="nhanvien-q" type="search" maxlength="100" />
+              <button type="submit" class="account-button">Tìm nhân viên</button>
+              <button type="reset" class="account-button">Xóa tìm kiếm</button>
+            </form>
+            <p id="nhanvien-status" role="status"></p>
             <div id="nhanvien-list" class="workspace-card"></div>
+            <div class="workspace-toolbar" aria-label="Phân trang nhân viên">
+              <button id="nhanvien-prev" type="button" class="account-button">Trang trước</button>
+              <span id="nhanvien-page" aria-live="polite"></span>
+              <button id="nhanvien-next" type="button" class="account-button">Trang sau</button>
+            </div>
           </section>
           <section id="muc-don" class="quan-tri-muc">
             <section class="workspace-card">
@@ -356,6 +376,29 @@
                 </button>
               </div>
             </section>
+          </section>
+          <section id="muc-hoantien" class="quan-tri-muc" hidden data-admin-only>
+            <h2>Hoàn tiền và đối chiếu dịch vụ bị hủy</h2>
+            <form id="hoan-tien-loc" class="workspace-form">
+              <label>Mã đơn<input id="hoan-tien-tim" maxlength="100" /></label>
+              <label>Trạng thái<select id="hoan-tien-trang-thai"><option value="">Tất cả</option><option value="CHO_XU_LY">Chờ xử lý</option><option value="DA_HOAN_TIEN">Đã hoàn tiền</option><option value="KHONG_CAN_HOAN">Không cần hoàn</option></select></label>
+              <button type="submit" class="nut">Lọc yêu cầu hoàn</button><button id="hoan-tien-tai" type="button" class="account-button">Tải lại yêu cầu hoàn</button>
+            </form>
+            <p id="hoan-tien-thong-bao" role="status" aria-live="polite"></p>
+            <div class="bang-cuon" role="region" aria-label="Yêu cầu hoàn tiền" tabindex="0"><table class="workspace-table"><thead><tr><th>Mã</th><th>Đơn</th><th>Lý do</th><th>Phạm vi</th><th>Cần hoàn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="hoan-tien-danh-sach"></tbody></table></div>
+            <button id="hoan-tien-truoc" type="button" class="account-button">Trang trước</button><button id="hoan-tien-sau" type="button" class="account-button">Trang sau</button>
+          </section>
+          <section id="muc-doisoat" class="quan-tri-muc" hidden data-admin-only>
+            <h2>Đối soát SePay</h2>
+            <form id="doi-soat-loc" class="workspace-form">
+              <label>Mã đơn / giao dịch<input id="doi-soat-tim" maxlength="100" /></label>
+              <label>Trạng thái<select id="doi-soat-trang-thai"><option value="">Tất cả</option><option value="CHO_XU_LY">Chờ xử lý</option><option value="DA_XU_LY">Đã xử lý</option><option value="DA_HOAN_TIEN">Đã hoàn tiền</option></select></label>
+              <label>Lý do<select id="doi-soat-ly-do"><option value="">Tất cả</option><option>KHONG_TIM_THAY_DON</option><option>DON_DA_THANH_TOAN</option><option>HET_HAN</option><option>DON_KHONG_CHO_THANH_TOAN</option><option>SAI_SO_TIEN</option><option value="CHI_TIET_KHONG_KHOP">Chi tiết không khớp</option><option value="SAI_TAI_KHOAN">Sai tài khoản nhận</option><option value="SAI_NOI_DUNG">Sai nội dung chuyển khoản</option></select></label>
+              <button type="submit" class="nut">Lọc</button><button type="button" id="doi-soat-tai" class="account-button">Tải lại</button>
+            </form>
+            <p id="doi-soat-thong-bao" role="status" aria-live="polite"></p>
+            <div class="bang-cuon" role="region" aria-label="Danh sách đối soát" tabindex="0"><table class="workspace-table"><thead><tr><th>Giao dịch</th><th>Đơn</th><th>Đã nhận</th><th>Tiền đơn</th><th>Chênh lệch</th><th>Nhận lúc</th><th>Lý do</th><th>Trạng thái</th><th>Lịch sử xử lý</th><th>Thao tác</th></tr></thead><tbody id="doi-soat-danh-sach"></tbody></table></div>
+            <button id="doi-soat-truoc" type="button" class="account-button">Trang trước</button><button id="doi-soat-sau" type="button" class="account-button">Trang sau</button>
           </section>
           <section id="muc-phim" class="quan-tri-muc" hidden>
             <div class="workspace-toolbar">
@@ -610,6 +653,21 @@
             <button type="button" class="account-button" data-truong="xoa">Xóa dòng</button>
           </fieldset>
         </template>
+      </dialog>
+      <dialog id="doi-soat-hop" class="workspace-dialog" aria-labelledby="doi-soat-tieu-de">
+        <h2 id="doi-soat-tieu-de">Ghi nhận kết quả đối soát</h2>
+        <p>Chỉ xác nhận đã hoàn sau khi đối chiếu giao dịch hoàn ngoài hệ thống. Thao tác này không chuyển tiền và không cấp vé.</p>
+        <form id="doi-soat-xu-ly" class="workspace-form">
+          <input name="id" type="hidden" />
+          <label>Kết quả<select name="status"><option value="DA_XU_LY">Đã xử lý, không hoàn</option><option value="DA_HOAN_TIEN">Đã hoàn tiền ngoài hệ thống</option></select></label>
+          <label>Ghi chú / lý do<textarea name="note" maxlength="500" required></textarea></label>
+          <label>Số tiền hoàn (VND, nếu hoàn)<input name="amount" type="number" min="1" step="1" /></label>
+          <label>Mã tham chiếu hoàn (nếu hoàn)<input name="reference" maxlength="100" /></label>
+          <label>Chứng từ hoàn thực tế (PNG, JPEG, PDF; tối đa 5 MB)<input name="evidence" type="file" accept="image/png,image/jpeg,application/pdf" /></label>
+          <label><input name="confirmed" type="checkbox" required /> Tôi đã đối chiếu và xác nhận kết quả thực tế</label>
+          <p id="doi-soat-xu-ly-loi" class="loi" role="alert"></p>
+          <button type="submit" class="nut">Ghi nhận</button><button id="doi-soat-dong" type="button" class="account-button">Đóng</button>
+        </form>
       </dialog>
       <dialog
         id="confirm-hop"

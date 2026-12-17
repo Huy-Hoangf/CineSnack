@@ -55,7 +55,7 @@ class AdminSnackServiceTest {
             "Combo đôi",
             null,
             new BigDecimal("99000"),
-            "HOAT_DONG"
+            "NGUNG_HOAT_DONG"
         );
 
         assertEquals("Bắp lớn", product.name());
@@ -109,7 +109,7 @@ class AdminSnackServiceTest {
             "Combo",
             null,
             new BigDecimal("50000"),
-            "HOAT_DONG"
+            "NGUNG_HOAT_DONG"
         );
         truyVan.update(
             "INSERT INTO COMBO_SAN_PHAM VALUES(?,?,1)",
@@ -149,5 +149,22 @@ class AdminSnackServiceTest {
                 dichVu.taoMatHang(true, "Bắp", null, BigDecimal.ONE, "HOAT_DONG")
             ).getStatusCode()
         );
+    }
+
+    @Test
+    void comboCanThanhPhanHopLeVaKhongDoiNoiDungDaBan() {
+        var jdbc=database();
+        var dichVu=new AdminSnackService(new AdminSnackRepository(jdbc),new com.cinesnack.catalog.repository.KhoThanhPhanCombo(jdbc));
+        assertThrows(ResponseStatusException.class,()->dichVu.taoMatHang(false,"Combo rỗng",null,BigDecimal.TEN,"HOAT_DONG"));
+        var combo=dichVu.taoMatHang(false,"Combo mới",null,BigDecimal.TEN,"NGUNG_HOAT_DONG");
+        assertThrows(ResponseStatusException.class,()->dichVu.capNhatMatHang(false,combo.id(),null,null,BigDecimal.TEN,"HOAT_DONG"));
+        var bap=dichVu.taoMatHang(true,"Bắp","BAP",BigDecimal.TEN,"HOAT_DONG");
+        var phan=new com.cinesnack.catalog.repository.KhoThanhPhanCombo.ThanhPhan(bap.id(),null,2,null);
+        assertThrows(ResponseStatusException.class,()->dichVu.luuThanhPhan(combo.id(),java.util.List.of(phan,phan)));
+        dichVu.luuThanhPhan(combo.id(),java.util.List.of(phan));
+        assertEquals("HOAT_DONG",dichVu.capNhatMatHang(false,combo.id(),null,null,BigDecimal.TEN,"HOAT_DONG").status());
+        jdbc.update("INSERT INTO CHI_TIET_HOA_DON_BONG_NUOC VALUES(NULL,?)",combo.id());
+        assertThrows(ResponseStatusException.class,()->dichVu.luuThanhPhan(combo.id(),java.util.List.of(phan)));
+        assertEquals(2,dichVu.thanhPhan(combo.id()).get(0).soLuong());
     }
 }

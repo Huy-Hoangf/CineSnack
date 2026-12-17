@@ -14,6 +14,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 class AdminStaffControllerTest {
 
+    @Test
+    void quanTriSuaTenGhiNhanDungNguoiVaNhanVienKhongDuocQuanLy() {
+        when(repository.doiHoTen(2,"Tên mới",1)).thenReturn(1);
+        controller.doiHoTen(2,new AdminStaffController.Ten("  Tên mới  "),admin);
+        verify(repository).doiHoTen(2,"Tên mới",1);
+        when(repository.doiTrangThaiCoNhatKy(2,"NGUNG_HOAT_DONG",1)).thenReturn(1);
+        controller.doiTrangThai(2,new AdminStaffController.Status("NGUNG_HOAT_DONG"),admin);
+        verify(repository).doiTrangThaiCoNhatKy(2,"NGUNG_HOAT_DONG",1);
+        when(dichVuNguoiDung.layTaiKhoanHoatDong(admin.getName())).thenReturn(
+            new User(1,admin.getName(),"","NHAN_VIEN","HOAT_DONG"));
+        assertEquals(403,assertThrows(ResponseStatusException.class,()->
+            controller.danhSach("",0,20,admin)).getStatusCode().value());
+        assertEquals(403,assertThrows(ResponseStatusException.class,()->
+            controller.lichSu(2,admin)).getStatusCode().value());
+        assertEquals(403,assertThrows(ResponseStatusException.class,()->
+            controller.doiHoTen(2,new AdminStaffController.Ten("Sai"),admin)).getStatusCode().value());
+        verify(repository,never()).doiHoTen(2,"Sai",1);
+    }
+
     final AdminStaffRepository repository = mock(AdminStaffRepository.class);
     final UserService dichVuNguoiDung = mock(UserService.class);
     final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);

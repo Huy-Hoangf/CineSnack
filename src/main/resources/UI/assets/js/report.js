@@ -25,8 +25,8 @@ window.CineSnackReport = (() => {
   }
   function bieuDoDoanhThuThuc(cacNgay) {
     const khung = taoPhanTu("section", null, "workspace-card report-net");
-    khung.append(taoPhanTu("h2", "Doanh thu sau giảm theo ngày"));
-    const cacGiaTri = cacNgay.map((ngay) => Number(ngay.totalRevenue));
+    khung.append(taoPhanTu("h2", "Doanh thu thuần theo ngày"));
+    const cacGiaTri = cacNgay.map((ngay) => Number(ngay.netRevenue ?? ngay.totalRevenue));
     const mucCaoNhat = Math.max(0, ...cacGiaTri);
     const mucThapNhat = Math.min(0, ...cacGiaTri);
     const khongGianTen = "http://www.w3.org/2000/svg";
@@ -35,7 +35,7 @@ window.CineSnackReport = (() => {
     bieuDo.setAttribute("viewBox", "0 0 640 180");
     bieuDo.setAttribute("preserveAspectRatio", "none");
     bieuDo.setAttribute("role", "img");
-    bieuDo.setAttribute("aria-label", "Đường doanh thu sau giảm. Số liệu từng ngày nằm trong bảng chi tiết.");
+    bieuDo.setAttribute("aria-label", "Doanh thu thuần bằng tiền đã thu trừ tiền đã hoàn. Số liệu từng ngày nằm trong bảng chi tiết.");
     const cacDiem = cacGiaTri.map((giaTri, viTri) => [
       8 + 624 * viTri / (cacGiaTri.length - 1),
       171 - 162 * (giaTri - mucThapNhat) / (mucCaoNhat - mucThapNhat || 1),
@@ -68,12 +68,16 @@ window.CineSnackReport = (() => {
       snackRevenue: 0,
       discountTotal: 0,
       totalRevenue: 0,
+      refundTotal: 0,
+      netRevenue: 0,
     };
     for (const ngay of cacNgay)
-      for (const khoa of Object.keys(tongCong)) tongCong[khoa] += Number(ngay[khoa]);
+      for (const khoa of Object.keys(tongCong)) tongCong[khoa] += Number(ngay[khoa] ?? (khoa === "netRevenue" ? ngay.totalRevenue : 0));
     const tomTat = taoPhanTu("div", null, "report-summary");
     const cacChiSo = [
-      ["Tổng doanh thu sau giảm", dinhDangTien(tongCong.totalRevenue)],
+      ["Tiền đã thu sau giảm", dinhDangTien(tongCong.totalRevenue)],
+      ["Tiền đã hoàn", dinhDangTien(tongCong.refundTotal)],
+      ["Doanh thu thuần", dinhDangTien(tongCong.netRevenue)],
       ["Tổng tiền giảm", dinhDangTien(tongCong.discountTotal)],
       ["Đơn đã thanh toán", tongCong.orders],
       ["Vé bán", tongCong.tickets],
@@ -124,6 +128,8 @@ window.CineSnackReport = (() => {
         dinhDangTien(ngay.discountTotal) +
         " · Thực thu " +
         dinhDangTien(ngay.totalRevenue) +
+        " · Đã hoàn " + dinhDangTien(ngay.refundTotal ?? 0) +
+        " · Thuần " + dinhDangTien(ngay.netRevenue ?? ngay.totalRevenue) +
         " · " +
         ngay.orders +
         " đơn · " +
@@ -305,6 +311,7 @@ window.CineSnackReport = (() => {
       return;
     }
     trangThai.textContent = "Đang tải báo cáo…";
+    taiVanHanh(lanHienTai,tuNgay,denNgay);
     ketQua.setAttribute("aria-busy", "true");
     try {
       const cacNgay = await CineSnackApi.goi(
@@ -320,6 +327,30 @@ window.CineSnackReport = (() => {
     } finally {
       if (lanHienTai === lanTai) ketQua.removeAttribute("aria-busy");
     }
+  }
+  async function taiVanHanh(lanHienTai,from,to) {
+    const khung=document.getElementById("van-hanh-result"), thongBao=document.getElementById("van-hanh-status");
+    if (!khung || !thongBao) return;
+    thongBao.textContent="Đang tải báo cáo vận hành…";
+    khung.replaceChildren();
+    try {
+      const duLieu=await CineSnackApi.goi("/api/admin/reports/operations?"+new URLSearchParams({from,to}));
+      if(lanHienTai!==lanTai)return;
+      const bang=(ten,cot,cacDong)=>{
+        const chiTiet=taoPhanTu("details"), tieuDe=taoPhanTu("summary",ten), vung=taoPhanTu("div",null,"bang-cuon"), bang=taoPhanTu("table");
+        bang.setAttribute("aria-label",ten);vung.tabIndex=0;
+        const dau=taoPhanTu("thead"), hangDau=taoPhanTu("tr"), than=taoPhanTu("tbody");
+        cot.forEach(c=>{const o=taoPhanTu("th",c);o.scope="col";hangDau.append(o);});dau.append(hangDau);
+        for(const dong of cacDong){const hang=taoPhanTu("tr");dong.forEach(c=>hang.append(taoPhanTu("td",c)));than.append(hang);}
+        bang.append(dau,than);vung.append(bang);chiTiet.append(tieuDe,vung);khung.append(chiTiet);
+      };
+      for(const [loai,nhan] of [["SUAT","Theo suất"],["PHONG","Theo phòng"],["PHIM","Theo phim"]])
+        bang(nhan,["Tên / mã","Số suất","Sức chứa","Đã bán","Đang giữ","Còn trống","Lấp đầy"],duLieu.lapDay.filter(d=>d.loai===loai).map(d=>[
+          d.ten+" #"+d.ma,d.soSuat,d.sucChua??"Chưa xác định",d.daBan,d.dangGiu,d.conTrong??"Chưa xác định",d.tyLe==null?"Chưa xác định":d.tyLe+"%"]));
+      bang("Phim bán chạy",["Phim","Vé đã bán","Số suất","Tiền vé trước giảm","Tiền vé sau giảm","Lấp đầy"],duLieu.phimBanChay.map(d=>[
+        d.ten,d.soVe,d.soSuat,dinhDangTien(d.doanhThuTruocGiam),dinhDangTien(d.tienVeSauGiam),d.tyLeLapDay==null?"Chưa xác định":d.tyLeLapDay+"%"]));
+      thongBao.textContent=duLieu.lapDay.length?"Số liệu theo khoảng ngày chiếu đã chọn.":"Chưa có suất chiếu trong khoảng ngày này.";
+    } catch(loi) { if(lanHienTai===lanTai)thongBao.textContent=loi.message+" Bấm Xem báo cáo để thử lại."; }
   }
   bieuMau.addEventListener("submit", (suKien) => {
     suKien.preventDefault();

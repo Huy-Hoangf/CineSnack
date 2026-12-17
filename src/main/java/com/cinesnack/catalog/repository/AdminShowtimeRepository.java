@@ -15,11 +15,16 @@ import org.springframework.stereotype.Repository;
 public class AdminShowtimeRepository {
 
     private final JdbcTemplate jdbc;
+    private final java.time.Clock dongHo;
     private static final String SHOW_SELECT =
         "SELECT s.*,p.ten_phim,p.dinh_dang,r.ten_phong FROM SUAT_CHIEU s JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id ";
 
     public AdminShowtimeRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+        this(jdbc,java.time.Clock.system(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public AdminShowtimeRepository(JdbcTemplate jdbc,java.time.Clock dongHo) {
+        this.jdbc=jdbc;this.dongHo=dongHo;
     }
 
     public List<Catalog.Show> dsSuatChieu(int page, int size) {
@@ -35,9 +40,9 @@ public class AdminShowtimeRepository {
     public List<Catalog.Show> lichChieu(LocalDateTime start, LocalDateTime end, Long roomId, String status) {
         return jdbc.query(
             SHOW_SELECT + "WHERE s.bat_dau<? AND s.ket_thuc>? AND (? IS NULL OR s.phong_id=?) " +
-                "AND (?='' OR s.trang_thai=?) ORDER BY s.phong_id,s.bat_dau,s.suat_chieu_id",
-            (r, i) -> docSuatChieu(r), end, start, roomId, roomId, status, status
-        );
+                "ORDER BY s.phong_id,s.bat_dau,s.suat_chieu_id",
+            (r, i) -> docSuatChieu(r), end, start, roomId, roomId
+        ).stream().filter(suat -> status.isEmpty() || status.equals(suat.trangThai())).toList();
     }
 
     public Catalog.Show timSuatChieu(long id) {
@@ -93,6 +98,9 @@ public class AdminShowtimeRepository {
     public boolean suatChieuCoVe(long id) {
         return count("SELECT COUNT(*) FROM VE WHERE suat_chieu_id=?", id);
     }
+    public boolean suatChieuCoLichSuHuy(long id) {
+        return count("SELECT COUNT(*) FROM HUY_SUAT_CHIEU WHERE suat_chieu_id=?",id);
+    }
 
     public long themSuatChieu(
         AdminCatalog.ShowRequest s,
@@ -102,7 +110,7 @@ public class AdminShowtimeRepository {
         // INSERT OUTPUT INTO is required because SUAT_CHIEU has an enabled trigger.
         return Sql.themVaLayMa(
             jdbc,
-            "SET NOCOUNT ON; DECLARE @ids TABLE(id BIGINT); INSERT INTO SUAT_CHIEU(phim_id,phong_id,bat_dau,ket_thuc,gia_co_ban,phu_thu_vip,trang_thai,che_do_gia) OUTPUT INSERTED.suat_chieu_id INTO @ids VALUES(?,?,?,?,?,?,?,?); SELECT id FROM @ids; SET NOCOUNT OFF;",
+            "SET NOCOUNT ON; DECLARE @ids TABLE(id BIGINT); INSERT INTO SUAT_CHIEU(phim_id,phong_id,bat_dau,ket_thuc,gia_co_ban,phu_thu_vip,trang_thai,che_do_gia,suc_chua_luc_tao) OUTPUT INSERTED.suat_chieu_id INTO @ids VALUES(?,?,?,?,?,?,?,?,(SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG')); SELECT id FROM @ids; SET NOCOUNT OFF;",
             s.movieId(),
             s.roomId(),
             start,
@@ -110,7 +118,8 @@ public class AdminShowtimeRepository {
             s.price(),
             s.vipSurcharge(),
             s.status(),
-            s.pricingMode()
+            s.pricingMode(),
+            s.roomId()
         );
     }
 
@@ -160,7 +169,8 @@ public class AdminShowtimeRepository {
             Sql.docThoiGian(r, "ket_thuc").atOffset(ZoneOffset.ofHours(7)),
             r.getBigDecimal("gia_co_ban"),
             r.getBigDecimal("phu_thu_vip"),
-            r.getString("trang_thai"),
+            com.cinesnack.catalog.service.TrangThaiSuatChieu.hieuLuc(r.getString("trang_thai"),
+                Sql.docThoiGian(r,"bat_dau"),Sql.docThoiGian(r,"ket_thuc"),LocalDateTime.now(dongHo)),
             r.getString("che_do_gia"),
             r.getString("dinh_dang")
         );

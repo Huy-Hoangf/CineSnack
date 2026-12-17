@@ -20,26 +20,22 @@ public class UserService {
         User nguoiDung = khoNguoiDung.timTheoThuDienTu(thuDienTu);
         if (nguoiDung == null || !"HOAT_DONG".equals(nguoiDung.trangThai())) {
             throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Tài khoản không hoạt động"
-            );
+                    HttpStatus.UNAUTHORIZED,
+                    "Tài khoản không hoạt động");
         }
         return nguoiDung;
     }
 
     public void kiemTraQuyenTruyCapDon(User nguoiDung, Order donHang) {
-        if (donHang == null) throw new ResponseStatusException(
-            HttpStatus.NOT_FOUND,
-            "Không tìm thấy đơn hàng"
-        );
-        if (
-            !nguoiDung.laNhanVien() &&
-            !Long.valueOf(nguoiDung.maSo()).equals(donHang.maNguoiDung())
-        ) {
+        if (donHang == null)
             throw new ResponseStatusException(
-                HttpStatus.FORBIDDEN,
-                "Bạn không có quyền truy cập đơn hàng này"
-            );
+                    HttpStatus.NOT_FOUND,
+                    "Không tìm thấy đơn hàng");
+        if (!nguoiDung.laNhanVien() &&
+                !Long.valueOf(nguoiDung.maSo()).equals(donHang.maNguoiDung())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Bạn không có quyền truy cập đơn hàng này");
         }
     }
 }

@@ -2,6 +2,7 @@ package com.cinesnack.catalog.controller;
 
 import com.cinesnack.account.service.UserService;
 import com.cinesnack.catalog.dto.AdminSnack;
+import com.cinesnack.catalog.repository.KhoThanhPhanCombo.ThanhPhan;
 import com.cinesnack.catalog.service.AdminSnackService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -61,6 +62,16 @@ public class AdminSnackController {
     public List<AdminSnack> danhSach(Principal principal) {
         yeuCauQuanTri(principal);
         return snacks.danhSach();
+    }
+
+    @GetMapping("/combos/{id}/components")
+    public List<com.cinesnack.catalog.repository.KhoThanhPhanCombo.ThanhPhan> thanhPhan(@PathVariable @Positive long id,Principal principal) {
+        yeuCauQuanTri(principal);return snacks.thanhPhan(id);
+    }
+    @PutMapping("/combos/{id}/components")
+    public List<com.cinesnack.catalog.repository.KhoThanhPhanCombo.ThanhPhan> luuThanhPhan(@PathVariable @Positive long id,
+            @RequestBody @NotEmpty @Size(max=100) List<@Valid ThanhPhan> cacPhan,Principal principal) {
+        yeuCauQuanTri(principal);return snacks.luuThanhPhan(id,cacPhan);
     }
 
     @PostMapping("/{kind}")

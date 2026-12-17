@@ -60,11 +60,44 @@ public class TicketCheckInService {
             HttpStatus.CONFLICT,
             "Vé chưa thanh toán, đã in, đã soát hoặc không hợp lệ."
         );
+        khoDuLieu.luuLichSuIn(code.trim(), staff.maSo(), now, null, java.util.UUID.randomUUID().toString());
         return new PrintResult(
             khoDuLieu.timThongTinVe(code.trim()),
             now.atOffset(ZoneOffset.ofHours(7)),
             staff.maSo()
         );
+    }
+
+    @Transactional
+    public PrintResult phatHanhVe(String code, String email, String lyDo, String maYeuCau) {
+        if (maYeuCau == null) maYeuCau = java.util.UUID.randomUUID().toString();
+        if (!maYeuCau.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}") ||
+            (lyDo != null && lyDo.length() > 500)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thông tin yêu cầu in không hợp lệ.");
+        }
+        var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(email);
+        if (!"NHAN_VIEN".equals(nhanVien.vaiTro())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ nhân viên được in vé.");
+        }
+        LocalDateTime luc = LocalDateTime.now(dongHo.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))).withNano(0);
+        if (!khoDuLieu.ghiNhanYeuCauIn(code.trim(), nhanVien.maSo(), luc,
+            lyDo == null ? null : lyDo.trim(), maYeuCau.toLowerCase(java.util.Locale.ROOT))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Vé không hợp lệ, đã soát, đã hủy hoặc chưa thanh toán. In lại cần nhập lý do.");
+        }
+        return new PrintResult(khoDuLieu.timThongTinVe(code.trim()), luc.atOffset(ZoneOffset.ofHours(7)), nhanVien.maSo());
+    }
+
+    @Transactional
+    public java.util.List<PrintResult> phatHanhLoat(java.util.List<String> codes, String email, String lyDo, String maYeuCau) {
+        if (codes.isEmpty() || codes.size() > 100 ||
+            codes.stream().map(c -> c.trim().toUpperCase(java.util.Locale.ROOT)).distinct().count() != codes.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh sách vé không hợp lệ hoặc bị trùng.");
+        }
+        String maChung = maYeuCau == null ? java.util.UUID.randomUUID().toString() : maYeuCau;
+        // Stable lock ordering for overlapping batches from different terminals.
+        return codes.stream().sorted(String.CASE_INSENSITIVE_ORDER)
+            .map(code -> phatHanhVe(code, email, lyDo, maChung)).toList();
     }
 
     @Transactional

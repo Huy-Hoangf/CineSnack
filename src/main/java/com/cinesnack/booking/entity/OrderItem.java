@@ -10,5 +10,10 @@ public record OrderItem(
     @JsonProperty("name") String ten,
     @JsonProperty("quantity") int soLuong,
     @JsonProperty("unitPrice") BigDecimal donGia,
-    @JsonProperty("status") String trangThai
-) {}
+    @JsonProperty("status") String trangThai,
+    @JsonProperty("componentsSnapshot") String thanhPhanLucMua
+) {
+    public OrderItem(long maSo,Long maSanPham,Long maCombo,String ten,int soLuong,BigDecimal donGia,String trangThai) {
+        this(maSo,maSanPham,maCombo,ten,soLuong,donGia,trangThai,null);
+    }
+}

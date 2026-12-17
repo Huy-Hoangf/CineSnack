@@ -16,9 +16,8 @@ public class RegistrationService {
     private final PasswordEncoder encoder;
 
     public RegistrationService(
-        UserRepository repository,
-        PasswordEncoder encoder
-    ) {
+            UserRepository repository,
+            PasswordEncoder encoder) {
         this.repository = repository;
         this.encoder = encoder;
     }
@@ -26,26 +25,21 @@ public class RegistrationService {
     public void dangKy(RegisterRequest yeuCau) {
         String hoTen = yeuCau.hoTen().trim();
         String email = yeuCau.email().trim();
-        if (
-            hoTen.isEmpty() ||
-            yeuCau.matKhau().getBytes(StandardCharsets.UTF_8).length > 72
-        ) {
+        if (hoTen.isEmpty() ||
+                yeuCau.matKhau().getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Họ tên hoặc mật khẩu không hợp lệ"
-            );
+                    HttpStatus.BAD_REQUEST,
+                    "Họ tên hoặc mật khẩu không hợp lệ");
         }
         try {
             repository.taoKhachHang(
-                hoTen,
-                email,
-                encoder.encode(yeuCau.matKhau())
-            );
+                    hoTen,
+                    email,
+                    encoder.encode(yeuCau.matKhau()));
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Email đã được sử dụng"
-            );
+                    HttpStatus.CONFLICT,
+                    "Email đã được sử dụng");
         }
     }
 }

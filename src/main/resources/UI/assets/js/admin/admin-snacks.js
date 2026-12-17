@@ -70,6 +70,43 @@ window.CineSnackAdmin.snacks = (nguCanh) => {
         ),
         nutSua,
       );
+      if (muc.kind === "COMBO") dongTieuDe.append(nut("Thành phần " + muc.name, async () => {
+        const hop = taoPhanTu("dialog");
+        hop.setAttribute("aria-label", "Thành phần " + muc.name);
+        const form = taoPhanTu("form");
+        const ds = taoPhanTu("div");
+        const baoLoi = taoPhanTu("p"); baoLoi.setAttribute("role", "status");
+        const cacSanPham = duLieu.filter(p => p.kind === "PRODUCT");
+        const cacPhan = await CineSnackApi.goi(`/api/admin/snacks/combos/${muc.id}/components`);
+        function themDong(phan = {}) {
+          const dong = taoPhanTu("div", undefined, "workspace-inline");
+          const sanPham = taoPhanTu("select"); sanPham.required = true; sanPham.setAttribute("aria-label", "Sản phẩm thành phần");
+          for (const p of cacSanPham) {
+            const chon = taoPhanTu("option", p.name + (p.status !== "HOAT_DONG" ? " · Ngừng bán" : ""));
+            chon.value = p.id; sanPham.append(chon);
+          }
+          if (phan.productId) sanPham.value = phan.productId;
+          const soLuong = taoPhanTu("input"); soLuong.type = "number"; soLuong.min = "1"; soLuong.max = "100"; soLuong.step = "1"; soLuong.required = true; soLuong.value = phan.quantity || 1;
+          soLuong.setAttribute("aria-label", "Số lượng thành phần");
+          const xoa = taoPhanTu("button", "Bỏ dòng"); xoa.type = "button"; xoa.addEventListener("click", () => dong.remove());
+          dong.append(sanPham, soLuong, xoa); ds.append(dong);
+        }
+        cacPhan.forEach(themDong);
+        const them = taoPhanTu("button", "Thêm thành phần"); them.type = "button"; them.addEventListener("click", () => themDong());
+        const luuPhan = taoPhanTu("button", "Lưu thành phần", "nut"); luuPhan.type = "submit";
+        const dong = taoPhanTu("button", "Đóng"); dong.type = "button"; dong.addEventListener("click", () => hop.close());
+        form.append(taoPhanTu("h2", "Thành phần " + muc.name), taoPhanTu("p", "Combo đã có đơn không được đổi thành phần. Hãy tạo combo mới khi thay đổi nội dung đã bán."), ds, them, luuPhan, dong, baoLoi);
+        form.addEventListener("submit", async e => {
+          e.preventDefault(); luuPhan.disabled = true; baoLoi.textContent = "Đang lưu…";
+          try {
+            const noiDung = [...ds.children].map(d => ({ productId: Number(d.querySelector("select").value), quantity: Number(d.querySelector("input").value) }));
+            await CineSnackApi.goi(`/api/admin/snacks/combos/${muc.id}/components`, { method: "PUT", body: noiDung });
+            thongBao("Đã lưu thành phần combo."); hop.close(); await taiBapNuoc();
+          } catch (loi) { baoLoi.textContent = loi.message; }
+          finally { luuPhan.disabled = false; }
+        });
+        hop.append(form); document.body.append(hop); hop.addEventListener("close", () => hop.remove(), { once: true }); hop.showModal();
+      }));
       hang.append(dongTieuDe, bieuMau);
       for (const [nhan, oNhap] of [
         ["Tên món", ten],
@@ -122,6 +159,8 @@ window.CineSnackAdmin.snacks = (nguCanh) => {
     const sanPham = bieuMauTaoBapNuoc.elements.kind.value === "products";
     layPhanTu("snack-product-type-row").hidden = !sanPham;
     bieuMauTaoBapNuoc.elements.productType.disabled = !sanPham;
+    bieuMauTaoBapNuoc.elements.status.disabled = !sanPham;
+    if (!sanPham) bieuMauTaoBapNuoc.elements.status.value = "NGUNG_HOAT_DONG";
   }
   bieuMauTaoBapNuoc.elements.kind.addEventListener("change", capNhatLoaiBapNuoc);
   capNhatLoaiBapNuoc();

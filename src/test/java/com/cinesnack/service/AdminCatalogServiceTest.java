@@ -69,6 +69,17 @@ class AdminCatalogServiceTest {
     }
 
     @Test
+    void suatDaGhiNhanHuyKhongDuocSuaHoacXoaLichSu() {
+        when(showtimes.khoaSuatChieu(3)).thenReturn(new Catalog.Show(3,1,"Phim",2,"Phòng",
+            yeuCau.startsAt(),yeuCau.startsAt().plusHours(2),yeuCau.price(),"HUY"));
+        when(showtimes.suatChieuCoLichSuHuy(3)).thenReturn(true);
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->dichVu.xoaSuatChieu(3,"admin")).getStatusCode().value());
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->dichVu.luuSuatChieu(3L,yeuCau,"admin")).getStatusCode().value());
+        verify(showtimes,never()).xoaSuatChieu(anyLong());
+        verify(showtimes,never()).capNhatSuatChieu(anyLong(),any(),any(),any());
+    }
+
+    @Test
     void gioTrongTinhTheoThoiLuongPhimVaGioDonPhongThucTe() {
         var ngay = LocalDate.parse("2026-10-15");
         var batDau = OffsetDateTime.parse("2026-10-15T11:42:00+07:00");

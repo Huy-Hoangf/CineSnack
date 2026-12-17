@@ -15,12 +15,13 @@ import tools.jackson.core.JacksonException;
 @Component
 public class GmailEmailClient {
 
-    public enum Result { SENT, FAILED, UNKNOWN }
+    public enum Result {
+        SENT, FAILED, UNKNOWN
+    }
 
     private static final Logger log = LoggerFactory.getLogger(GmailEmailClient.class);
     private static final URI SEND_API = URI.create(
-        "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
-    );
+            "https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
 
     private final GmailOAuthClient oauth;
     private final GmailMessageBuilder messages;
@@ -29,7 +30,7 @@ public class GmailEmailClient {
     @Autowired
     public GmailEmailClient(GmailOAuthClient oauth, GmailMessageBuilder messages) {
         this(oauth, messages,
-            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
     }
 
     GmailEmailClient(GmailOAuthClient oauth, GmailMessageBuilder messages, HttpClient http) {
@@ -39,38 +40,45 @@ public class GmailEmailClient {
     }
 
     public Result guiThu(PaymentConfirmed payment, PaymentEmailDetails details, byte[] pdf) {
+        return guiJson(() -> messages.taoJsonThu(payment, details, pdf), payment.orderCode());
+    }
+
+    public Result guiThongBao(String nguoiNhan, String tieuDe, String noiDung) {
+        return guiJson(() -> messages.taoJsonThuDonGian(nguoiNhan, tieuDe, noiDung), "thong-bao-nghiep-vu");
+    }
+
+    private Result guiJson(java.util.function.Supplier<String> taoJson, String maDoiTuong) {
         String maTruyCap = oauth.maTruyCap();
-        if (maTruyCap == null) return Result.FAILED;
+        if (maTruyCap == null)
+            return Result.FAILED;
 
         HttpRequest yeuCau;
         try {
             yeuCau = HttpRequest.newBuilder(SEND_API)
-                .timeout(Duration.ofSeconds(8))
-                .header("Authorization", "Bearer " + maTruyCap)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(messages.taoJsonThu(payment, details, pdf)))
-                .build();
+                    .timeout(Duration.ofSeconds(8))
+                    .header("Authorization", "Bearer " + maTruyCap)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(taoJson.get()))
+                    .build();
         } catch (JacksonException | IllegalArgumentException e) {
-            log.error("Không chuẩn bị được yêu cầu Gmail cho đơn {}", payment.orderCode());
+            log.error("Không chuẩn bị được yêu cầu Gmail cho đơn {}", maDoiTuong);
             return Result.FAILED;
         }
         try {
             HttpResponse<String> response = http.send(
-                yeuCau,
-                HttpResponse.BodyHandlers.ofString()
-            );
+                    yeuCau,
+                    HttpResponse.BodyHandlers.ofString());
             int status = response.statusCode();
             if (status == 200) {
                 log.info(
-                    "Gmail đã nhận email xác nhận đơn {}",
-                    payment.orderCode()
-                );
+                        "Gmail đã nhận email xác nhận đơn {}",
+                        maDoiTuong);
                 return Result.SENT;
             }
-            log.warn("Gmail trả HTTP {} cho đơn {}", status, payment.orderCode());
+            log.warn("Gmail trả HTTP {} cho đơn {}", status, maDoiTuong);
             return status >= 400 && status < 500 && status != 408 ? Result.FAILED : Result.UNKNOWN;
         } catch (IOException e) {
-            log.warn("Chưa xác định được Gmail đã nhận email cho đơn {}", payment.orderCode());
+            log.warn("Chưa xác định được Gmail đã nhận email cho đơn {}", maDoiTuong);
             return Result.UNKNOWN;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -30,21 +30,29 @@ public class TicketCheckInController {
 
     public record BatchRequest(
         @NotEmpty @Size(max = 100)
-        java.util.List<@NotBlank @Pattern(regexp = "[A-Za-z0-9]{1,30}") String> codes
+        java.util.List<@NotBlank @Pattern(regexp = "[A-Za-z0-9]{1,30}") String> codes,
+        @Size(max = 500) String reason,
+        @Pattern(regexp = "[0-9a-fA-F-]{36}") String requestId
     ) {}
 
     @PostMapping("/issue-batch")
     public java.util.List<TicketCheckInService.PrintResult> phatHanhLoat(
         @Valid @RequestBody BatchRequest yeuCau, Principal user
     ) {
-        return dichVu.phatHanhLoat(yeuCau.codes(), user.getName());
+        return dichVu.phatHanhLoat(yeuCau.codes(), user.getName(), yeuCau.reason(), yeuCau.requestId());
     }
+
+    public record PrintRequest(
+        @NotBlank @Pattern(regexp = "[A-Za-z0-9]{1,30}") String code,
+        @Size(max = 500) String reason,
+        @Pattern(regexp = "[0-9a-fA-F-]{36}") String requestId
+    ) {}
 
     @PostMapping("/issue")
     public TicketCheckInService.PrintResult phatHanhVe(
-        @Valid @RequestBody Request yeuCau,
+        @Valid @RequestBody PrintRequest yeuCau,
         Principal user
     ) {
-        return dichVu.phatHanhVe(yeuCau.code(), user.getName());
+        return dichVu.phatHanhVe(yeuCau.code(), user.getName(), yeuCau.reason(), yeuCau.requestId());
     }
 }

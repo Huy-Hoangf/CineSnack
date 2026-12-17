@@ -15,7 +15,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,7 +91,8 @@ public class PaymentService {
         BigDecimal tienKhachDua,
         String thuDienTu
     ) {
-        if (!dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu).laNhanVien()) {
+        var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+        if (!nhanVien.laNhanVien()) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
                 "Chỉ nhân viên được xác nhận tiền mặt"
@@ -114,7 +114,18 @@ public class PaymentService {
             HttpStatus.NOT_FOUND,
             "Không tìm thấy đơn hàng"
         );
+        if (!khoDonHang.laDonTaiQuay(donHang.maSo())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Chỉ được thu tiền mặt cho đơn tại quầy có thông tin nhân viên tạo đơn");
+        }
         if ("DA_THANH_TOAN".equals(donHang.trangThai())) {
+            Payment daCo = khoThanhToan.timThanhToanThanhCong(donHang.maSo());
+            if (daCo != null && "TIEN_MAT".equals(daCo.phuongThuc())
+                && daCo.soTien().compareTo(donHang.tongTien()) == 0
+                && daCo.nhanVienThanhToanId() != null && daCo.tienKhachDua() != null
+                && daCo.tienThua() != null) {
+                return new Receipt(daCo, daCo.tienThua());
+            }
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "Đơn đã được thanh toán"
@@ -154,104 +165,39 @@ public class PaymentService {
         Payment giaoDich = khoThanhToan.taoThanhToanTienMat(
             donHang.maSo(),
             donHang.tongTien(),
-            hienTai
+            hienTai,
+            nhanVien.maSo(),
+            tienKhachDua,
+            tienThua
         );
         completion.hoanTatThanhToan(donHang, hienTai);
         return new Receipt(giaoDich, tienThua);
     }
 
-    @Transactional
-    public Payment xacNhanChuyenKhoan(
-        String maDonHang,
-        String maGiaoDich,
-        BigDecimal soTienNhan,
-        String thuDienTu
-    ) {
-        if (!dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu).laNhanVien()) {
-            throw new ResponseStatusException(
-                HttpStatus.FORBIDDEN,
-                "Chỉ nhân viên được xác nhận chuyển khoản"
-            );
-        }
-        if (maGiaoDich == null || !maGiaoDich.matches("[A-Za-z0-9_-]{4,100}")) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Mã giao dịch không hợp lệ"
-            );
-        }
-        if (
-            soTienNhan == null ||
-            soTienNhan.signum() <= 0 ||
-            soTienNhan.stripTrailingZeros().scale() > 0
-        ) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Số tiền đã nhận không hợp lệ"
-            );
-        }
-        Order donHang = khoDonHang.timVaKhoa(maDonHang);
-        if (donHang == null) throw new ResponseStatusException(
-            HttpStatus.NOT_FOUND,
-            "Không tìm thấy đơn hàng"
-        );
-        if ("DA_THANH_TOAN".equals(donHang.trangThai())) {
-            Payment daCo = khoThanhToan.timThanhToanThanhCong(donHang.maSo());
-            if (
-                daCo != null &&
-                "CHUYEN_KHOAN".equals(daCo.phuongThuc()) &&
-                maGiaoDich.equals(daCo.maGiaoDich()) &&
-                soTienNhan.compareTo(donHang.tongTien()) == 0 &&
-                daCo.soTien().compareTo(donHang.tongTien()) == 0
-            ) return daCo;
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Đơn đã được thanh toán"
-            );
-        }
-        if (soTienNhan.compareTo(donHang.tongTien()) != 0) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Chuyển khoản phải đúng tổng tiền đơn hàng"
-            );
-        }
-        LocalDateTime hienTai = LocalDateTime.now(dongHo).truncatedTo(
-            ChronoUnit.SECONDS
-        );
-        if (
-            !"CHO_THANH_TOAN".equals(donHang.trangThai()) ||
-            (donHang.hetHanLuc() != null &&
-                !donHang.hetHanLuc().isAfter(hienTai)) ||
-            !khoDonHang.coTheThanhToan(donHang.maSo(), hienTai) ||
-            khoDonHang
-                .tinhTongChiTiet(donHang.maSo())
-                .compareTo(donHang.tongTien()) != 0
-        ) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Đơn không còn được thanh toán"
-            );
-        }
-        Payment giaoDich;
-        try {
-            giaoDich = khoThanhToan.taoThanhToanChuyenKhoan(
-                donHang.maSo(),
-                donHang.tongTien(),
-                maGiaoDich,
-                hienTai
-            );
-        } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Mã giao dịch đã được sử dụng"
-            );
-        }
-        completion.hoanTatThanhToan(donHang, hienTai);
-        return giaoDich;
+    /** API cũ không có chứng từ không được phép làm phát sinh thanh toán. */
+    public Payment xacNhanChuyenKhoan(String maDonHang, String maGiaoDich,
+        BigDecimal soTienNhan, String thuDienTu) {
+        var taiKhoan=dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+        if (!"QUAN_TRI".equals(taiKhoan.vaiTro())) throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN,"Chỉ Admin được xác minh chuyển khoản thủ công.");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            "Cần chứng từ và đầy đủ thông tin xác minh; mã giao dịch nhập tay không phải bằng chứng thanh toán.");
     }
 
     @Transactional
     public boolean xacNhanSePay(String maDon, long idSePay, BigDecimal soTienNhan) {
         return sepay.xacNhanSePay(maDon, idSePay, soTienNhan);
+    }
+
+    @Transactional
+    public void ghiNhanSePayBatThuong(String maDon, long maSePay, BigDecimal soTien, String lyDo) {
+        if (!List.of("SAI_TAI_KHOAN", "SAI_NOI_DUNG").contains(lyDo)) {
+            throw new IllegalArgumentException("Nguyên nhân đối soát không hợp lệ");
+        }
+        var don = khoDonHang.timVaKhoa(maDon);
+        if (khoThanhToan.daNhanSePay(maSePay) || khoThanhToan.daDoiSoatSePay(maSePay)) return;
+        khoThanhToan.luuDoiSoatSePay(maSePay, maDon, soTien,
+            don == null ? null : don.tongTien(), lyDo, LocalDateTime.now(dongHo).withNano(0));
     }
 
     @Transactional(readOnly = true)

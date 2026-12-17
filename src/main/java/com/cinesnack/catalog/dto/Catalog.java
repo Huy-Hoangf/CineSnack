@@ -95,8 +95,11 @@ public final class Catalog {
     public record Food(
         @JsonProperty("id") long maSo,
         @JsonProperty("name") String ten,
-        @JsonProperty("price") BigDecimal gia
-    ) {}
+        @JsonProperty("price") BigDecimal gia,
+        @JsonProperty("components") List<com.cinesnack.catalog.repository.KhoThanhPhanCombo.ThanhPhan> thanhPhan
+    ) {
+        public Food(long maSo,String ten,BigDecimal gia) { this(maSo,ten,gia,List.of()); }
+    }
 
     public record Snacks(
         @JsonProperty("products") List<Food> sanPham,

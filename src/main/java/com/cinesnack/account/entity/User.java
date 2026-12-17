@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record User(
     @JsonProperty("id") long maSo,
     @JsonProperty("email") String thuDienTu,
-    @JsonProperty("passwordHash") String matKhauHash,
+    @JsonProperty(value = "passwordHash", access = JsonProperty.Access.WRITE_ONLY) String matKhauHash,
     @JsonProperty("role") String vaiTro,
     @JsonProperty("status") String trangThai
 ) {

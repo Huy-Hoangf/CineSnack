@@ -23,8 +23,21 @@ public class OrderService {
     public record Details(
         @JsonProperty("order") Order donHang,
         @JsonProperty("tickets") List<Ticket> dsVe,
-        @JsonProperty("snacks") List<OrderItem> dsBapNuoc
-    ) {}
+        @JsonProperty("snacks") List<OrderItem> dsBapNuoc,
+        @JsonProperty("paymentReview") String trangThaiDoiSoat,
+        @JsonProperty("salesSource") OrderRepository.NguonTaoDon nguonTaoDon,
+        @JsonProperty("orderNotifications") List<com.cinesnack.notification.KhoThongBaoDonHang.ThongBao> dsThongBao
+    ) {
+        public Details(Order donHang,List<Ticket> dsVe,List<OrderItem> dsBapNuoc,String trangThaiDoiSoat,OrderRepository.NguonTaoDon nguonTaoDon) {
+            this(donHang,dsVe,dsBapNuoc,trangThaiDoiSoat,nguonTaoDon,List.of());
+        }
+        public Details(Order donHang, List<Ticket> dsVe, List<OrderItem> dsBapNuoc, String trangThaiDoiSoat) {
+            this(donHang, dsVe, dsBapNuoc, trangThaiDoiSoat, null);
+        }
+        public Details(Order donHang, List<Ticket> dsVe, List<OrderItem> dsBapNuoc) {
+            this(donHang, dsVe, dsBapNuoc, null);
+        }
+    }
 
     private final OrderRepository khoDonHang;
     private final UserService dichVuNguoiDung;
@@ -56,12 +69,19 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "Tài khoản quản trị và nhân viên không được đặt vé online");
         }
-        return taoDonHang(yeuCau, nguoiDung.maSo(), emailBatBuoc(yeuCau), true);
+        return taoDonCoMaYeuCau(yeuCau, nguoiDung.maSo(), emailBatBuoc(yeuCau), true, "KHACH:" + nguoiDung.maSo(), null);
     }
 
     @Transactional
     public Order taoDonKhach(CreateOrderRequest yeuCau) {
-        return taoDonHang(yeuCau, null, emailBatBuoc(yeuCau), true);
+        if (yeuCau.maYeuCau() != null) throw loiDuLieu("Yêu cầu tạo đơn khách cần phiên hợp lệ.");
+        return taoDonHang(yeuCau, null, emailBatBuoc(yeuCau), true, null);
+    }
+
+    @Transactional
+    public Order taoDonKhach(CreateOrderRequest yeuCau, String maPhamViPhien) {
+        if (maPhamViPhien == null || maPhamViPhien.isBlank()) throw loiDuLieu("Phiên khách không hợp lệ.");
+        return taoDonCoMaYeuCau(yeuCau, null, emailBatBuoc(yeuCau), true, "KHACH_VANG:" + maPhamViPhien, null);
     }
 
     @Transactional
@@ -69,23 +89,59 @@ public class OrderService {
         CreateOrderRequest yeuCau,
         String thuDienTuNhanVien
     ) {
-        if (
-            !"NHAN_VIEN".equals(
-                dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTuNhanVien).vaiTro()
-            )
-        ) {
+        var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTuNhanVien);
+        if (!"NHAN_VIEN".equals(nhanVien.vaiTro())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
                 "Chỉ nhân viên được tạo đơn tại quầy"
             );
         }
         String email = yeuCau.thuDienTu();
-        return taoDonHang(
+        return taoDonCoMaYeuCau(
             yeuCau,
             null,
             email == null || email.isBlank() ? null : email,
-            false
+            false,
+            "QUAY:" + nhanVien.maSo(),
+            nhanVien.maSo()
         );
+    }
+
+    private Order taoDonCoMaYeuCau(CreateOrderRequest yeuCau, Long maNguoiDung,
+        String emailNhanVe, boolean laDonOnline, String phamVi, Long nhanVienTaoId) {
+        if (yeuCau.maYeuCau() == null) return taoDonHang(yeuCau, maNguoiDung, emailNhanVe, laDonOnline, nhanVienTaoId);
+        String dauVanTay = dauVanTayYeuCau(yeuCau);
+        var daTao = khoDonHang.timYeuCauDaKhoa(phamVi, yeuCau.maYeuCau());
+        if (daTao != null) {
+            if (!dauVanTay.equals(daTao.dauVanTay())) throw loiXungDot(
+                "Mã yêu cầu đã dùng cho giỏ khác. Hãy xác nhận tạo giỏ mới."
+            );
+            return daTao.donHang();
+        }
+        var donHang = taoDonHang(yeuCau, maNguoiDung, emailNhanVe, laDonOnline, nhanVienTaoId);
+        khoDonHang.luuMaYeuCau(donHang.maSo(), phamVi, yeuCau.maYeuCau(), dauVanTay);
+        return donHang;
+    }
+
+    public static String dauVanTayYeuCau(CreateOrderRequest yeuCau) {
+        String noiDung = String.join("|",
+            Base64.getEncoder().encodeToString(Objects.toString(yeuCau.thuDienTu(), "").trim()
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+            Objects.toString(yeuCau.maSuatChieu(), ""),
+            yeuCau.dsMaGhe().stream().sorted().toList().toString(),
+            yeuCau.dsBapNuoc().stream().map(muc -> muc.maSanPham() + ":" + muc.soLuong()).sorted().toList().toString(),
+            yeuCau.dsCombo().stream().map(muc -> muc.maCombo() + ":" + muc.soLuong()).sorted().toList().toString(),
+            Objects.toString(yeuCau.maGiamGia(), "").toUpperCase(Locale.ROOT));
+        return bamSha256(noiDung);
+    }
+
+    public static String bamSha256(String noiDung) {
+        try {
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(noiDung.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException loi) {
+            throw new IllegalStateException("Thiếu SHA-256", loi);
+        }
     }
 
     private String emailBatBuoc(CreateOrderRequest yeuCau) {
@@ -99,7 +155,8 @@ public class OrderService {
         CreateOrderRequest yeuCau,
         Long maNguoiDung,
         String emailNhanVe,
-        boolean laDonOnline
+        boolean laDonOnline,
+        Long nhanVienTaoId
     ) {
         if (!laDonOnline && yeuCau.maGiamGia() != null)
             throw loiDuLieu("Mã giảm giá chỉ áp dụng cho đơn online.");
@@ -124,6 +181,7 @@ public class OrderService {
             hetHan,
             hienTai
         );
+        khoDonHang.luuNguonTaoDon(maSo, laDonOnline ? "ONLINE" : "TAI_QUAY", nhanVienTaoId);
         if (quote.hangThanhVien() != null || quote.discount().signum() > 0)
             khoDonHang.luuUuDai(maSo, quote.maGiamGiaApDung(), quote.discount(), quote.hangThanhVien());
         for (long maGhe : yeuCau.dsMaGhe())

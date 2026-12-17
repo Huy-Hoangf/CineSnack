@@ -20,10 +20,40 @@ IF OBJECT_ID(N'VE',N'U') IS NOT NULL AND
     OR OBJECT_ID(N'HOA_DON_VE',N'U') IS NULL OR OBJECT_ID(N'HOA_DON_BONG_NUOC',N'U') IS NULL)
     THROW 50010, N'Schema hiện có chưa tương thích hóa đơn tách; chưa thay đổi dữ liệu.', 1;
 
+-- Không tự chuyển đổi hoặc xóa hóa đơn legacy để đoán lại lịch sử đơn hàng.
+IF OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL AND
+   (COL_LENGTH('dbo.VE','don_hang_id') IS NULL
+    OR COL_LENGTH('dbo.CHI_TIET_HOA_DON_BONG_NUOC','don_hang_id') IS NULL
+    OR EXISTS (SELECT 1 FROM sys.columns
+        WHERE (object_id=OBJECT_ID(N'dbo.VE') AND name=N'hoa_don_ve_id'
+            OR object_id=OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC') AND name=N'hoa_don_bong_nuoc_id')
+          AND is_nullable=0))
+    THROW 50021, N'Schema legacy cần đối chiếu thủ công từ bản sao lưu; chưa thay đổi dữ liệu. Kiểm tra don_hang_id và tính nullable của liên kết hóa đơn.', 1;
+
+-- Preflight trước transaction: xuất mã bản ghi cần đối chiếu, không sửa bằng suy đoán.
+IF OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL
+    EXEC sys.sp_executesql N'
+IF EXISTS (SELECT 1 FROM VE v LEFT JOIN HOA_DON_VE h ON h.hoa_don_ve_id=v.hoa_don_ve_id
+    WHERE v.hoa_don_ve_id IS NOT NULL AND (h.hoa_don_ve_id IS NULL OR h.don_hang_id<>v.don_hang_id))
+BEGIN
+    SELECT v.ve_id,v.don_hang_id,v.hoa_don_ve_id,h.don_hang_id AS don_hang_hoa_don
+    FROM VE v LEFT JOIN HOA_DON_VE h ON h.hoa_don_ve_id=v.hoa_don_ve_id
+    WHERE v.hoa_don_ve_id IS NOT NULL AND (h.hoa_don_ve_id IS NULL OR h.don_hang_id<>v.don_hang_id);
+    THROW 50022, N''Vé liên kết hóa đơn không cùng đơn; cần đối chiếu thủ công.'', 1;
+END;
+IF EXISTS (SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC c LEFT JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
+    WHERE c.hoa_don_bong_nuoc_id IS NOT NULL AND (h.hoa_don_bong_nuoc_id IS NULL OR h.don_hang_id<>c.don_hang_id))
+BEGIN
+    SELECT c.chi_tiet_id,c.don_hang_id,c.hoa_don_bong_nuoc_id,h.don_hang_id AS don_hang_hoa_don
+    FROM CHI_TIET_HOA_DON_BONG_NUOC c LEFT JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
+    WHERE c.hoa_don_bong_nuoc_id IS NOT NULL AND (h.hoa_don_bong_nuoc_id IS NULL OR h.don_hang_id<>c.don_hang_id);
+    THROW 50023, N''Bắp nước liên kết hóa đơn không cùng đơn; cần đối chiếu thủ công.'', 1;
+END;';
+
 -- NULL: nạp cơ bản khi tạo schema lần đầu. 1: nạp thêm dữ liệu mẫu còn thiếu. 0: bỏ qua.
-DECLARE @TaoDuLieuDemo bit = 1;
+DECLARE @TaoDuLieuDemo bit = NULL;
 -- 1: thêm lịch demo từ hôm nay đến 30 ngày tới, giữ nguyên các suất hiện có.
-DECLARE @TaoLichDemoMoRong bit = 1;
+DECLARE @TaoLichDemoMoRong bit = 0;
 IF @TaoDuLieuDemo IS NULL
     SET @TaoDuLieuDemo = CASE WHEN OBJECT_ID(N'dbo.DON_HANG', N'U') IS NULL THEN 1 ELSE 0 END;
 
@@ -31,148 +61,8 @@ BEGIN TRY
     BEGIN TRANSACTION;
 
     RAISERROR(N'[1/7] Kiem tra cau truc hoa don cu', 10, 1) WITH NOWAIT;
-    -- 1. Chuyển hóa đơn cũ còn dùng liên kết trước thanh toán.
-    IF OBJECT_ID(N'dbo.VE', N'U') IS NOT NULL
-       AND OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC', N'U') IS NOT NULL
-       AND (COL_LENGTH('dbo.VE', 'don_hang_id') IS NULL
-         OR COL_LENGTH('dbo.CHI_TIET_HOA_DON_BONG_NUOC', 'don_hang_id') IS NULL
-         OR EXISTS (
-             SELECT 1 FROM sys.columns
-             WHERE (object_id = OBJECT_ID(N'dbo.VE') AND name = N'hoa_don_ve_id'
-                 OR object_id = OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC') AND name = N'hoa_don_bong_nuoc_id')
-               AND is_nullable = 0
-         ))
-    BEGIN
-        EXEC sys.sp_executesql N'
-IF COL_LENGTH(''VE'', ''don_hang_id'') IS NULL
-        ALTER TABLE VE ADD don_hang_id BIGINT NULL;
-IF COL_LENGTH(''CHI_TIET_HOA_DON_BONG_NUOC'', ''don_hang_id'') IS NULL
-        ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD don_hang_id BIGINT NULL;
-
-EXEC sp_executesql N''UPDATE v SET don_hang_id=h.don_hang_id
-        FROM VE v JOIN HOA_DON_VE h ON h.hoa_don_ve_id=v.hoa_don_ve_id
-        WHERE v.don_hang_id IS NULL'';
-EXEC sp_executesql N''UPDATE c SET don_hang_id=h.don_hang_id
-        FROM CHI_TIET_HOA_DON_BONG_NUOC c
-        JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-        WHERE c.don_hang_id IS NULL'';
-EXEC sp_executesql N''IF EXISTS (SELECT 1 FROM VE WHERE don_hang_id IS NULL) OR
-        EXISTS (SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE don_hang_id IS NULL)
-        THROW 50020, N''''Chi tiết không có đơn hàng; không thể nâng cấp.'''', 1'';
-
--- Cột hóa đơn trở thành liên kết tùy chọn trước khi thanh toán.
-DECLARE @fk sysname, @sql nvarchar(max);
-DECLARE fk_ticket_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT fk.name
-        FROM sys.foreign_keys fk
-        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id
-        WHERE fk.parent_object_id=OBJECT_ID(''VE'')
-          AND COL_NAME(fkc.parent_object_id,fkc.parent_column_id)=''hoa_don_ve_id'';
-OPEN fk_ticket_cursor;
-FETCH NEXT FROM fk_ticket_cursor INTO @fk;
-WHILE @@FETCH_STATUS = 0
-BEGIN
-        SET @sql=N''ALTER TABLE VE DROP CONSTRAINT ''+QUOTENAME(@fk);
-        EXEC sp_executesql @sql;
-        FETCH NEXT FROM fk_ticket_cursor INTO @fk;
-END;
-CLOSE fk_ticket_cursor;
-DEALLOCATE fk_ticket_cursor;
-
-DECLARE fk_food_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT fk.name
-        FROM sys.foreign_keys fk
-        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id
-        WHERE fk.parent_object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'')
-          AND COL_NAME(fkc.parent_object_id,fkc.parent_column_id)=''hoa_don_bong_nuoc_id'';
-OPEN fk_food_cursor;
-FETCH NEXT FROM fk_food_cursor INTO @fk;
-WHILE @@FETCH_STATUS = 0
-BEGIN
-        SET @sql=N''ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC DROP CONSTRAINT ''+QUOTENAME(@fk);
-        EXEC sp_executesql @sql;
-        FETCH NEXT FROM fk_food_cursor INTO @fk;
-END;
-CLOSE fk_food_cursor;
-DEALLOCATE fk_food_cursor;
-
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''VE'') AND name=''IX_VE_HOA_DON'')
-        DROP INDEX IX_VE_HOA_DON ON VE;
-IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''IX_BONG_NUOC_HOA_DON'')
-        DROP INDEX IX_BONG_NUOC_HOA_DON ON CHI_TIET_HOA_DON_BONG_NUOC;
-
-IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(''VE'') AND name=''hoa_don_ve_id'' AND is_nullable=0)
-        ALTER TABLE VE ALTER COLUMN hoa_don_ve_id BIGINT NULL;
-IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''hoa_don_bong_nuoc_id'' AND is_nullable=0)
-        ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ALTER COLUMN hoa_don_bong_nuoc_id BIGINT NULL;
-
-UPDATE v SET hoa_don_ve_id=NULL FROM VE v
-JOIN HOA_DON_VE h ON h.hoa_don_ve_id=v.hoa_don_ve_id
-WHERE h.trang_thai<>''DA_THANH_TOAN'';
-UPDATE c SET hoa_don_bong_nuoc_id=NULL FROM CHI_TIET_HOA_DON_BONG_NUOC c
-JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-WHERE h.trang_thai<>''DA_THANH_TOAN'';
-DELETE FROM HOA_DON_VE WHERE trang_thai<>''DA_THANH_TOAN'';
-DELETE FROM HOA_DON_BONG_NUOC WHERE trang_thai<>''DA_THANH_TOAN'';
-
-DECLARE @bang sysname, @kiemTra sysname;
-DECLARE check_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT OBJECT_NAME(parent_object_id), name
-        FROM sys.check_constraints
-        WHERE parent_object_id IN (OBJECT_ID(''HOA_DON_VE''),OBJECT_ID(''HOA_DON_BONG_NUOC''))
-          AND definition LIKE ''%trang_thai%'';
-OPEN check_cursor;
-FETCH NEXT FROM check_cursor INTO @bang,@kiemTra;
-WHILE @@FETCH_STATUS = 0
-BEGIN
-        SET @sql=N''ALTER TABLE ''+QUOTENAME(@bang)+N'' DROP CONSTRAINT ''+QUOTENAME(@kiemTra);
-        EXEC sp_executesql @sql;
-        FETCH NEXT FROM check_cursor INTO @bang,@kiemTra;
-END;
-CLOSE check_cursor;
-DEALLOCATE check_cursor;
-DECLARE default_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT OBJECT_NAME(dc.parent_object_id), dc.name
-        FROM sys.default_constraints dc
-        JOIN sys.columns c ON c.object_id=dc.parent_object_id AND c.column_id=dc.parent_column_id
-        WHERE dc.parent_object_id IN (OBJECT_ID(''HOA_DON_VE''),OBJECT_ID(''HOA_DON_BONG_NUOC''))
-          AND c.name=''trang_thai'';
-OPEN default_cursor;
-FETCH NEXT FROM default_cursor INTO @bang,@kiemTra;
-WHILE @@FETCH_STATUS = 0
-BEGIN
-        SET @sql=N''ALTER TABLE ''+QUOTENAME(@bang)+N'' DROP CONSTRAINT ''+QUOTENAME(@kiemTra);
-        EXEC sp_executesql @sql;
-        FETCH NEXT FROM default_cursor INTO @bang,@kiemTra;
-END;
-CLOSE default_cursor;
-DEALLOCATE default_cursor;
-ALTER TABLE HOA_DON_VE ADD CONSTRAINT DF_HOA_DON_VE_DA_THANH_TOAN DEFAULT ''DA_THANH_TOAN'' FOR trang_thai;
-ALTER TABLE HOA_DON_BONG_NUOC ADD CONSTRAINT DF_HOA_DON_BONG_DA_THANH_TOAN DEFAULT ''DA_THANH_TOAN'' FOR trang_thai;
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_HOA_DON_VE_CHI_DA_THANH_TOAN'')
-        ALTER TABLE HOA_DON_VE ADD CONSTRAINT CK_HOA_DON_VE_CHI_DA_THANH_TOAN CHECK(trang_thai=''DA_THANH_TOAN'');
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_HOA_DON_BONG_CHI_DA_THANH_TOAN'')
-        ALTER TABLE HOA_DON_BONG_NUOC ADD CONSTRAINT CK_HOA_DON_BONG_CHI_DA_THANH_TOAN CHECK(trang_thai=''DA_THANH_TOAN'');
-
-IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N''VE'') AND name = N''don_hang_id'' AND is_nullable = 1)
-        EXEC sp_executesql N''ALTER TABLE VE ALTER COLUMN don_hang_id BIGINT NOT NULL'';
-IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N''CHI_TIET_HOA_DON_BONG_NUOC'')
-        AND name = N''don_hang_id'' AND is_nullable = 1)
-        EXEC sp_executesql N''ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ALTER COLUMN don_hang_id BIGINT NOT NULL'';
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_VE_DON_HANG'')
-        EXEC sp_executesql N''ALTER TABLE VE ADD CONSTRAINT FK_VE_DON_HANG FOREIGN KEY(don_hang_id) REFERENCES DON_HANG(don_hang_id)'';
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_BONG_NUOC_DON_HANG'')
-        EXEC sp_executesql N''ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD CONSTRAINT FK_BONG_NUOC_DON_HANG FOREIGN KEY(don_hang_id) REFERENCES DON_HANG(don_hang_id)'';
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_VE_HOA_DON_VE'')
-        ALTER TABLE VE ADD CONSTRAINT FK_VE_HOA_DON_VE FOREIGN KEY(hoa_don_ve_id) REFERENCES HOA_DON_VE(hoa_don_ve_id);
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=''FK_BONG_NUOC_HOA_DON'')
-        ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD CONSTRAINT FK_BONG_NUOC_HOA_DON FOREIGN KEY(hoa_don_bong_nuoc_id) REFERENCES HOA_DON_BONG_NUOC(hoa_don_bong_nuoc_id);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''VE'') AND name=''IX_VE_HOA_DON'')
-        CREATE INDEX IX_VE_HOA_DON ON VE(hoa_don_ve_id);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''IX_BONG_NUOC_HOA_DON'')
-        CREATE INDEX IX_BONG_NUOC_HOA_DON ON CHI_TIET_HOA_DON_BONG_NUOC(hoa_don_bong_nuoc_id);
-';
-    END;
+    -- Schema legacy không tương thích đã bị chặn ở preflight phía trên.
+    -- Không xóa hóa đơn hoặc suy đoán lại quan hệ đơn hàng để chuyển đổi tự động.
 
     RAISERROR(N'[2/7] Chuan hoa trang thai', 10, 1) WITH NOWAIT;
     -- 2. Chuẩn hóa trạng thái cũ trước khi tạo các CHECK mới.
@@ -678,11 +568,27 @@ IF NOT EXISTS (
 CREATE INDEX IX_SUAT_CHIEU_PHONG_THOI_GIAN ON SUAT_CHIEU (phong_id, bat_dau) INCLUDE (ket_thuc, trang_thai);
 ');
 
+    -- P1-05: Rang buoc hoa don cung don hang.
+    -- Biên dịch sau khi cả bảng và cột mới đã tồn tại; tất cả nằm trong transaction gốc.
+    EXEC sys.sp_executesql N'
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID(''HOA_DON_VE'') AND name=''UQ_HOA_DON_VE_DON_HANG'')
+    ALTER TABLE HOA_DON_VE ADD CONSTRAINT UQ_HOA_DON_VE_DON_HANG UNIQUE(hoa_don_ve_id,don_hang_id);
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID(''HOA_DON_BONG_NUOC'') AND name=''UQ_HOA_DON_BONG_DON_HANG'')
+    ALTER TABLE HOA_DON_BONG_NUOC ADD CONSTRAINT UQ_HOA_DON_BONG_DON_HANG UNIQUE(hoa_don_bong_nuoc_id,don_hang_id);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID(''VE'') AND name=''FK_VE_HOA_DON_CUNG_DON'')
+    ALTER TABLE VE WITH CHECK ADD CONSTRAINT FK_VE_HOA_DON_CUNG_DON FOREIGN KEY(hoa_don_ve_id,don_hang_id) REFERENCES HOA_DON_VE(hoa_don_ve_id,don_hang_id);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID(''CHI_TIET_HOA_DON_BONG_NUOC'') AND name=''FK_BONG_HOA_DON_CUNG_DON'')
+    ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC WITH CHECK ADD CONSTRAINT FK_BONG_HOA_DON_CUNG_DON FOREIGN KEY(hoa_don_bong_nuoc_id,don_hang_id) REFERENCES HOA_DON_BONG_NUOC(hoa_don_bong_nuoc_id,don_hang_id);
+ALTER TABLE VE WITH CHECK CHECK CONSTRAINT FK_VE_HOA_DON_CUNG_DON;
+ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC WITH CHECK CHECK CONSTRAINT FK_BONG_HOA_DON_CUNG_DON;
+';
+    -- Ket thuc P1-05.
+
     RAISERROR(N'[3.1/7] Dang tao trigger', 10, 1) WITH NOWAIT;
     EXEC(N'USE [CineSnack];
-IF OBJECT_ID(N''TR_SUAT_CHIEU_KHONG_TRUNG_GIO'') IS NULL EXEC(N''
+EXEC(N''
 
-CREATE
+CREATE OR ALTER
 TRIGGER TR_SUAT_CHIEU_KHONG_TRUNG_GIO ON SUAT_CHIEU AFTER
 INSERT
 ,
@@ -701,8 +607,8 @@ IF EXISTS (
             INDEX (IX_SUAT_CHIEU_PHONG_THOI_GIAN)
         ) ON s.phong_id = i.phong_id
         AND s.suat_chieu_id <> i.suat_chieu_id
-        AND s.bat_dau < i.ket_thuc
-        AND s.ket_thuc > i.bat_dau
+        AND s.bat_dau < DATEADD(MINUTE,15,i.ket_thuc)
+        AND s.ket_thuc > DATEADD(MINUTE,-15,i.bat_dau)
     WHERE
         i.trang_thai <> ''''HUY''''
         AND s.trang_thai <> ''''HUY''''
@@ -716,13 +622,14 @@ END;
 
     RAISERROR(N'[3.2/7] Dang tao procedure SOAT_VE', 10, 1) WITH NOWAIT;
     EXEC(N'USE [CineSnack];
-IF OBJECT_ID(N''SOAT_VE'') IS NULL EXEC(N''
+EXEC(N''
 
-CREATE PROCEDURE SOAT_VE @ma_ve VARCHAR(30),
+CREATE OR ALTER PROCEDURE SOAT_VE @ma_ve VARCHAR(30),
 @nhan_vien_id BIGINT AS BEGIN
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-DECLARE @luc_soat DATETIME2(0) = SYSDATETIME();
+DECLARE @luc_soat DATETIME2(0) = CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE ''''SE Asia Standard Time'''');
+DECLARE @gioi_han INT = (SELECT gioi_han_soat_muon_phut FROM CHINH_SACH_RAP WHERE chinh_sach_id=1);
 IF NOT EXISTS (
     SELECT
         1
@@ -747,7 +654,7 @@ WITH
     (UPDLOCK, HOLDLOCK) ON h.hoa_don_ve_id = v.hoa_don_ve_id
     JOIN DON_HANG AS d
 WITH
-    (UPDLOCK, HOLDLOCK) ON d.don_hang_id = h.don_hang_id
+    (UPDLOCK, HOLDLOCK) ON d.don_hang_id = h.don_hang_id AND d.don_hang_id=v.don_hang_id
     JOIN SUAT_CHIEU AS s
 WITH
     (UPDLOCK, HOLDLOCK) ON s.suat_chieu_id = v.suat_chieu_id
@@ -758,7 +665,8 @@ WHERE
     AND d.trang_thai = ''''DA_THANH_TOAN''''
     AND s.trang_thai IN (''''SAP_CHIEU'''', ''''DANG_CHIEU'''')
     AND @luc_soat >= DATEADD(MINUTE, -30, s.bat_dau)
-    AND @luc_soat < s.ket_thuc;
+    AND @luc_soat < s.ket_thuc
+    AND (@gioi_han IS NULL OR @luc_soat <= DATEADD(MINUTE,@gioi_han,s.bat_dau));
 IF @@ROWCOUNT = 0 BEGIN THROW 50003,
 N''''Ve khong hop le, da soat, chua thanh toan hoac ngoai gio soat.'''',
 1;
@@ -778,14 +686,14 @@ END;
 
     RAISERROR(N'[3.3/7] Dang tao procedure NHAN_BONG_NUOC', 10, 1) WITH NOWAIT;
     EXEC(N'USE [CineSnack];
-IF OBJECT_ID(N''NHAN_BONG_NUOC'') IS NULL EXEC(N''
+EXEC(N''
 
-CREATE PROCEDURE NHAN_BONG_NUOC @ma_hoa_don VARCHAR(30),
+CREATE OR ALTER PROCEDURE NHAN_BONG_NUOC @ma_hoa_don VARCHAR(30),
 @chi_tiet_id BIGINT,
 @nhan_vien_id BIGINT AS BEGIN
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-DECLARE @luc_nhan DATETIME2(0) = SYSDATETIME();
+DECLARE @luc_nhan DATETIME2(0) = CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE ''''SE Asia Standard Time'''');
 IF NOT EXISTS (
     SELECT
         1
@@ -810,7 +718,7 @@ WITH
     (UPDLOCK, HOLDLOCK) ON h.hoa_don_bong_nuoc_id = ct.hoa_don_bong_nuoc_id
     JOIN DON_HANG AS d
 WITH
-    (UPDLOCK, HOLDLOCK) ON d.don_hang_id = h.don_hang_id
+    (UPDLOCK, HOLDLOCK) ON d.don_hang_id = h.don_hang_id AND d.don_hang_id=ct.don_hang_id
 WHERE
     ct.chi_tiet_id = @chi_tiet_id
     AND h.ma_hoa_don = @ma_hoa_don
@@ -886,63 +794,6 @@ IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
 EXEC(N''ALTER TABLE VE ADD CONSTRAINT CK_VE_IN CHECK ((in_ve_luc IS NULL AND nhan_vien_in_id IS NULL)
 OR (in_ve_luc IS NOT NULL AND nhan_vien_in_id IS NOT NULL));'');
 
-EXEC(N''UPDATE h
-SET email_nhan = d.email_nhan_ve,
-    phat_hanh_luc = COALESCE(h.phat_hanh_luc, t.luc)
-FROM
-    HOA_DON_VE h
-    JOIN DON_HANG d ON d.don_hang_id = h.don_hang_id
-    OUTER APPLY (
-        SELECT
-            MAX(thanh_toan_luc) luc
-        FROM
-            THANH_TOAN
-        WHERE
-            don_hang_id = d.don_hang_id
-            AND trang_thai = ''''THANH_CONG''''
-    ) t
-WHERE
-    h.email_nhan IS NULL
-    AND (d.email_nhan_ve IS NOT NULL OR (h.phat_hanh_luc IS NULL AND t.luc IS NOT NULL))
-'');
-EXEC(N''UPDATE h
-SET email_nhan = d.email_nhan_ve,
-    phat_hanh_luc = COALESCE(h.phat_hanh_luc, t.luc)
-FROM
-    HOA_DON_BONG_NUOC h
-    JOIN DON_HANG d ON d.don_hang_id = h.don_hang_id
-    OUTER APPLY (
-        SELECT
-            MAX(thanh_toan_luc) luc
-        FROM
-            THANH_TOAN
-        WHERE
-            don_hang_id = d.don_hang_id
-            AND trang_thai = ''''THANH_CONG''''
-    ) t
-WHERE
-    h.email_nhan IS NULL
-    AND (d.email_nhan_ve IS NOT NULL OR (h.phat_hanh_luc IS NULL AND t.luc IS NOT NULL))
-'');
-EXEC(N''UPDATE v
-SET mo_ta_luc_mua = CONCAT(
-        p.ten_phim,
-        N'''' | '''',
-        r.ten_phong,
-        N'''' | '''',
-        g.ma_ghe,
-        N'''' | '''',
-        CONVERT(VARCHAR(19), s.bat_dau, 120)
-    )
-FROM
-    VE v
-    JOIN SUAT_CHIEU s ON s.suat_chieu_id = v.suat_chieu_id
-    JOIN PHIM p ON p.phim_id = s.phim_id
-    JOIN PHONG_CHIEU r ON r.phong_id = s.phong_id
-    JOIN GHE g ON g.ghe_id = v.ghe_id
-WHERE
-    v.mo_ta_luc_mua IS NULL
-'');
 IF NOT EXISTS (
     SELECT
         1
@@ -1075,6 +926,317 @@ END CATCH;
             nhan_luc DATETIME2(0) NOT NULL
         );
 
+    -- Nâng cấp danh sách nguyên nhân sau khi kiểm tra dữ liệu đang có.
+    EXEC(N'
+        IF EXISTS (SELECT 1 FROM dbo.SEPAY_DOI_SOAT WHERE ly_do NOT IN (
+            ''KHONG_TIM_THAY_DON'',''DON_DA_THANH_TOAN'',''HET_HAN'',
+            ''DON_KHONG_CHO_THANH_TOAN'',''SAI_SO_TIEN'',''CHI_TIET_KHONG_KHOP'',
+            ''SAI_TAI_KHOAN'',''SAI_NOI_DUNG''))
+            THROW 50041,N''Có nguyên nhân đối soát chưa được hỗ trợ; cần kiểm tra trước khi nâng cấp.'',1;
+        DECLARE @rangBuocLyDoSePay SYSNAME, @lenhLyDoSePay NVARCHAR(MAX);
+        DECLARE rangBuocSePay CURSOR LOCAL FAST_FORWARD FOR
+            SELECT name FROM sys.check_constraints
+            WHERE parent_object_id=OBJECT_ID(N''dbo.SEPAY_DOI_SOAT'')
+              AND CHARINDEX(N''ly_do'',definition)>0
+              AND (name<>N''CK_SEPAY_LY_DO'' OR CHARINDEX(N''SAI_NOI_DUNG'',definition)=0);
+        OPEN rangBuocSePay;
+        FETCH NEXT FROM rangBuocSePay INTO @rangBuocLyDoSePay;
+        WHILE @@FETCH_STATUS=0
+        BEGIN
+            SET @lenhLyDoSePay=N''ALTER TABLE dbo.SEPAY_DOI_SOAT DROP CONSTRAINT ''+QUOTENAME(@rangBuocLyDoSePay);
+            EXEC sys.sp_executesql @lenhLyDoSePay;
+            FETCH NEXT FROM rangBuocSePay INTO @rangBuocLyDoSePay;
+        END;
+        CLOSE rangBuocSePay;
+        DEALLOCATE rangBuocSePay;
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+            WHERE parent_object_id=OBJECT_ID(N''dbo.SEPAY_DOI_SOAT'') AND name=N''CK_SEPAY_LY_DO'')
+        ALTER TABLE dbo.SEPAY_DOI_SOAT WITH CHECK ADD CONSTRAINT CK_SEPAY_LY_DO CHECK (ly_do IN (
+            ''KHONG_TIM_THAY_DON'',''DON_DA_THANH_TOAN'',''HET_HAN'',
+            ''DON_KHONG_CHO_THANH_TOAN'',''SAI_SO_TIEN'',''CHI_TIET_KHONG_KHOP'',
+            ''SAI_TAI_KHOAN'',''SAI_NOI_DUNG''));
+    ');
+
+    IF COL_LENGTH('dbo.DON_HANG','ma_yeu_cau') IS NULL
+        ALTER TABLE dbo.DON_HANG ADD ma_yeu_cau VARCHAR(64) NULL;
+    IF COL_LENGTH('dbo.DON_HANG','pham_vi_yeu_cau') IS NULL
+        ALTER TABLE dbo.DON_HANG ADD pham_vi_yeu_cau VARCHAR(80) NULL;
+    IF COL_LENGTH('dbo.DON_HANG','dau_van_tay_yeu_cau') IS NULL
+        ALTER TABLE dbo.DON_HANG ADD dau_van_tay_yeu_cau VARCHAR(64) NULL;
+    EXEC(N'
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(''dbo.DON_HANG'') AND name=''UX_DON_HANG_YEU_CAU'')
+        CREATE UNIQUE INDEX UX_DON_HANG_YEU_CAU ON DON_HANG(pham_vi_yeu_cau,ma_yeu_cau) WHERE ma_yeu_cau IS NOT NULL;
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_DON_HANG_YEU_CAU'')
+        ALTER TABLE DON_HANG WITH CHECK ADD CONSTRAINT CK_DON_HANG_YEU_CAU CHECK (
+          (ma_yeu_cau IS NULL AND pham_vi_yeu_cau IS NULL AND dau_van_tay_yeu_cau IS NULL) OR
+          (ma_yeu_cau IS NOT NULL AND pham_vi_yeu_cau IS NOT NULL AND dau_van_tay_yeu_cau IS NOT NULL));
+    ');
+    IF OBJECT_ID(N'dbo.LICH_SU_NHAN_VIEN',N'U') IS NULL
+        CREATE TABLE dbo.LICH_SU_NHAN_VIEN (
+            nhat_ky_id BIGINT IDENTITY PRIMARY KEY,
+            nhan_vien_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            quan_tri_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            hanh_dong VARCHAR(20) NOT NULL CHECK(hanh_dong IN ('KHOA','MO_KHOA','SUA_TEN')),
+            gia_tri_cu NVARCHAR(100) NOT NULL,
+            gia_tri_moi NVARCHAR(100) NOT NULL,
+            thuc_hien_luc DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+        );
+    IF OBJECT_ID(N'dbo.HUY_SUAT_CHIEU',N'U') IS NULL
+        CREATE TABLE dbo.HUY_SUAT_CHIEU (
+            suat_chieu_id BIGINT PRIMARY KEY REFERENCES dbo.SUAT_CHIEU(suat_chieu_id),
+            ly_do NVARCHAR(500) NOT NULL CHECK(LEN(LTRIM(RTRIM(ly_do)))>0),
+            quan_tri_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            huy_luc DATETIME2(0) NOT NULL
+        );
+    IF OBJECT_ID(N'dbo.YEU_CAU_HOAN_TIEN',N'U') IS NULL
+        CREATE TABLE dbo.YEU_CAU_HOAN_TIEN (
+            yeu_cau_id BIGINT IDENTITY PRIMARY KEY,
+            suat_chieu_id BIGINT NOT NULL REFERENCES dbo.HUY_SUAT_CHIEU(suat_chieu_id),
+            don_hang_id BIGINT NOT NULL REFERENCES dbo.DON_HANG(don_hang_id),
+            gioi_han_so_tien DECIMAL(18,2) NOT NULL CHECK(gioi_han_so_tien>=0),
+            can_duyet_thu_cong BIT NOT NULL,
+            trang_thai VARCHAR(20) NOT NULL DEFAULT 'CHO_XU_LY' CHECK(trang_thai='CHO_XU_LY'),
+            CONSTRAINT UX_YEU_CAU_HOAN_SUAT_DON UNIQUE(suat_chieu_id,don_hang_id)
+        );
+
+    -- Nguồn tạo đơn mới; dữ liệu lịch sử giữ NULL khi chưa xác minh.
+    IF COL_LENGTH('dbo.DON_HANG','kenh_ban') IS NULL
+        ALTER TABLE dbo.DON_HANG ADD kenh_ban VARCHAR(10) NULL;
+    IF COL_LENGTH('dbo.DON_HANG','nhan_vien_tao_id') IS NULL
+        ALTER TABLE dbo.DON_HANG ADD nhan_vien_tao_id BIGINT NULL;
+    EXEC(N'
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(''dbo.DON_HANG'') AND name=''CK_DON_HANG_NGUON_TAO'')
+        ALTER TABLE dbo.DON_HANG WITH CHECK ADD CONSTRAINT CK_DON_HANG_NGUON_TAO CHECK (
+            (kenh_ban IS NULL AND nhan_vien_tao_id IS NULL) OR
+            (kenh_ban IS NOT NULL AND kenh_ban=''ONLINE'' AND nhan_vien_tao_id IS NULL) OR
+            (kenh_ban IS NOT NULL AND kenh_ban=''TAI_QUAY'' AND nhan_vien_tao_id IS NOT NULL));
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID(''dbo.DON_HANG'') AND name=''FK_DON_HANG_NHAN_VIEN_TAO'')
+        ALTER TABLE dbo.DON_HANG WITH CHECK ADD CONSTRAINT FK_DON_HANG_NHAN_VIEN_TAO
+            FOREIGN KEY(nhan_vien_tao_id) REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id);
+    ');
+
+    -- Bổ sung truy vết; dữ liệu cũ giữ NULL, không suy đoán người thu tiền.
+    IF COL_LENGTH('dbo.THANH_TOAN','nhan_vien_thanh_toan_id') IS NULL
+        ALTER TABLE dbo.THANH_TOAN ADD nhan_vien_thanh_toan_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id);
+    IF COL_LENGTH('dbo.THANH_TOAN','tien_khach_dua') IS NULL
+        ALTER TABLE dbo.THANH_TOAN ADD tien_khach_dua DECIMAL(18,2) NULL;
+    IF COL_LENGTH('dbo.THANH_TOAN','tien_thua') IS NULL
+        ALTER TABLE dbo.THANH_TOAN ADD tien_thua DECIMAL(18,2) NULL;
+    EXEC(N'
+        IF EXISTS (SELECT 1 FROM THANH_TOAN WHERE NOT (
+            (nhan_vien_thanh_toan_id IS NULL AND tien_khach_dua IS NULL AND tien_thua IS NULL) OR
+            (phuong_thuc=''TIEN_MAT'' AND nhan_vien_thanh_toan_id IS NOT NULL AND tien_khach_dua IS NOT NULL
+             AND tien_thua IS NOT NULL AND tien_khach_dua>=so_tien AND tien_thua=tien_khach_dua-so_tien)))
+        BEGIN
+            SELECT thanh_toan_id FROM THANH_TOAN WHERE nhan_vien_thanh_toan_id IS NOT NULL OR tien_khach_dua IS NOT NULL OR tien_thua IS NOT NULL;
+            THROW 50040,N''Truy vet tien mat khong hop le; chua thay doi du lieu.'',1;
+        END;
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_THANH_TOAN_TIEN_MAT_TRUY_VET'')
+        ALTER TABLE THANH_TOAN WITH CHECK ADD CONSTRAINT CK_THANH_TOAN_TIEN_MAT_TRUY_VET CHECK (
+            (nhan_vien_thanh_toan_id IS NULL AND tien_khach_dua IS NULL AND tien_thua IS NULL) OR
+            (phuong_thuc=''TIEN_MAT'' AND nhan_vien_thanh_toan_id IS NOT NULL AND tien_khach_dua IS NOT NULL
+             AND tien_thua IS NOT NULL AND tien_khach_dua>=so_tien AND tien_thua=tien_khach_dua-so_tien));
+    ');
+    -- Chứng từ và nhật ký tài chính chỉ được đọc qua API Admin, không public file.
+    IF OBJECT_ID(N'dbo.NHAT_KY_QUAN_TRI',N'U') IS NULL
+        CREATE TABLE dbo.NHAT_KY_QUAN_TRI (
+            nhat_ky_id BIGINT IDENTITY PRIMARY KEY,
+            nguoi_thuc_hien_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            thuc_hien_luc DATETIME2(0) NOT NULL,
+            hanh_dong VARCHAR(50) NOT NULL,
+            loai_doi_tuong VARCHAR(40) NOT NULL,
+            ma_doi_tuong NVARCHAR(100) NOT NULL,
+            noi_dung NVARCHAR(1000) NOT NULL
+        );
+    IF OBJECT_ID(N'dbo.CHUNG_TU_GIAO_DICH',N'U') IS NULL
+        CREATE TABLE dbo.CHUNG_TU_GIAO_DICH (
+            chung_tu_id VARCHAR(36) PRIMARY KEY,
+            ten_tep NVARCHAR(150) NOT NULL,
+            loai_noi_dung VARCHAR(40) NOT NULL CHECK(loai_noi_dung IN ('image/png','image/jpeg','application/pdf')),
+            noi_dung VARBINARY(MAX) NOT NULL CHECK(DATALENGTH(noi_dung)>0 AND DATALENGTH(noi_dung)<=5242880),
+            bam_sha256 CHAR(64) NOT NULL,
+            nguoi_tai_len_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            tai_len_luc DATETIME2(0) NOT NULL
+        );
+    IF OBJECT_ID(N'dbo.GIAO_DICH_NGAN_HANG',N'U') IS NULL
+        CREATE TABLE dbo.GIAO_DICH_NGAN_HANG (
+            ma_tham_chieu VARCHAR(100) PRIMARY KEY,
+            thanh_toan_id BIGINT NOT NULL UNIQUE REFERENCES dbo.THANH_TOAN(thanh_toan_id),
+            tai_khoan_nhan VARCHAR(100) NOT NULL,
+            so_tien DECIMAL(19,0) NOT NULL CHECK(so_tien>0),
+            giao_dich_luc DATETIME2(0) NULL,
+            nguon VARCHAR(10) NOT NULL CHECK(nguon IN ('THU_CONG','SEPAY')),
+            chung_tu_id VARCHAR(36) NULL REFERENCES dbo.CHUNG_TU_GIAO_DICH(chung_tu_id),
+            nguoi_xac_minh_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            xac_minh_luc DATETIME2(0) NOT NULL,
+            ghi_chu NVARCHAR(500) NULL,
+            CONSTRAINT CK_GIAO_DICH_NGAN_HANG_BANG_CHUNG CHECK (
+                (nguon='SEPAY' AND chung_tu_id IS NULL AND nguoi_xac_minh_id IS NULL) OR
+                (nguon='THU_CONG' AND giao_dich_luc IS NOT NULL AND chung_tu_id IS NOT NULL AND nguoi_xac_minh_id IS NOT NULL
+                 AND ghi_chu IS NOT NULL AND LEN(LTRIM(RTRIM(ghi_chu)))>=10))
+        );
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.GIAO_DICH_NGAN_HANG') AND name=N'UX_NGAN_HANG_CHUNG_TU')
+        CREATE UNIQUE INDEX UX_NGAN_HANG_CHUNG_TU ON dbo.GIAO_DICH_NGAN_HANG(chung_tu_id) WHERE chung_tu_id IS NOT NULL;
+    IF OBJECT_ID(N'dbo.SEPAY_GIAO_DICH',N'U') IS NULL
+        CREATE TABLE dbo.SEPAY_GIAO_DICH (
+            sepay_id BIGINT PRIMARY KEY CHECK(sepay_id>0),
+            ma_don_hang VARCHAR(30) NOT NULL,
+            ma_tham_chieu VARCHAR(100) NULL,
+            tai_khoan_nhan VARCHAR(100) NOT NULL,
+            so_tien DECIMAL(19,0) NOT NULL CHECK(so_tien>0),
+            giao_dich_luc DATETIME2(0) NULL,
+            noi_dung NVARCHAR(MAX) NOT NULL,
+            bam_noi_dung CHAR(64) NOT NULL,
+            nhan_luc DATETIME2(0) NOT NULL,
+            thanh_toan_id BIGINT NULL REFERENCES dbo.THANH_TOAN(thanh_toan_id)
+        );
+    IF COL_LENGTH('dbo.CHI_TIET_HOA_DON_BONG_NUOC','suat_huy_id') IS NULL
+        ALTER TABLE dbo.CHI_TIET_HOA_DON_BONG_NUOC ADD suat_huy_id BIGINT NULL REFERENCES dbo.HUY_SUAT_CHIEU(suat_chieu_id);
+
+    -- Mở rộng yêu cầu hoàn hiện có, không tạo hệ thống hoàn tiền thứ hai.
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','so_tien_can_hoan') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD so_tien_can_hoan DECIMAL(19,0) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','so_tien_da_hoan') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD so_tien_da_hoan DECIMAL(19,0) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','nguoi_tao_id') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD nguoi_tao_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id);
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','tao_luc') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD tao_luc DATETIME2(0) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','ly_do') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD ly_do NVARCHAR(500) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','nguoi_xu_ly_id') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD nguoi_xu_ly_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id);
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','xu_ly_luc') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD xu_ly_luc DATETIME2(0) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','chuan_bi_luc') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD chuan_bi_luc DATETIME2(0) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','chung_tu_id') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD chung_tu_id VARCHAR(36) NULL REFERENCES dbo.CHUNG_TU_GIAO_DICH(chung_tu_id);
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','ma_tham_chieu_hoan') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD ma_tham_chieu_hoan VARCHAR(100) NULL;
+    IF COL_LENGTH('dbo.YEU_CAU_HOAN_TIEN','ghi_chu') IS NULL
+        ALTER TABLE dbo.YEU_CAU_HOAN_TIEN ADD ghi_chu NVARCHAR(500) NULL;
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','chung_tu_id') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD chung_tu_id VARCHAR(36) NULL REFERENCES dbo.CHUNG_TU_GIAO_DICH(chung_tu_id);
+    EXEC(N'
+        IF EXISTS(SELECT 1 FROM YEU_CAU_HOAN_TIEN WHERE trang_thai NOT IN (''CHO_XU_LY'',''DA_HOAN_TIEN'',''KHONG_CAN_HOAN''))
+            THROW 50042,N''Trạng thái yêu cầu hoàn chưa được hỗ trợ.'',1;
+        DECLARE @rangBuocHoan SYSNAME,@lenhHoan NVARCHAR(MAX);
+        DECLARE rangBuocHoan CURSOR LOCAL FAST_FORWARD FOR SELECT name FROM sys.check_constraints
+            WHERE parent_object_id=OBJECT_ID(N''dbo.YEU_CAU_HOAN_TIEN'') AND CHARINDEX(N''trang_thai'',definition)>0
+            AND name<>N''CK_YEU_CAU_HOAN_KET_QUA'';
+        OPEN rangBuocHoan; FETCH NEXT FROM rangBuocHoan INTO @rangBuocHoan;
+        WHILE @@FETCH_STATUS=0 BEGIN
+            SET @lenhHoan=N''ALTER TABLE dbo.YEU_CAU_HOAN_TIEN DROP CONSTRAINT ''+QUOTENAME(@rangBuocHoan);
+            EXEC sys.sp_executesql @lenhHoan;
+            FETCH NEXT FROM rangBuocHoan INTO @rangBuocHoan;
+        END; CLOSE rangBuocHoan; DEALLOCATE rangBuocHoan;
+        IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N''dbo.YEU_CAU_HOAN_TIEN'') AND name=N''CK_YEU_CAU_HOAN_KET_QUA'')
+        ALTER TABLE YEU_CAU_HOAN_TIEN WITH CHECK ADD CONSTRAINT CK_YEU_CAU_HOAN_KET_QUA CHECK (
+            (so_tien_can_hoan IS NULL OR (so_tien_can_hoan>=0 AND so_tien_can_hoan<=gioi_han_so_tien)) AND
+            ((trang_thai=''CHO_XU_LY'' AND so_tien_da_hoan IS NULL AND nguoi_xu_ly_id IS NULL AND xu_ly_luc IS NULL) OR
+             (trang_thai=''DA_HOAN_TIEN'' AND so_tien_da_hoan IS NOT NULL AND so_tien_da_hoan>0 AND so_tien_da_hoan=so_tien_can_hoan
+              AND chung_tu_id IS NOT NULL AND ma_tham_chieu_hoan IS NOT NULL AND LEN(LTRIM(RTRIM(ma_tham_chieu_hoan)))>=4
+              AND nguoi_xu_ly_id IS NOT NULL AND xu_ly_luc IS NOT NULL AND ghi_chu IS NOT NULL AND LEN(LTRIM(RTRIM(ghi_chu)))>=10) OR
+             (trang_thai=''KHONG_CAN_HOAN'' AND so_tien_can_hoan=0 AND so_tien_da_hoan=0 AND nguoi_xu_ly_id IS NOT NULL AND xu_ly_luc IS NOT NULL)));
+        IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''dbo.YEU_CAU_HOAN_TIEN'') AND name=N''UX_HOAN_THAM_CHIEU'')
+            CREATE UNIQUE INDEX UX_HOAN_THAM_CHIEU ON dbo.YEU_CAU_HOAN_TIEN(ma_tham_chieu_hoan) WHERE ma_tham_chieu_hoan IS NOT NULL;
+        IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''dbo.YEU_CAU_HOAN_TIEN'') AND name=N''UX_HOAN_CHUNG_TU'')
+            CREATE UNIQUE INDEX UX_HOAN_CHUNG_TU ON dbo.YEU_CAU_HOAN_TIEN(chung_tu_id) WHERE chung_tu_id IS NOT NULL;
+        IF NOT EXISTS(SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID(N''dbo.YEU_CAU_HOAN_TIEN'') AND name=N''UQ_HOAN_CUNG_DON'')
+            ALTER TABLE YEU_CAU_HOAN_TIEN ADD CONSTRAINT UQ_HOAN_CUNG_DON UNIQUE(yeu_cau_id,don_hang_id);
+        IF NOT EXISTS(SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID(N''dbo.VE'') AND name=N''UQ_VE_CUNG_DON'')
+            ALTER TABLE VE ADD CONSTRAINT UQ_VE_CUNG_DON UNIQUE(ve_id,don_hang_id);
+        IF NOT EXISTS(SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID(N''dbo.CHI_TIET_HOA_DON_BONG_NUOC'') AND name=N''UQ_BAP_CUNG_DON'')
+            ALTER TABLE CHI_TIET_HOA_DON_BONG_NUOC ADD CONSTRAINT UQ_BAP_CUNG_DON UNIQUE(chi_tiet_id,don_hang_id);
+    ');
+    IF OBJECT_ID(N'dbo.CHI_TIET_YEU_CAU_HOAN_TIEN',N'U') IS NULL
+        CREATE TABLE dbo.CHI_TIET_YEU_CAU_HOAN_TIEN (
+            chi_tiet_hoan_id BIGINT IDENTITY PRIMARY KEY,
+            yeu_cau_id BIGINT NOT NULL,
+            don_hang_id BIGINT NOT NULL,
+            ve_id BIGINT NULL,
+            chi_tiet_bap_id BIGINT NULL,
+            thu_tu INT NOT NULL CHECK(thu_tu>0),
+            gia_goc DECIMAL(12,2) NOT NULL CHECK(gia_goc>=0),
+            tien_giam DECIMAL(12,2) NOT NULL CHECK(tien_giam>=0),
+            so_tien_hoan DECIMAL(19,0) NOT NULL CHECK(so_tien_hoan>=0),
+            CONSTRAINT CK_CHI_TIET_HOAN_LOAI CHECK((ve_id IS NOT NULL AND chi_tiet_bap_id IS NULL AND thu_tu=1) OR (ve_id IS NULL AND chi_tiet_bap_id IS NOT NULL)),
+            CONSTRAINT CK_CHI_TIET_HOAN_TIEN CHECK(gia_goc=tien_giam+so_tien_hoan),
+            CONSTRAINT FK_CHI_TIET_HOAN_YEU_CAU FOREIGN KEY(yeu_cau_id,don_hang_id) REFERENCES dbo.YEU_CAU_HOAN_TIEN(yeu_cau_id,don_hang_id),
+            CONSTRAINT FK_CHI_TIET_HOAN_VE FOREIGN KEY(ve_id,don_hang_id) REFERENCES dbo.VE(ve_id,don_hang_id),
+            CONSTRAINT FK_CHI_TIET_HOAN_BAP FOREIGN KEY(chi_tiet_bap_id,don_hang_id) REFERENCES dbo.CHI_TIET_HOA_DON_BONG_NUOC(chi_tiet_id,don_hang_id)
+        );
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.CHI_TIET_YEU_CAU_HOAN_TIEN') AND name=N'UX_CHI_TIET_HOAN_VE')
+        CREATE UNIQUE INDEX UX_CHI_TIET_HOAN_VE ON dbo.CHI_TIET_YEU_CAU_HOAN_TIEN(ve_id) WHERE ve_id IS NOT NULL;
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.CHI_TIET_YEU_CAU_HOAN_TIEN') AND name=N'UX_CHI_TIET_HOAN_BAP')
+        CREATE UNIQUE INDEX UX_CHI_TIET_HOAN_BAP ON dbo.CHI_TIET_YEU_CAU_HOAN_TIEN(chi_tiet_bap_id,thu_tu) WHERE chi_tiet_bap_id IS NOT NULL;
+    -- Một chứng từ chi trả dùng chung cho hoàn đơn và hoàn giao dịch SePay bất thường.
+    -- Yêu cầu hoàn và vòng đời nghiệp vụ vẫn nằm tại YEU_CAU_HOAN_TIEN hiện có.
+    IF OBJECT_ID(N'dbo.CHUNG_TU_CHI_TRA',N'U') IS NULL
+        CREATE TABLE dbo.CHUNG_TU_CHI_TRA (
+            ma_tham_chieu VARCHAR(100) PRIMARY KEY,
+            yeu_cau_hoan_id BIGINT NULL REFERENCES dbo.YEU_CAU_HOAN_TIEN(yeu_cau_id),
+            sepay_id BIGINT NULL REFERENCES dbo.SEPAY_DOI_SOAT(sepay_id),
+            chung_tu_id VARCHAR(36) NOT NULL UNIQUE REFERENCES dbo.CHUNG_TU_GIAO_DICH(chung_tu_id),
+            so_tien DECIMAL(19,0) NOT NULL CHECK(so_tien>0),
+            quan_tri_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            ghi_nhan_luc DATETIME2(0) NOT NULL,
+            CONSTRAINT CK_CHUNG_TU_CHI_TRA_NGUON CHECK ((yeu_cau_hoan_id IS NOT NULL AND sepay_id IS NULL) OR (yeu_cau_hoan_id IS NULL AND sepay_id IS NOT NULL))
+        );
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.CHUNG_TU_CHI_TRA') AND name=N'UX_CHI_TRA_YEU_CAU')
+        CREATE UNIQUE INDEX UX_CHI_TRA_YEU_CAU ON dbo.CHUNG_TU_CHI_TRA(yeu_cau_hoan_id) WHERE yeu_cau_hoan_id IS NOT NULL;
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.CHUNG_TU_CHI_TRA') AND name=N'UX_CHI_TRA_SEPAY')
+        CREATE UNIQUE INDEX UX_CHI_TRA_SEPAY ON dbo.CHUNG_TU_CHI_TRA(sepay_id) WHERE sepay_id IS NOT NULL;
+
+    IF OBJECT_ID(N'dbo.THONG_BAO_DON_HANG',N'U') IS NULL
+        CREATE TABLE dbo.THONG_BAO_DON_HANG (
+            thong_bao_id BIGINT IDENTITY PRIMARY KEY,
+            don_hang_id BIGINT NOT NULL REFERENCES dbo.DON_HANG(don_hang_id),
+            ma_su_kien VARCHAR(100) NOT NULL UNIQUE,
+            loai VARCHAR(20) NOT NULL CHECK(loai IN ('HUY_SUAT','HOAN_TIEN')),
+            tieu_de NVARCHAR(200) NOT NULL,
+            noi_dung NVARCHAR(2000) NOT NULL,
+            tao_luc DATETIME2(0) NOT NULL,
+            doc_luc DATETIME2(0) NULL,
+            trang_thai_thu VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK(trang_thai_thu IN ('PENDING','SENDING','SENT','FAILED','UNKNOWN')),
+            cap_nhat_luc DATETIME2(0) NOT NULL
+        );
+
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NHAT_KY_QUAN_TRI') AND name=N'IX_NHAT_KY_QUAN_TRI_DOI_TUONG')
+        CREATE INDEX IX_NHAT_KY_QUAN_TRI_DOI_TUONG ON dbo.NHAT_KY_QUAN_TRI(loai_doi_tuong,ma_doi_tuong,thuc_hien_luc);
+
+    IF OBJECT_ID(N'dbo.LICH_SU_IN_VE', N'U') IS NULL
+        CREATE TABLE dbo.LICH_SU_IN_VE (
+            lan_in_id BIGINT IDENTITY PRIMARY KEY,
+            ve_id BIGINT NOT NULL REFERENCES dbo.VE(ve_id),
+            nhan_vien_id BIGINT NOT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            yeu_cau_luc DATETIME2(0) NOT NULL,
+            ly_do NVARCHAR(500) NULL,
+            ma_yeu_cau VARCHAR(36) NOT NULL,
+            CONSTRAINT UX_LICH_SU_IN_VE_YEU_CAU UNIQUE(ve_id,ma_yeu_cau)
+        );
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','trang_thai_xu_ly') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD trang_thai_xu_ly VARCHAR(20) NOT NULL DEFAULT 'CHO_XU_LY';
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','nguoi_xu_ly_id') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD nguoi_xu_ly_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id);
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','xu_ly_luc') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD xu_ly_luc DATETIME2(0) NULL;
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','ghi_chu') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD ghi_chu NVARCHAR(500) NULL;
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','tham_chieu_hoan') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD tham_chieu_hoan NVARCHAR(100) NULL;
+    IF COL_LENGTH('dbo.SEPAY_DOI_SOAT','so_tien_hoan') IS NULL
+        ALTER TABLE dbo.SEPAY_DOI_SOAT ADD so_tien_hoan DECIMAL(19,0) NULL;
+    EXEC(N'
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=''CK_SEPAY_KET_QUA'')
+        ALTER TABLE SEPAY_DOI_SOAT WITH CHECK ADD CONSTRAINT CK_SEPAY_KET_QUA CHECK (
+          (trang_thai_xu_ly=''CHO_XU_LY'' AND nguoi_xu_ly_id IS NULL AND xu_ly_luc IS NULL AND ghi_chu IS NULL AND tham_chieu_hoan IS NULL AND so_tien_hoan IS NULL) OR
+          (trang_thai_xu_ly IN (''DA_XU_LY'',''DA_HOAN_TIEN'') AND nguoi_xu_ly_id IS NOT NULL AND xu_ly_luc IS NOT NULL AND ghi_chu IS NOT NULL AND LEN(LTRIM(RTRIM(ghi_chu)))>0 AND
+            ((trang_thai_xu_ly=''DA_XU_LY'' AND so_tien_hoan IS NULL AND tham_chieu_hoan IS NULL) OR
+             (trang_thai_xu_ly=''DA_HOAN_TIEN'' AND so_tien_hoan IS NOT NULL AND so_tien_hoan>0 AND so_tien_hoan<=so_tien_nhan AND tham_chieu_hoan IS NOT NULL AND LEN(LTRIM(RTRIM(tham_chieu_hoan)))>0))));
+    ');
+
     IF OBJECT_ID(N'dbo.LICH_SU_GUI_HOA_DON', N'U') IS NULL
         CREATE TABLE dbo.LICH_SU_GUI_HOA_DON (
             lan_gui_id BIGINT IDENTITY PRIMARY KEY,
@@ -1094,6 +1256,11 @@ END CATCH;
         CREATE INDEX IX_LICH_SU_GUI_HOA_DON ON dbo.LICH_SU_GUI_HOA_DON(don_hang_id, lan_gui_id DESC);
 
     -- Định dạng phim. Chỉ suy ra từ lịch hiện có nếu tất cả phòng đều cùng định dạng.
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.LICH_SU_GUI_HOA_DON')
+        AND name=N'IX_LICH_SU_GUI_HOA_DON_HANG_DOI')
+        CREATE INDEX IX_LICH_SU_GUI_HOA_DON_HANG_DOI
+        ON dbo.LICH_SU_GUI_HOA_DON(trang_thai,lan_gui_id) INCLUDE(don_hang_id,cap_nhat_luc);
+
     IF COL_LENGTH('dbo.PHIM', 'dinh_dang') IS NULL
         ALTER TABLE dbo.PHIM ADD dinh_dang VARCHAR(2) NULL;
     IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
@@ -1112,6 +1279,39 @@ END CATCH;
         ) observed ON observed.phim_id = p.phim_id
         WHERE p.dinh_dang IS NULL;
     ');
+
+    -- Enum hiện hành; BONG được giữ như giá trị legacy của BAP, không đổi lịch sử.
+    DECLARE @QuyTac TABLE(bang SYSNAME,cot SYSNAME,khoa SYSNAME,ten SYSNAME,gia_tri NVARCHAR(400));
+    INSERT INTO @QuyTac VALUES
+      ('NGUOI_DUNG','vai_tro','nguoi_dung_id','CK_NGUOI_DUNG_VAI_TRO',N'''KHACH_HANG'',''NHAN_VIEN'',''QUAN_TRI'''),
+      ('NGUOI_DUNG','trang_thai','nguoi_dung_id','CK_NGUOI_DUNG_TRANG_THAI',N'''HOAT_DONG'',''NGUNG_HOAT_DONG'''),
+      ('PHONG_CHIEU','loai_phong','phong_id','CK_PHONG_LOAI',N'''2D'',''3D'''),
+      ('PHONG_CHIEU','trang_thai','phong_id','CK_PHONG_TRANG_THAI',N'''HOAT_DONG'',''NGUNG_HOAT_DONG'''),
+      ('GHE','loai_ghe','ghe_id','CK_GHE_LOAI',N'''THUONG'',''VIP'',''COUPLE'''),
+      ('GHE','trang_thai','ghe_id','CK_GHE_TRANG_THAI',N'''HOAT_DONG'',''NGUNG_HOAT_DONG'''),
+      ('PHIM','trang_thai','phim_id','CK_PHIM_TRANG_THAI',N'''SAP_CHIEU'',''DANG_CHIEU'',''NGUNG_CHIEU'''),
+      ('PHIM','phan_loai_do_tuoi','phim_id','CK_PHIM_DO_TUOI',N'''P'',''K'',''T13'',''T16'',''T18'',''C'''),
+      ('SAN_PHAM','loai_san_pham','san_pham_id','CK_SAN_PHAM_LOAI',N'''BAP'',''BONG'',''NUOC'',''KHAC'''),
+      ('SAN_PHAM','trang_thai','san_pham_id','CK_SAN_PHAM_TRANG_THAI',N'''HOAT_DONG'',''NGUNG_HOAT_DONG'''),
+      ('COMBO','trang_thai','combo_id','CK_COMBO_TRANG_THAI',N'''HOAT_DONG'',''NGUNG_HOAT_DONG'''),
+      ('THANH_TOAN','phuong_thuc','thanh_toan_id','CK_THANH_TOAN_PHUONG_THUC',N'''TIEN_MAT'',''CHUYEN_KHOAN''');
+    DECLARE @bang SYSNAME,@cot SYSNAME,@khoa SYSNAME,@ten SYSNAME,@giaTri NVARCHAR(400),@kiemTra NVARCHAR(MAX);
+    DECLARE quyTac CURSOR LOCAL FAST_FORWARD FOR SELECT bang,cot,khoa,ten,gia_tri FROM @QuyTac;
+    OPEN quyTac;
+    FETCH NEXT FROM quyTac INTO @bang,@cot,@khoa,@ten,@giaTri;
+    WHILE @@FETCH_STATUS=0
+    BEGIN
+        SET @kiemTra=N'IF EXISTS(SELECT 1 FROM dbo.'+QUOTENAME(@bang)+N' WHERE '+QUOTENAME(@cot)+N' NOT IN ('+@giaTri+N'))
+          BEGIN SELECT '+QUOTENAME(@khoa)+N','+QUOTENAME(@cot)+N' FROM dbo.'+QUOTENAME(@bang)+N' WHERE '+QUOTENAME(@cot)+N' NOT IN ('+@giaTri+N');
+          THROW 50041,N''Du lieu enum cu khong hop le; khong tu dong sua du lieu.'',1; END;
+          IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N''dbo.'+@bang+N''') AND name=N'''+@ten+N''')
+          ALTER TABLE dbo.'+QUOTENAME(@bang)+N' WITH CHECK ADD CONSTRAINT '+QUOTENAME(@ten)+N' CHECK('+QUOTENAME(@cot)+N' IN ('+@giaTri+N'));
+          ALTER TABLE dbo.'+QUOTENAME(@bang)+N' WITH CHECK CHECK CONSTRAINT '+QUOTENAME(@ten)+N';';
+        EXEC sys.sp_executesql @kiemTra;
+        FETCH NEXT FROM quyTac INTO @bang,@cot,@khoa,@ten,@giaTri;
+    END;
+    CLOSE quyTac;
+    DEALLOCATE quyTac;
 
     RAISERROR(N'[6/7] Du lieu demo co ban', 10, 1) WITH NOWAIT;
     -- 6. Nạp dữ liệu demo cơ bản. Tài khoản mẫu chỉ dùng ở máy phát triển.
@@ -1598,6 +1798,50 @@ END CATCH;
     DEALLOCATE suatMoi;
     ';
     END;
+
+    -- Hàng đợi khôi phục chỉ lưu hash token; không lưu liên kết chứa token gốc.
+    IF OBJECT_ID(N'dbo.YEU_CAU_KHOI_PHUC',N'U') IS NULL
+    BEGIN
+        CREATE TABLE dbo.YEU_CAU_KHOI_PHUC (
+            yeu_cau_id VARCHAR(36) NOT NULL CONSTRAINT PK_YEU_CAU_KHOI_PHUC PRIMARY KEY,
+            loai VARCHAR(20) NOT NULL,
+            email VARCHAR(254) NOT NULL,
+            email_hash CHAR(64) NOT NULL,
+            ip_hash CHAR(64) NOT NULL,
+            nguoi_dung_id BIGINT NULL REFERENCES dbo.NGUOI_DUNG(nguoi_dung_id),
+            don_hang_id BIGINT NULL REFERENCES dbo.DON_HANG(don_hang_id),
+            tao_luc DATETIME2(0) NOT NULL,
+            token_hash CHAR(64) NULL,
+            het_han_luc DATETIME2(0) NULL,
+            su_dung_luc DATETIME2(0) NULL,
+            trang_thai_thu VARCHAR(10) NOT NULL CONSTRAINT DF_KHOI_PHUC_THU DEFAULT 'PENDING',
+            gui_luc DATETIME2(0) NULL,
+            CONSTRAINT CK_KHOI_PHUC_LOAI CHECK(loai IN ('MAT_KHAU','DON_KHACH')),
+            CONSTRAINT CK_KHOI_PHUC_THU CHECK(trang_thai_thu IN ('PENDING','SENDING','SENT','FAILED','UNKNOWN')),
+            CONSTRAINT CK_KHOI_PHUC_TOKEN CHECK((token_hash IS NULL AND het_han_luc IS NULL) OR
+                (token_hash IS NOT NULL AND het_han_luc>tao_luc)),
+            CONSTRAINT CK_KHOI_PHUC_DOI_TUONG CHECK((loai='MAT_KHAU' AND don_hang_id IS NULL) OR
+                (loai='DON_KHACH' AND nguoi_dung_id IS NULL))
+        );
+    END;
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.YEU_CAU_KHOI_PHUC') AND name='UX_KHOI_PHUC_TOKEN')
+        CREATE UNIQUE INDEX UX_KHOI_PHUC_TOKEN ON dbo.YEU_CAU_KHOI_PHUC(token_hash) WHERE token_hash IS NOT NULL;
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.YEU_CAU_KHOI_PHUC') AND name='IX_KHOI_PHUC_IP')
+        CREATE INDEX IX_KHOI_PHUC_IP ON dbo.YEU_CAU_KHOI_PHUC(ip_hash,tao_luc);
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.YEU_CAU_KHOI_PHUC') AND name='IX_KHOI_PHUC_EMAIL')
+        CREATE INDEX IX_KHOI_PHUC_EMAIL ON dbo.YEU_CAU_KHOI_PHUC(email_hash,tao_luc);
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.YEU_CAU_KHOI_PHUC') AND name='IX_KHOI_PHUC_THU')
+        CREATE INDEX IX_KHOI_PHUC_THU ON dbo.YEU_CAU_KHOI_PHUC(trang_thai_thu,tao_luc);
+
+    IF COL_LENGTH(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC',N'thanh_phan_luc_mua') IS NULL
+        ALTER TABLE dbo.CHI_TIET_HOA_DON_BONG_NUOC ADD thanh_phan_luc_mua NVARCHAR(MAX) NULL;
+    IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.CHI_TIET_HOA_DON_BONG_NUOC') AND name='CK_BAP_SNAPSHOT_COMBO')
+        EXEC(N'ALTER TABLE dbo.CHI_TIET_HOA_DON_BONG_NUOC WITH CHECK ADD CONSTRAINT CK_BAP_SNAPSHOT_COMBO CHECK(thanh_phan_luc_mua IS NULL OR ISJSON(thanh_phan_luc_mua)=1)');
+
+    IF COL_LENGTH(N'dbo.SUAT_CHIEU',N'suc_chua_luc_tao') IS NULL
+        ALTER TABLE dbo.SUAT_CHIEU ADD suc_chua_luc_tao INT NULL;
+    IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.SUAT_CHIEU') AND name='CK_SUAT_SUC_CHUA')
+        EXEC(N'ALTER TABLE dbo.SUAT_CHIEU WITH CHECK ADD CONSTRAINT CK_SUAT_SUC_CHUA CHECK(suc_chua_luc_tao IS NULL OR suc_chua_luc_tao>0)');
 
     COMMIT;
     RAISERROR(N'HOAN TAT: Da cap nhat database CineSnack.', 10, 1) WITH NOWAIT;

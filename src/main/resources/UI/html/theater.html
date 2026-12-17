@@ -197,8 +197,8 @@
           <div id="issue-panel">
             <h2 id="checkin-title">Nhận và in vé</h2>
             <p>
-              Nhân viên được in vé đã thanh toán một lần, vào bất kỳ lúc nào.
-              Nếu hủy hộp thoại in, lượt in vẫn đã sử dụng.
+              Nhân viên được yêu cầu in vé đã thanh toán, chưa soát và chưa hủy; in lại phải có lý do.
+              Hệ thống ghi nhận yêu cầu in. Nếu hủy hộp thoại hoặc máy in lỗi, nhập lý do để in lại cùng mã vé. Mỗi mã vé chỉ được soát một lần.
             </p>
             <form id="issue-form" class="theater-checkin">
               <label for="issue-code">Mã vé</label>
@@ -219,7 +219,9 @@
               >
                 Mở camera
               </button>
-              <button type="submit" class="nut">Cấp và in vé</button>
+              <label for="issue-reason">Lý do in lại (bắt buộc nếu vé đã yêu cầu in)</label>
+              <input id="issue-reason" name="reason" maxlength="500" autocomplete="off" />
+              <button type="submit" class="nut">In / in lại vé</button>
             </form>
             <p class="loi" id="issue-error" role="alert"></p>
             <div

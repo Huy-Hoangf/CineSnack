@@ -44,11 +44,12 @@ public class GuestOrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Order taoDonHang(
-        @Valid @RequestBody CreateOrderRequest yeuCau,
+        @Validated({jakarta.validation.groups.Default.class,CreateOrderRequest.KhiTaoDon.class}) @RequestBody CreateOrderRequest yeuCau,
         HttpSession session
     ) {
         hetHan.xuLyHetHan();
-        Order don = donHang.taoDonKhach(yeuCau);
+        Order don = yeuCau.maYeuCau() == null ? donHang.taoDonKhach(yeuCau)
+            : donHang.taoDonKhach(yeuCau, OrderService.bamSha256(session.getId()));
         quyenKhach.ghiNhanDonDaTao(session, don);
         return don;
     }

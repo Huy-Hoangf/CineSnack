@@ -39,6 +39,13 @@ public class OrderSnackRepository {
         if (n != 1) throw new IllegalStateException(
             "Không tạo được chi tiết bắp nước"
         );
+        if (maCombo != null) truyVan.update("""
+            UPDATE CHI_TIET_HOA_DON_BONG_NUOC SET thanh_phan_luc_mua=(
+                SELECT p.san_pham_id AS productId,p.ten_san_pham AS name,c.so_luong AS quantity
+                FROM COMBO_SAN_PHAM c JOIN SAN_PHAM p ON p.san_pham_id=c.san_pham_id
+                WHERE c.combo_id=? ORDER BY p.san_pham_id FOR JSON PATH)
+            WHERE don_hang_id=? AND combo_id=? AND thanh_phan_luc_mua IS NULL
+            """,maCombo,maDon,maCombo);
     }
 
     public List<OrderItem> layBapNuoc(long maDon) {
@@ -52,7 +59,8 @@ public class OrderSnackRepository {
                     d.getString("ten_luc_mua"),
                     d.getInt("so_luong"),
                     d.getBigDecimal("don_gia"),
-                    d.getString("trang_thai_phuc_vu")
+                    d.getString("trang_thai_phuc_vu"),
+                    d.getString("thanh_phan_luc_mua")
                 ),
             maDon
         );
@@ -81,6 +89,10 @@ public class OrderSnackRepository {
     }
 
     public int giaoTheoHoaDon(String code, long staffId, LocalDateTime now) {
+        truyVan.queryForList("""
+            SELECT don_hang_id FROM DON_HANG WITH (UPDLOCK,HOLDLOCK)
+            WHERE don_hang_id=(SELECT don_hang_id FROM HOA_DON_BONG_NUOC WHERE ma_hoa_don=?)
+            """, code);
         return truyVan.update(
             """
             UPDATE c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?

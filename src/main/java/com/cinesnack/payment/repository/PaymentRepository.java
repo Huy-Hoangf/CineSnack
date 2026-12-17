@@ -53,6 +53,18 @@ public class PaymentRepository {
         );
     }
 
+    public Payment taoThanhToanTienMat(long maDonHang, BigDecimal soTien,
+        LocalDateTime hienTai, long nhanVienId, BigDecimal tienKhachDua, BigDecimal tienThua) {
+        String ma = Codes.taoMa("TM");
+        long maSo = Sql.themVaLayMa(truyVan, """
+            INSERT INTO THANH_TOAN(don_hang_id,nha_cung_cap,ma_giao_dich,phuong_thuc,so_tien,
+                trang_thai,thanh_toan_luc,nhan_vien_thanh_toan_id,tien_khach_dua,tien_thua)
+            OUTPUT INSERTED.thanh_toan_id VALUES (?,'TAI_QUAY',?,'TIEN_MAT',?,'THANH_CONG',?,?,?,?)
+            """, maDonHang, ma, soTien, hienTai, nhanVienId, tienKhachDua, tienThua);
+        return new Payment(maSo, maDonHang, ma, "TIEN_MAT", soTien, "THANH_CONG", hienTai,
+            nhanVienId, tienKhachDua, tienThua);
+    }
+
     public Payment taoThanhToanChuyenKhoan(
         long maDonHang,
         BigDecimal soTien,
@@ -84,6 +96,12 @@ public class PaymentRepository {
             Long.class,
             Long.toString(idSePay)
         ).isEmpty();
+    }
+
+    public boolean daDoiSoatSePay(long idSePay) {
+        return !truyVan.queryForList(
+            "SELECT sepay_id FROM SEPAY_DOI_SOAT WITH (UPDLOCK,HOLDLOCK) WHERE sepay_id=?",
+            Long.class, idSePay).isEmpty();
     }
 
     public void luuDoiSoatSePay(long id, String code, BigDecimal received, BigDecimal expected,
@@ -118,6 +136,25 @@ public class PaymentRepository {
             """, orderId, now, now);
     }
 
+    public List<String> layMaDonChoGui(int gioiHan) {
+        return truyVan.queryForList("""
+            SELECT TOP (?) d.ma_don_hang FROM LICH_SU_GUI_HOA_DON h
+            JOIN DON_HANG d ON d.don_hang_id=h.don_hang_id
+            WHERE h.trang_thai='PENDING' AND d.trang_thai='DA_THANH_TOAN'
+              AND d.email_nhan_ve IS NOT NULL AND LEN(LTRIM(RTRIM(d.email_nhan_ve)))>0
+              AND NOT EXISTS (SELECT 1 FROM LICH_SU_GUI_HOA_DON moi
+                  WHERE moi.don_hang_id=h.don_hang_id AND moi.lan_gui_id>h.lan_gui_id)
+            ORDER BY h.lan_gui_id
+            """, String.class, gioiHan);
+    }
+
+    public void danhDauGuiChuaXacDinh(LocalDateTime mocQuaHan, LocalDateTime hienTai) {
+        truyVan.update("""
+            UPDATE LICH_SU_GUI_HOA_DON SET trang_thai='UNKNOWN',cap_nhat_luc=?
+            WHERE trang_thai='SENDING' AND cap_nhat_luc<?
+            """, hienTai, mocQuaHan);
+    }
+
     public Long batDauGuiHoaDon(String code, LocalDateTime now) {
         return truyVan.queryForList("""
             UPDATE LICH_SU_GUI_HOA_DON SET trang_thai='SENDING', cap_nhat_luc=?
@@ -147,7 +184,7 @@ public class PaymentRepository {
     public long taoLanGuiLai(long orderId, long staffId, LocalDateTime now) {
         return Sql.themVaLayMa(truyVan, """
             INSERT INTO LICH_SU_GUI_HOA_DON(don_hang_id,nhan_vien_id,trang_thai,tao_luc,cap_nhat_luc)
-            OUTPUT INSERTED.lan_gui_id VALUES (?,?,'SENDING',?,?)
+            OUTPUT INSERTED.lan_gui_id VALUES (?,?,'PENDING',?,?)
             """, orderId, staffId, now, now);
     }
 
@@ -183,7 +220,10 @@ public class PaymentRepository {
                     dong.getString("phuong_thuc"),
                     dong.getBigDecimal("so_tien"),
                     dong.getString("trang_thai"),
-                    Sql.docThoiGian(dong, "thanh_toan_luc")
+                    Sql.docThoiGian(dong, "thanh_toan_luc"),
+                    dong.getObject("nhan_vien_thanh_toan_id", Long.class),
+                    dong.getBigDecimal("tien_khach_dua"),
+                    dong.getBigDecimal("tien_thua")
                 ),
             maDonHang
         );

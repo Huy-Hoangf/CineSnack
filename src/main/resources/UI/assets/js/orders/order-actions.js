@@ -51,8 +51,14 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
   ) {
     const bieuMau = taoPhanTu("form", undefined, "cash-form");
     bieuMau.id = "cash-form";
-    const nhan = taoPhanTu("label", "Số tiền khách đưa (VND)");
-    nhan.htmlFor = "tien-khach-dua";
+    if (nguCanh.nguonTaoDon && nguCanh.nguonTaoDon.kenhBan !== "TAI_QUAY") {
+      bieuMau.hidden = true;
+      goc.append(taoPhanTu("p", nguCanh.nguonTaoDon.kenhBan === "ONLINE"
+        ? "Đơn trực tuyến thanh toán qua QR SePay."
+        : "Đơn cũ chưa xác định kênh bán; cần quản trị viên kiểm tra trước khi thu tiền mặt."));
+    }
+    const nhanTienKhachDua = taoPhanTu("label", "Số tiền khách đưa (VND)");
+    nhanTienKhachDua.htmlFor = "tien-khach-dua";
     const oNhap = taoPhanTu("input");
     Object.assign(oNhap, {
       id: "tien-khach-dua",
@@ -67,7 +73,7 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
     nutGui.type = "submit";
     nutGui.id = "nhan-tien";
     const soTienCanTra = "Cần thu " + CineSnack.dinhDangTien(donHang.total);
-    bieuMau.append(taoPhanTu("h3", "Thanh toán tiền mặt"), taoPhanTu("strong", soTienCanTra, "ops-amount"), nhan, oNhap, nutGui);
+    bieuMau.append(taoPhanTu("h3", "Thanh toán tiền mặt"), taoPhanTu("strong", soTienCanTra, "ops-amount"), nhanTienKhachDua, oNhap, nutGui);
     bieuMau.addEventListener("submit", (suKien) => {
       suKien.preventDefault();
       thucHien(nutGui, async () => {
@@ -111,6 +117,21 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
     });
     goc.append(bieuMau);
     const chuyenKhoan = taoPhanTu("form", undefined, "cash-form");
+    chuyenKhoan.hidden = nguoiDung?.role !== "QUAN_TRI";
+    let maChungTu = null;
+    function themTruong(nhanTruong, loai, thuocTinh = {}) {
+      const nhan = taoPhanTu("label", nhanTruong);
+      const truong = taoPhanTu("input");
+      Object.assign(truong, { type: loai, required: true }, thuocTinh);
+      nhan.append(truong);
+      return { nhan, truong };
+    }
+    const taiKhoanNhan = themTruong("Tài khoản nhận đã kiểm tra trên ngân hàng", "text", { maxLength: 100 });
+    const thoiDiem = themTruong("Thời điểm chuyển tiền (giờ Việt Nam)", "datetime-local", { step: "1" });
+    const tepChungTu = themTruong("Chứng từ ngân hàng (PNG, JPEG, PDF; tối đa 5 MB)", "file", { accept: "image/png,image/jpeg,application/pdf" });
+    const ghiChu = themTruong("Nội dung Admin đã xác minh thực tế", "text", { minLength: 10, maxLength: 500 });
+    const daXacMinh = themTruong("Tôi đã mở chứng từ và đối chiếu tiền thực nhận, tài khoản, mã đơn, mã tham chiếu và thời điểm", "checkbox");
+    tepChungTu.truong.addEventListener("change", () => { maChungTu = null; });
     const nhanChuyenKhoan = taoPhanTu(
       "label",
       "Mã giao dịch đã đối chiếu trên tài khoản ngân hàng",
@@ -144,11 +165,20 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       ),
       nhanChuyenKhoan,
       nhanSoTien,
+      taiKhoanNhan.nhan, thoiDiem.nhan, tepChungTu.nhan, ghiChu.nhan, daXacMinh.nhan,
       xacNhanChuyenKhoan,
     );
     chuyenKhoan.addEventListener("submit", (suKien) => {
       suKien.preventDefault();
       thucHien(xacNhanChuyenKhoan, async () => {
+        if (nguoiDung?.role !== "QUAN_TRI") throw new Error("Chỉ Admin được xác minh chuyển khoản thủ công.");
+        if (!maChungTu) {
+          const tep = tepChungTu.truong.files?.[0];
+          if (!tep || tep.size > 5 * 1024 * 1024) throw new Error("Chọn chứng từ hợp lệ, tối đa 5 MB.");
+          const noiDung = new FormData();
+          noiDung.append("file", tep);
+          maChungTu = (await CineSnackApi.goi("/api/admin/payment-evidence", { method: "POST", body: noiDung })).id;
+        }
         await CineSnackApi.goi(
           `/api/orders/${encodeURIComponent(ma)}/payments/transfer`,
           {
@@ -156,6 +186,11 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
             body: {
               transactionCode: maChuyenKhoan.value.trim(),
               amountReceived: Number(oNhapSoTien.value),
+              accountNumber: taiKhoanNhan.truong.value.trim(),
+              transactionDate: thoiDiem.truong.value.length === 16 ? thoiDiem.truong.value + ":00" : thoiDiem.truong.value,
+              evidenceId: maChungTu,
+              note: ghiChu.truong.value.trim(),
+              confirmed: daXacMinh.truong.checked,
             },
           },
         );

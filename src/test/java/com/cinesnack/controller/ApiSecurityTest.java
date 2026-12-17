@@ -62,8 +62,10 @@ class ApiSecurityTest {
     @EnableWebSecurity
     @Import({
         ApiSecurityConfig.class,
+        com.cinesnack.payment.controller.SepayReviewController.class,
         OrderController.class,
         PaymentController.class,
+        com.cinesnack.payment.controller.DieuKhienChungTuGiaoDich.class,
         SepayWebhookController.class,
         InvoiceController.class,
         CsrfController.class,
@@ -76,6 +78,16 @@ class ApiSecurityTest {
         com.cinesnack.catalog.controller.TheaterPolicyController.class,
     })
     static class Config {
+        @Bean com.cinesnack.payment.service.DichVuChungTuGiaoDich dichVuChungTu() {
+            return mock(com.cinesnack.payment.service.DichVuChungTuGiaoDich.class);
+        }
+        @Bean com.cinesnack.payment.service.DichVuXacMinhChuyenKhoan dichVuXacMinh() {
+            return mock(com.cinesnack.payment.service.DichVuXacMinhChuyenKhoan.class);
+        }
+
+        @Bean com.cinesnack.payment.service.SepayReviewService doiSoat() {
+            return mock(com.cinesnack.payment.service.SepayReviewService.class);
+        }
 
         @Bean
         com.cinesnack.catalog.service.TheaterPolicyService theaterPolicyService() {
@@ -144,6 +156,15 @@ class ApiSecurityTest {
         static org.springframework.validation.beanvalidation.MethodValidationPostProcessor kiemTraThamSoHam() {
             return new org.springframework.validation.beanvalidation.MethodValidationPostProcessor();
         }
+    }
+
+    @Test void doiSoatChiQuanTriVaCanCsrf() throws Exception {
+        kiemThuHttp.perform(get("/api/admin/sepay-review")).andExpect(status().isUnauthorized());
+        kiemThuHttp.perform(get("/api/admin/sepay-review").with(user("customer").roles("KHACH_HANG"))).andExpect(status().isForbidden());
+        kiemThuHttp.perform(get("/api/admin/sepay-review").with(user("staff").roles("NHAN_VIEN"))).andExpect(status().isForbidden());
+        kiemThuHttp.perform(get("/api/admin/sepay-review").with(user("admin").roles("QUAN_TRI"))).andExpect(status().isOk());
+        kiemThuHttp.perform(post("/api/admin/sepay-review/1").with(user("admin").roles("QUAN_TRI"))
+            .contentType("application/json").content("{}")).andExpect(status().isForbidden());
     }
 
     @Autowired
@@ -218,7 +239,7 @@ class ApiSecurityTest {
     }
 
     @Test
-    void sePayBoQuaTienRaVaSaiTaiKhoan() throws Exception {
+    void sePayBoQuaTienRaVaGhiNhanSaiTaiKhoan() throws Exception {
         String ma = "DH" + "a".repeat(28);
         long timestamp = SEPAY_TEST_TIME.getEpochSecond();
         for (byte[] body : new byte[][] {
@@ -231,13 +252,35 @@ class ApiSecurityTest {
                 .content(body))
                 .andExpect(status().isOk());
         }
-        verifyNoInteractions(dichVuThanhToan);
+        verify(dichVuThanhToan).ghiNhanSePayBatThuong(ma, 42L, new BigDecimal("150000"), "SAI_TAI_KHOAN");
+        verify(dichVuThanhToan, never()).xacNhanSePay(anyString(), anyLong(), any());
     }
 
     private byte[] sepayBody(String ma, String taiKhoan, String loai) {
         return """
             {"id":42,"code":"%s","accountNumber":"%s","transferType":"%s","transferAmount":150000}
             """.formatted(ma, taiKhoan, loai).getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void chiAdminDuocXacMinhVaDocChungTu() throws Exception {
+        String ma="123e4567-e89b-12d3-a456-426614174000";
+        for (String vaiTro : java.util.List.of("KHACH_HANG","NHAN_VIEN")) {
+            kiemThuHttp.perform(get("/api/admin/payment-evidence/"+ma).with(user("test").roles(vaiTro)))
+                .andExpect(status().isForbidden());
+            kiemThuHttp.perform(post("/api/orders/DH01/payments/transfer").with(user("test").roles(vaiTro)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"transactionCode\":\"BANK123\",\"amountReceived\":100000}"))
+                .andExpect(status().isForbidden());
+        }
+        kiemThuHttp.perform(post("/api/orders/DH01/payments/transfer").with(user("admin").roles("QUAN_TRI"))
+            .contentType(MediaType.APPLICATION_JSON).content("{}")) .andExpect(status().isForbidden());
+        kiemThuHttp.perform(post("/api/orders/DH01/payments/transfer").with(user("admin").roles("QUAN_TRI")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"transactionCode\":\"BANK123\",\"amountReceived\":100000}"))
+            .andExpect(status().isBadRequest());
+        kiemThuHttp.perform(get("/api/admin/sepay-review/123").with(user("staff").roles("NHAN_VIEN")))
+            .andExpect(status().isForbidden());
+        kiemThuHttp.perform(get("/api/admin/sepay-review/123").with(user("admin").roles("QUAN_TRI")))
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -281,7 +324,7 @@ class ApiSecurityTest {
 
     @Test
     void nhanVienKhongDuocTaoDonOnlineHoacDonKhach() throws Exception {
-        String body = "{\"email\":\"buyer@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
+        String body = "{\"requestId\":\"checkout-test\",\"email\":\"buyer@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
         for (String role : new String[] {"NHAN_VIEN", "QUAN_TRI"}) {
             for (String path : new String[] {"/api/orders", "/api/guest/orders"}) {
                 kiemThuHttp.perform(post(path).with(user("worker").roles(role)).with(csrf())
@@ -366,7 +409,7 @@ class ApiSecurityTest {
             .perform(get("/api/guest/orders"))
             .andExpect(status().isOk());
         String body =
-            "{\"email\":\"guest@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
+            "{\"requestId\":\"checkout-test\",\"email\":\"guest@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
         kiemThuHttp
             .perform(
                 post("/api/guest/orders")
@@ -374,7 +417,7 @@ class ApiSecurityTest {
                     .content(body)
             )
             .andExpect(status().isForbidden());
-        when(dichVuDonHang.taoDonKhach(any())).thenReturn(
+        when(dichVuDonHang.taoDonKhach(any(),anyString())).thenReturn(
             new com.cinesnack.booking.entity.Order(
                 7L,
                 null,
@@ -436,7 +479,7 @@ class ApiSecurityTest {
     @Test
     void chiNhanVienDuocTaoDonTaiQuay() throws Exception {
         String body =
-            "{\"email\":\"guest@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
+            "{\"requestId\":\"checkout-test\",\"email\":\"guest@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}";
         kiemThuHttp
             .perform(
                 post("/api/admin/orders")
@@ -620,8 +663,8 @@ class ApiSecurityTest {
     @Test
     void tuChoiSoLuongVaThuDienTuSai() throws Exception {
         for (String noiDung : new String[] {
-            "{\"email\":\"invalid\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}",
-            "{\"email\":\"user@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":11}]}",
+            "{\"requestId\":\"checkout-test\",\"email\":\"invalid\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":1}]}",
+            "{\"requestId\":\"checkout-test\",\"email\":\"user@example.com\",\"seatIds\":[],\"snacks\":[],\"combos\":[{\"comboId\":1,\"quantity\":11}]}",
         }) {
             kiemThuHttp
                 .perform(
