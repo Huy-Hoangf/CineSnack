@@ -1,7 +1,15 @@
 "use strict";
+
 window.CineSnackAdmin = window.CineSnackAdmin || {};
 window.CineSnackAdmin.pickups = (nguCanh) => {
-  const { layPhanTu, taoPhanTu, error: loi, notice: thongBao, button: nut, badge: nhanTrangThai } = nguCanh;
+  const {
+    layPhanTu,
+    taoPhanTu,
+    error: loi,
+    notice: thongBao,
+    button: nut,
+    badge: nhanTrangThai,
+  } = nguCanh;
   layPhanTu("giao-scan-form").addEventListener("submit", async (suKien) => {
     suKien.preventDefault();
     const nutGui = suKien.currentTarget.querySelector('[type="submit"]');
@@ -11,13 +19,12 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
     ketQua.dataset.state = "pending";
     ketQua.textContent = "Đang xác nhận hóa đơn…";
     try {
-      const phanHoi = await CineSnackApi.goi(
-        "/api/admin/orders/snack-pickups/scan",
-        {
-          method: "POST",
-          body: { code: layPhanTu("giao-scan-code").value.trim() },
+      const phanHoi = await CineSnackApi.goi("/api/admin/orders/snack-pickups/scan", {
+        method: "POST",
+        body: {
+          code: layPhanTu("giao-scan-code").value.trim(),
         },
-      );
+      });
       ketQua.dataset.state = "success";
       ketQua.textContent = `Đã giao ${phanHoi.deliveredLines} dòng món còn chờ của hóa đơn.`;
       layPhanTu("giao-scan-code").value = "";
@@ -41,7 +48,6 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
   let donCanGiao = new Map(),
     maGiaoDangChon = null,
     lanTaiGiao = 0;
-
   hopThoaiGiao.addEventListener("close", () => {
     layPhanTu("pickup-slip-slot").append(phieuGiao);
     const dangChon = danhSachGiao.querySelector('[aria-pressed="true"]');
@@ -50,20 +56,27 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
   quayNho.addEventListener("change", () => {
     if (!quayNho.matches && hopThoaiGiao.open) hopThoaiGiao.close();
   });
-
   function hienPhieuGiao() {
     const phieu = layPhanTu("giao-phieu");
     phieu.replaceChildren();
     const cacMuc = donCanGiao.get(maGiaoDangChon);
     if (!cacMuc) {
-      phieu.append(taoPhanTu("p", "Chọn đơn trong hàng chờ để xem số lượng và xác nhận từng món.", "pickup-empty"));
+      phieu.append(
+        taoPhanTu(
+          "p",
+          "Chọn đơn trong hàng chờ để xem số lượng và xác nhận từng món.",
+          "pickup-empty",
+        ),
+      );
       return;
     }
     const tieuDe = taoPhanTu("div", undefined, "pickup-slip-heading");
-    tieuDe.append(taoPhanTu("strong", maGiaoDangChon, "pickup-code"),
-      nhanTrangThai("Còn " + cacMuc.length + " dòng món"));
-    const email = cacMuc.find((muc) => muc.email)?.email;
-    if (email) tieuDe.append(taoPhanTu("small", email));
+    tieuDe.append(
+      taoPhanTu("strong", maGiaoDangChon, "pickup-code"),
+      nhanTrangThai("Còn " + cacMuc.length + " dòng món"),
+    );
+    const thuDienTu = cacMuc.find((muc) => muc.email)?.email;
+    if (thuDienTu) tieuDe.append(taoPhanTu("small", thuDienTu));
     phieu.append(tieuDe);
     const phanHoi = taoPhanTu("p");
     phanHoi.setAttribute("role", "status");
@@ -73,7 +86,9 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
         try {
           await CineSnackApi.goi(
             `/api/admin/orders/${encodeURIComponent(muc.orderCode)}/snacks/${muc.itemId}/deliver`,
-            { method: "POST" },
+            {
+              method: "POST",
+            },
           );
         } catch (suCo) {
           phanHoi.textContent = suCo.message;
@@ -95,8 +110,7 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
           thongBao(ketQua);
         }
         if (hopThoaiGiao.open && maGiaoDangChon === muc.orderCode)
-          layPhanTu("giao-phieu").querySelector('[role="status"]').textContent =
-            ketQua;
+          layPhanTu("giao-phieu").querySelector('[role="status"]').textContent = ketQua;
       });
       nutGiao.setAttribute(
         "aria-label",
@@ -111,7 +125,6 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
     }
     phieu.append(phanHoi);
   }
-
   async function taiDonCanGiao() {
     const lanTai = ++lanTaiGiao;
     const soLuong = layPhanTu("pickup-count");
@@ -131,16 +144,14 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
       soLuong.textContent = "Không tải được hàng chờ. Hãy thử tải lại.";
       throw suCo;
     }
-
   }
-
   function hienQuayGiao() {
-    const dangDungPhieu =
-      phieuGiao.contains(document.activeElement) || hopThoaiGiao.open;
+    const dangDungPhieu = phieuGiao.contains(document.activeElement) || hopThoaiGiao.open;
     const maDangChon = document.activeElement.dataset.pickup;
     if (!donCanGiao.has(maGiaoDangChon)) maGiaoDangChon = null;
     layPhanTu("pickup-count").textContent = donCanGiao.size
-      ? `Có ${donCanGiao.size} đơn trong hàng chờ` : "";
+      ? `Có ${donCanGiao.size} đơn trong hàng chờ`
+      : "";
     danhSachGiao.replaceChildren();
     for (const [ma, cacMuc] of donCanGiao) {
       const nutChon = taoPhanTu("button", undefined, "pickup-order");
@@ -154,9 +165,7 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
         nhanTrangThai("Chờ nhận"),
       );
       nutChon.addEventListener("click", () => {
-        danhSachGiao
-          .querySelector('[aria-pressed="true"]')
-          ?.setAttribute("aria-pressed", "false");
+        danhSachGiao.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
         maGiaoDangChon = ma;
         nutChon.setAttribute("aria-pressed", "true");
         hienPhieuGiao();
@@ -173,19 +182,15 @@ window.CineSnackAdmin.pickups = (nguCanh) => {
     hienPhieuGiao();
     if (!maGiaoDangChon && hopThoaiGiao.open) hopThoaiGiao.close();
     else if (dangDungPhieu)
-      (maGiaoDangChon
-        ? layPhanTu("pickup-slip-title")
-        : layPhanTu("giao-refresh")
-      ).focus();
+      (maGiaoDangChon ? layPhanTu("pickup-slip-title") : layPhanTu("giao-refresh")).focus();
     else if (maDangChon)
       (
-        danhSachGiao.querySelector(
-          `[data-pickup="${CSS.escape(maDangChon)}"]`,
-        ) || layPhanTu("giao-refresh")
+        danhSachGiao.querySelector(`[data-pickup="${CSS.escape(maDangChon)}"]`) ||
+        layPhanTu("giao-refresh")
       ).focus();
   }
-  layPhanTu("giao-refresh").addEventListener("click", () =>
-    taiDonCanGiao().catch(loi),
-  );
-  return { loadPickups: taiDonCanGiao };
+  layPhanTu("giao-refresh").addEventListener("click", () => taiDonCanGiao().catch(loi));
+  return {
+    loadPickups: taiDonCanGiao,
+  };
 };

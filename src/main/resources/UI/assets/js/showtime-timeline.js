@@ -1,27 +1,54 @@
 "use strict";
 (function (goc) {
   const MOT_NGAY = 86400000;
-  const nhan = { SAP_CHIEU: "Sắp chiếu", DANG_CHIEU: "Đang chiếu", DA_CHIEU: "Đã chiếu", HUY: "Đã hủy" };
-  const thoiGian = (giaTri) => new Intl.DateTimeFormat("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit",
-  }).format(new Date(giaTri));
+  const nhan = {
+    SAP_CHIEU: "Sắp chiếu",
+    DANG_CHIEU: "Đang chiếu",
+    DA_CHIEU: "Đã chiếu",
+    HUY: "Đã hủy",
+  };
+  const thoiGian = (giaTri) =>
+    new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit",
+    }).format(new Date(giaTri));
   const dongHo = new Intl.DateTimeFormat("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
   });
-  function dauNgay(ngay) { return Date.parse(ngay + "T00:00:00+07:00"); }
+  function dauNgay(ngay) {
+    return Date.parse(ngay + "T00:00:00+07:00");
+  }
   function doiNgay(ngay, doLech) {
     return new Date(Date.parse(ngay + "T00:00:00Z") + doLech * MOT_NGAY).toISOString().slice(0, 10);
   }
   function sapXep(suatChieu, ngay) {
-    const batDau = dauNgay(ngay), ketThuc = batDau + MOT_NGAY;
-    const cacMuc = suatChieu.filter((suat) => Date.parse(suat.startsAt) < ketThuc && Date.parse(suat.endsAt) > batDau)
-      .map((suat) => ({ ...suat,
+    const batDau = dauNgay(ngay),
+      ketThuc = batDau + MOT_NGAY;
+    const cacMuc = suatChieu
+      .filter((suat) => Date.parse(suat.startsAt) < ketThuc && Date.parse(suat.endsAt) > batDau)
+      .map((suat) => ({
+        ...suat,
         startMinute: (Math.max(batDau, Date.parse(suat.startsAt)) - batDau) / 60000,
         endMinute: (Math.min(ketThuc, Date.parse(suat.endsAt)) - batDau) / 60000,
-      })).sort((suatA, suatB) => suatA.roomId - suatB.roomId || Date.parse(suatA.startsAt) - Date.parse(suatB.startsAt) || suatA.id - suatB.id);
-    let maPhong, cacLan = [];
+      }))
+      .sort(
+        (suatA, suatB) =>
+          suatA.roomId - suatB.roomId ||
+          Date.parse(suatA.startsAt) - Date.parse(suatB.startsAt) ||
+          suatA.id - suatB.id,
+      );
+    let maPhong,
+      cacLan = [];
     for (const muc of cacMuc) {
-      if (maPhong !== muc.roomId) { maPhong = muc.roomId; cacLan = []; }
+      if (maPhong !== muc.roomId) {
+        maPhong = muc.roomId;
+        cacLan = [];
+      }
       let lan = cacLan.findIndex((denLuc) => denLuc <= muc.startMinute);
       if (lan < 0) lan = cacLan.length;
       cacLan[lan] = muc.endMinute;
@@ -54,13 +81,16 @@
     const vungCuon = taoPhanTu("div", null, "showtime-scroll");
     vungCuon.tabIndex = 0;
     vungCuon.setAttribute("role", "region");
-    vungCuon.setAttribute("aria-label", "Timeline lịch chiếu ngày " + ngay + ". Cuộn ngang để xem đủ 24 giờ.");
+    vungCuon.setAttribute(
+      "aria-label",
+      "Timeline lịch chiếu ngày " + ngay + ". Cuộn ngang để xem đủ 24 giờ.",
+    );
     const bieuDo = taoPhanTu("div", null, "showtime-chart");
     const truc = taoPhanTu("div", null, "showtime-axis");
     truc.append(taoPhanTu("strong", "Phòng / giờ", "showtime-room"));
     for (let gio = 0; gio <= 24; gio++) {
       const mocGio = taoPhanTu("span", String(gio).padStart(2, "0") + ":00", "showtime-tick");
-      mocGio.style.left = (160 + gio * 60) + "px";
+      mocGio.style.left = 160 + gio * 60 + "px";
       truc.append(mocGio);
     }
     bieuDo.append(truc);
@@ -72,16 +102,27 @@
       hang.style.height = Math.max(1, ...suatTrongPhong.map((suat) => suat.lane + 1)) * 88 + "px";
       hang.append(taoPhanTu("strong", ten, "showtime-room"));
       for (const suat of suatTrongPhong) {
-        const moTa = suat.movieName + " · " + thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt) + " · " + (nhan[suat.status] || suat.status);
+        const moTa =
+          suat.movieName +
+          " · " +
+          thoiGian(suat.startsAt) +
+          " → " +
+          thoiGian(suat.endsAt) +
+          " · " +
+          (nhan[suat.status] || suat.status);
         const khoi = hanhDong("", () => khiSua(suat));
         khoi.className = "showtime-block";
         khoi.dataset.status = suat.status;
-        khoi.style.left = (160 + suat.startMinute) + "px";
+        khoi.style.left = 160 + suat.startMinute + "px";
         khoi.style.width = Math.max(1, suat.endMinute - suat.startMinute - 2) + "px";
-        khoi.style.top = (suat.lane * 88 + 4) + "px";
+        khoi.style.top = suat.lane * 88 + 4 + "px";
         khoi.title = moTa;
         khoi.setAttribute("aria-label", "Sửa " + moTa);
-        khoi.append(taoPhanTu("strong", suat.movieName), taoPhanTu("small", thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt)), taoPhanTu("small", nhan[suat.status] || suat.status));
+        khoi.append(
+          taoPhanTu("strong", suat.movieName),
+          taoPhanTu("small", thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt)),
+          taoPhanTu("small", nhan[suat.status] || suat.status),
+        );
         hang.append(khoi);
       }
       bieuDo.append(hang);
@@ -92,26 +133,46 @@
     vungCuon.scrollLeft = viTriCu ?? Math.max(0, somNhat - 40);
     const lichTrinh = taoPhanTu("ol", null, "showtime-agenda");
     lichTrinh.setAttribute("aria-label", "Suất chiếu theo giờ bắt đầu");
-    const theoGioBatDau = [...cacMuc].sort((suatA, suatB) => Date.parse(suatA.startsAt) - Date.parse(suatB.startsAt) || suatA.id - suatB.id);
+    const theoGioBatDau = [...cacMuc].sort(
+      (suatA, suatB) =>
+        Date.parse(suatA.startsAt) - Date.parse(suatB.startsAt) || suatA.id - suatB.id,
+    );
     for (const suat of theoGioBatDau) {
       const hang = taoPhanTu("li");
       const muc = hanhDong("", () => khiSua(suat));
       muc.className = "agenda-entry";
-      const batDau = new Date(suat.startsAt), ketThuc = new Date(suat.endsAt);
+      const batDau = new Date(suat.startsAt),
+        ketThuc = new Date(suat.endsAt);
       const gio = dongHo.format(batDau) + " – " + dongHo.format(ketThuc);
       const doan = taoPhanTu("span", gio, "agenda-hours");
       if (batDau.getTime() < dauNgay(ngay)) doan.append(taoPhanTu("small", "Từ hôm trước"));
-      if (ketThuc.getTime() >= dauNgay(ngay) + MOT_NGAY) doan.append(taoPhanTu("small", "Đến hôm sau"));
+      if (ketThuc.getTime() >= dauNgay(ngay) + MOT_NGAY)
+        doan.append(taoPhanTu("small", "Đến hôm sau"));
       const thongTin = taoPhanTu("span", null, "agenda-info");
-      thongTin.append(taoPhanTu("strong", suat.movieName), taoPhanTu("small", suat.roomName + " · " + (nhan[suat.status] || suat.status)));
+      thongTin.append(
+        taoPhanTu("strong", suat.movieName),
+        taoPhanTu("small", suat.roomName + " · " + (nhan[suat.status] || suat.status)),
+      );
       muc.append(doan, thongTin);
-      muc.setAttribute("aria-label", "Sửa " + suat.movieName + ", " + thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt) + ", " + thongTin.lastChild.textContent);
+      muc.setAttribute(
+        "aria-label",
+        "Sửa " +
+          suat.movieName +
+          ", " +
+          thoiGian(suat.startsAt) +
+          " → " +
+          thoiGian(suat.endsAt) +
+          ", " +
+          thongTin.lastChild.textContent,
+      );
       hang.append(muc);
       lichTrinh.append(hang);
     }
     khungChua.append(lichTrinh);
     const chiTiet = taoPhanTu("details", null, "showtime-accessible");
-    chiTiet.append(taoPhanTu("summary", "Danh sách đầy đủ trong ngày (" + cacMuc.length + " suất)"));
+    chiTiet.append(
+      taoPhanTu("summary", "Danh sách đầy đủ trong ngày (" + cacMuc.length + " suất)"),
+    );
     const cuonBang = taoPhanTu("div", null, "bang-cuon");
     cuonBang.tabIndex = 0;
     cuonBang.setAttribute("role", "region");
@@ -120,47 +181,102 @@
     bang.append(taoPhanTu("caption", "Lịch chiếu ngày " + ngay + " · giờ Việt Nam"));
     const dauTrang = taoPhanTu("tr");
     for (const vanBan of ["Phòng", "Phim", "Bắt đầu → kết thúc", "Trạng thái", "Thao tác"]) {
-      const oTieuDe = taoPhanTu("th", vanBan); oTieuDe.scope = "col"; dauTrang.append(oTieuDe);
+      const oTieuDe = taoPhanTu("th", vanBan);
+      oTieuDe.scope = "col";
+      dauTrang.append(oTieuDe);
     }
-    const dauBang = taoPhanTu("thead"); dauBang.append(dauTrang); bang.append(dauBang);
+    const dauBang = taoPhanTu("thead");
+    dauBang.append(dauTrang);
+    bang.append(dauBang);
     const noiDung = taoPhanTu("tbody");
     for (const suat of cacMuc) {
       const hang = taoPhanTu("tr");
-      for (const vanBan of [suat.roomName, suat.movieName, thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt), nhan[suat.status] || suat.status]) hang.append(taoPhanTu("td", vanBan));
-      const o = taoPhanTu("td"); o.append(hanhDong("Sửa " + suat.movieName, () => khiSua(suat))); hang.append(o); noiDung.append(hang);
+      for (const vanBan of [
+        suat.roomName,
+        suat.movieName,
+        thoiGian(suat.startsAt) + " → " + thoiGian(suat.endsAt),
+        nhan[suat.status] || suat.status,
+      ])
+        hang.append(taoPhanTu("td", vanBan));
+      const o = taoPhanTu("td");
+      o.append(hanhDong("Sửa " + suat.movieName, () => khiSua(suat)));
+      hang.append(o);
+      noiDung.append(hang);
     }
-    bang.append(noiDung); cuonBang.append(bang); chiTiet.append(cuonBang); khungChua.append(chiTiet);
+    bang.append(noiDung);
+    cuonBang.append(bang);
+    chiTiet.append(cuonBang);
+    khungChua.append(chiTiet);
   }
-  function khoiTao({ container: khungChua, listElement: phanTuDanhSach, countElement: phanTuSoLuong, request: yeuCau, onEdit: khiSua, onError: khiLoi }) {
-    let dangHoatDong = false, lanTai = 0, cacPhong = [], daTaiPhong = false;
+  function khoiTao({
+    container: khungChua,
+    listElement: phanTuDanhSach,
+    countElement: phanTuSoLuong,
+    request: yeuCau,
+    onEdit: khiSua,
+    onError: khiLoi,
+  }) {
+    let dangHoatDong = false,
+      lanTai = 0,
+      cacPhong = [],
+      daTaiPhong = false;
     const thanhCongCu = taoPhanTu("div", null, "workspace-toolbar showtime-controls");
     const dieuKhien = taoPhanTu("form", null, "workspace-form showtime-controls");
     dieuKhien.hidden = true;
-    const khungXem = taoPhanTu("div"); khungXem.hidden = true;
-    const trangThai = taoPhanTu("p", "", "workspace-hint"); trangThai.setAttribute("role", "status");
-    const ngay = taoPhanTu("input"); ngay.type = "date"; ngay.required = true;
-    ngay.value = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+    const khungXem = taoPhanTu("div");
+    khungXem.hidden = true;
+    const trangThai = taoPhanTu("p", "", "workspace-hint");
+    trangThai.setAttribute("role", "status");
+    const ngay = taoPhanTu("input");
+    ngay.type = "date";
+    ngay.required = true;
+    ngay.value = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
+      new Date(),
+    );
     function ganNhan(vanBan, oNhap) {
       const nhan = taoPhanTu("label", vanBan);
       oNhap.setAttribute("aria-label", vanBan);
       nhan.append(oNhap);
       return nhan;
     }
-    const phong = taoPhanTu("select"), loc = taoPhanTu("select");
-    function luaChon(oChon, giaTri, vanBan) { const phanTu = taoPhanTu("option", vanBan); phanTu.value = giaTri; oChon.append(phanTu); }
-    luaChon(phong, "", "Tất cả phòng"); luaChon(loc, "", "Tất cả trạng thái");
+    const phong = taoPhanTu("select"),
+      phim = taoPhanTu("select"),
+      loc = taoPhanTu("select");
+    function luaChon(oChon, giaTri, vanBan) {
+      const phanTu = taoPhanTu("option", vanBan);
+      phanTu.value = giaTri;
+      oChon.append(phanTu);
+    }
+    luaChon(phong, "", "Tất cả phòng");
+    luaChon(phim, "", "Tất cả phim");
+    luaChon(loc, "", "Tất cả trạng thái");
     for (const [giaTri, vanBan] of Object.entries(nhan)) luaChon(loc, giaTri, vanBan);
     const nutDanhSach = hanhDong("Danh sách", () => doiKieuXem(false));
     const nutDongThoiGian = hanhDong("Lịch theo ngày", () => doiKieuXem(true));
-    thanhCongCu.setAttribute("role", "group"); thanhCongCu.setAttribute("aria-label", "Chế độ xem lịch chiếu");
+    thanhCongCu.setAttribute("role", "group");
+    thanhCongCu.setAttribute("aria-label", "Chế độ xem lịch chiếu");
     thanhCongCu.append(nutDanhSach, nutDongThoiGian);
-    dieuKhien.append(hanhDong("← Ngày trước", () => diChuyen(-1)), ganNhan("Ngày (giờ Việt Nam)", ngay), hanhDong("Ngày sau →", () => diChuyen(1)), ganNhan("Phòng", phong), ganNhan("Trạng thái", loc));
-    const nutLamMoi = taoPhanTu("button", "Cập nhật", "account-button"); nutLamMoi.type = "submit"; dieuKhien.append(nutLamMoi);
+    dieuKhien.append(
+      hanhDong("← Ngày trước", () => diChuyen(-1)),
+      ganNhan("Ngày (giờ Việt Nam)", ngay),
+      hanhDong("Ngày sau →", () => diChuyen(1)),
+      ganNhan("Phòng", phong),
+      ganNhan("Phim", phim),
+      ganNhan("Trạng thái", loc),
+    );
+    const nutLamMoi = taoPhanTu("button", "Cập nhật", "account-button");
+    nutLamMoi.type = "submit";
+    dieuKhien.append(nutLamMoi);
     khungChua.append(thanhCongCu, dieuKhien, trangThai, khungXem);
-    function nutSua(suat) { Promise.resolve().then(() => khiSua(suat)).catch(khiLoi); }
+    function nutSua(suat) {
+      Promise.resolve()
+        .then(() => khiSua(suat))
+        .catch(khiLoi);
+    }
     async function lamMoi() {
       if (!dangHoatDong || !dieuKhien.reportValidity()) return;
-      const hienTai = ++lanTai, ngayDaChon = ngay.value;
+      const hienTai = ++lanTai,
+        ngayDaChon = ngay.value;
       trangThai.textContent = "Đang tải lịch chiếu…";
       if (khungXem.dataset.timelineDate !== ngayDaChon) khungXem.replaceChildren();
       khungXem.inert = true;
@@ -173,21 +289,36 @@
           daTaiPhong ? Promise.resolve(cacPhong) : yeuCau("/api/admin/rooms"),
         ]);
         if (hienTai !== lanTai || !dangHoatDong) return;
-        cacPhong = phongDaTai; daTaiPhong = true;
-        const phongDaChon = phong.value, daBiet = new Map(cacPhong.map((phong) => [Number(phong.id), phong.name]));
+        cacPhong = phongDaTai;
+        daTaiPhong = true;
+        const phongDaChon = phong.value,
+          daBiet = new Map(cacPhong.map((phong) => [Number(phong.id), phong.name]));
         for (const suat of suatChieu) daBiet.set(suat.roomId, suat.roomName);
         // Keep archived rooms selectable after changing day or status.
-        for (const truocDo of [...phong.options].slice(1)) if (!daBiet.has(Number(truocDo.value))) daBiet.set(Number(truocDo.value), truocDo.textContent);
-        phong.replaceChildren(); luaChon(phong, "", "Tất cả phòng");
-        for (const [ma, ten] of [...daBiet].sort((suatA, suatB) => suatA[0] - suatB[0])) luaChon(phong, ma, ten);
+        for (const truocDo of [...phong.options].slice(1))
+          if (!daBiet.has(Number(truocDo.value)))
+            daBiet.set(Number(truocDo.value), truocDo.textContent);
+        phong.replaceChildren();
+        luaChon(phong, "", "Tất cả phòng");
+        for (const [ma, ten] of [...daBiet].sort((suatA, suatB) => suatA[0] - suatB[0]))
+          luaChon(phong, ma, ten);
         phong.value = phongDaChon;
-        const phongHienThi = cacPhong.filter((phong) => !phongDaChon || String(phong.id) === phongDaChon);
-        hienThi(khungXem, suatChieu, ngayDaChon, phongHienThi, nutSua);
-        trangThai.textContent = ngayDaChon + " · " + suatChieu.length + " suất · giờ Việt Nam";
+        const phongHienThi = cacPhong.filter(
+          (phong) => !phongDaChon || String(phong.id) === phongDaChon,
+        );
+        const phimDaChon = phim.value, cacPhim = new Map(suatChieu.map(s => [String(s.movieId),s.movieName]));
+        for (const truocDo of [...phim.options].slice(1)) if (!cacPhim.has(truocDo.value)) cacPhim.set(truocDo.value,truocDo.textContent);
+        phim.replaceChildren(); luaChon(phim,"","Tất cả phim");
+        for (const [ma,ten] of [...cacPhim].sort((a,b)=>a[1].localeCompare(b[1],"vi"))) luaChon(phim,ma,ten);
+        phim.value = phimDaChon;
+        const dsLoc = suatChieu.filter(s => !phimDaChon || String(s.movieId)===phimDaChon);
+        hienThi(khungXem, dsLoc, ngayDaChon, phongHienThi, nutSua);
+        trangThai.textContent = ngayDaChon + " · " + dsLoc.length + " suất · giờ Việt Nam";
       } catch (suCo) {
         if (hienTai !== lanTai || !dangHoatDong) return;
         khungXem.replaceChildren();
-        trangThai.textContent = "Không tải được lịch chiếu. Chọn Cập nhật để thử lại. " + suCo.message;
+        trangThai.textContent =
+          "Không tải được lịch chiếu. Chọn Cập nhật để thử lại. " + suCo.message;
       } finally {
         if (hienTai === lanTai) {
           khungXem.inert = false;
@@ -196,18 +327,28 @@
       }
     }
     function doiKieuXem(giaTri, taiLai = true) {
-      dangHoatDong = giaTri; lanTai++;
+      dangHoatDong = giaTri;
+      lanTai++;
       dieuKhien.hidden = khungXem.hidden = !giaTri;
       phanTuDanhSach.hidden = phanTuSoLuong.hidden = giaTri;
-      nutDanhSach.setAttribute("aria-pressed", String(!giaTri)); nutDongThoiGian.setAttribute("aria-pressed", String(giaTri));
+      nutDanhSach.setAttribute("aria-pressed", String(!giaTri));
+      nutDongThoiGian.setAttribute("aria-pressed", String(giaTri));
       trangThai.textContent = "";
       khungXem.inert = false;
       khungXem.removeAttribute("aria-busy");
       if (giaTri && taiLai) lamMoi();
     }
-    function diChuyen(doLech) { if (ngay.value) { ngay.value = doiNgay(ngay.value, doLech); lamMoi(); } }
-    dieuKhien.addEventListener("submit", (suKien) => { suKien.preventDefault(); lamMoi(); });
-    for (const oNhap of [ngay, phong, loc]) oNhap.addEventListener("change", lamMoi);
+    function diChuyen(doLech) {
+      if (ngay.value) {
+        ngay.value = doiNgay(ngay.value, doLech);
+        lamMoi();
+      }
+    }
+    dieuKhien.addEventListener("submit", (suKien) => {
+      suKien.preventDefault();
+      lamMoi();
+    });
+    for (const oNhap of [ngay, phong, phim, loc]) oNhap.addEventListener("change", lamMoi);
     doiKieuXem(true, false);
     return { refresh: lamMoi };
   }

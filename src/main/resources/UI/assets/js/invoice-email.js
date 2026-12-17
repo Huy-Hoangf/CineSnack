@@ -50,9 +50,17 @@ window.CineSnackInvoiceEmail = (() => {
         }
         nutThuLai.hidden = lanCuoi?.status !== "FAILED";
         lichSu.hidden = cacLanGui.length === 0;
-        danhSach.replaceChildren(...cacLanGui.map(lanGui => phanTu("li",
-          nhan[lanGui.status] + " · " + CineSnack.dinhDangSuat(lanGui.updatedAt) +
-          (lanGui.staffId == null ? " · Tự động" : " · Nhân viên #" + lanGui.staffId))));
+        danhSach.replaceChildren(
+          ...cacLanGui.map((lanGui) =>
+            phanTu(
+              "li",
+              nhan[lanGui.status] +
+                " · " +
+                CineSnack.dinhDangSuat(lanGui.updatedAt) +
+                (lanGui.staffId == null ? " · Tự động" : " · Nhân viên #" + lanGui.staffId),
+            ),
+          ),
+        );
       } catch {
         lanCuoi = null;
         nutThuLai.hidden = true;
@@ -63,7 +71,11 @@ window.CineSnackInvoiceEmail = (() => {
       if (dangBan) return;
       datTrangThaiBan(true);
       thongDiep.textContent = "";
-      try { await doc(); } finally { datTrangThaiBan(false); }
+      try {
+        await doc();
+      } finally {
+        datTrangThaiBan(false);
+      }
     }
     nutLamMoi.addEventListener("click", tai);
     nutThuLai.addEventListener("click", async () => {
@@ -72,13 +84,15 @@ window.CineSnackInvoiceEmail = (() => {
       thongDiep.textContent = "Đang xử lý lần gửi lại…";
       try {
         await CineSnackApi.goi(duongDanApi + "/retry", {
-          method: "POST", body: { attemptId: lanCuoi.id },
+          method: "POST",
+          body: { attemptId: lanCuoi.id },
         });
         thongDiep.textContent = "";
       } catch (suCo) {
-        thongDiep.textContent = suCo.status === 409
-          ? "Trạng thái gửi đã thay đổi. Đang kiểm tra lại."
-          : "Chưa xác nhận được yêu cầu gửi lại. Hãy kiểm tra trạng thái gửi.";
+        thongDiep.textContent =
+          suCo.status === 409
+            ? "Trạng thái gửi đã thay đổi. Đang kiểm tra lại."
+            : "Chưa xác nhận được yêu cầu gửi lại. Hãy kiểm tra trạng thái gửi.";
       } finally {
         await doc();
         datTrangThaiBan(false);

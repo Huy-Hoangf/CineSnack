@@ -1,0 +1,21 @@
+const thu = require("node:test");
+const kt = require("node:assert/strict");
+const { chuanBi } = require("./helpers.cjs");
+thu("Lỗi backend hiển thị tại field và được xóa khi sửa dữ liệu", async t => {
+  const app = await chuanBi(t), trang = await app.trangMoi();
+  await trang.route("**/api/auth/register", r => r.fulfill({ status: 400, json: { message: "Vui lòng kiểm tra các trường được báo lỗi.", errors: { email: "Địa chỉ email không hợp lệ.", hoTen: "Họ tên quá dài." } } }));
+  await app.mo(trang, "authentication.html?mode=register");
+  await trang.locator("#ho-ten").fill("Khách kiểm thử");
+  await trang.locator("#email").fill("khach@example.test");
+  await trang.locator("#mat-khau").fill("MatKhau123");
+  await trang.locator("#xac-nhan-mat-khau").fill("MatKhau123");
+  await trang.locator("#gui-tai-khoan").click();
+  await trang.locator('#email[aria-invalid="true"]').waitFor();
+  const maLoi = await trang.locator("#email").getAttribute("aria-describedby");
+  kt.match(await trang.locator(`[id="${maLoi}"]`).textContent(), /Địa chỉ email không hợp lệ/);
+  await trang.locator("#email").fill("khac@example.test");
+  kt.equal(await trang.locator("#email").getAttribute("aria-invalid"), null);
+  kt.equal(await trang.locator(`#${maLoi}`).count(), 0);
+  kt.equal(await trang.locator("#gui-tai-khoan").isDisabled(), false);
+  kt.deepEqual(app.loi, []);
+});

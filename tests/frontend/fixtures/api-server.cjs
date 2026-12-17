@@ -1,18 +1,18 @@
 "use strict";
+
 // Chỉ là máy chủ thử nghiệm lưu trong RAM. Không dùng làm backend sản phẩm.
 const http = require("node:http");
 const fs = require("node:fs");
-const path = require("node:path");
+const duongDan = require("node:path");
 const { randomBytes } = require("node:crypto");
-
 function taoMayChu() {
   let hienTai = Date.now();
   let soDon = 0,
     soThanhToan = 0,
     loiHoaDon = false;
-  const orders = new Map(),
+  const cacDonHang = new Map(),
     phien = new Map();
-  const catalog = {
+  const danhMuc = {
     movie: {
       id: 1,
       name: "Chuyến phiêu lưu CineSnack",
@@ -34,17 +34,32 @@ function taoMayChu() {
       price: 80000,
       status: "SAP_CHIEU",
     },
-    seats: Array.from({ length: 12 }, (_, i) => ({
-      id: i + 11,
-      code: `A${i + 1}`,
-      roomId: 1,
-      status: "HOAT_DONG",
-    })),
+    seats: Array.from(
+      {
+        length: 12,
+      },
+      (_, i) => ({
+        id: i + 11,
+        code: `A${i + 1}`,
+        roomId: 1,
+        status: "HOAT_DONG",
+      }),
+    ),
     combos: [
-      { id: 21, name: "Combo Một Mình Vui", price: 59000, status: "HOAT_DONG" },
+      {
+        id: 21,
+        name: "Combo Một Mình Vui",
+        price: 59000,
+        status: "HOAT_DONG",
+      },
     ],
     products: [
-      { id: 31, name: "Nước ngọt", price: 30000, status: "HOAT_DONG" },
+      {
+        id: 31,
+        name: "Nước ngọt",
+        price: 30000,
+        status: "HOAT_DONG",
+      },
     ],
   };
   const taiKhoan = [
@@ -73,14 +88,23 @@ function taoMayChu() {
       role: "QUAN_TRI",
     },
   ];
-  const movies = new Map([[catalog.movie.id, catalog.movie]]);
-  const shows = new Map([[catalog.showTime.id, catalog.showTime]]);
-  const rooms = [{ id: 1, name: "Phòng 01", type: "2D", status: "HOAT_DONG" }];
-  let movieId = 1,
-    showId = 101;
+  const movies = new Map([[danhMuc.movie.id, danhMuc.movie]]);
+  const cacSuat = new Map([[danhMuc.showTime.id, danhMuc.showTime]]);
+  const rooms = [
+    {
+      id: 1,
+      name: "Phòng 01",
+      type: "2D",
+      status: "HOAT_DONG",
+    },
+  ];
+  let maPhim = 1,
+    maSuat = 101;
   const tokenMoi = () => randomBytes(24).toString("hex");
-  function loi(status, message) {
-    throw Object.assign(new Error(message), { status });
+  function loi(trangThai, message) {
+    throw Object.assign(new Error(message), {
+      status: trangThai,
+    });
   }
   function doiTrangThai(ct, trangThai) {
     ct.order.status = trangThai;
@@ -90,74 +114,61 @@ function taoMayChu() {
       dong.status = trangThai === "DA_THANH_TOAN" ? "CHO_NHAN" : trangThai;
   }
   function xuLyHetHan() {
-    for (const ct of orders.values()) {
-      if (
-        ct.order.status === "CHO_THANH_TOAN" &&
-        Date.parse(ct.order.expiresAt) <= hienTai
-      )
+    for (const ct of cacDonHang.values()) {
+      if (ct.order.status === "CHO_THANH_TOAN" && Date.parse(ct.order.expiresAt) <= hienTai)
         doiTrangThai(ct, "HET_HAN");
     }
   }
-  function gheDaGiu(id) {
-    return [...orders.values()].some((ct) =>
+  function gheDaGiu(maSo) {
+    return [...cacDonHang.values()].some((ct) =>
       ct.tickets.some(
         (ve) =>
-          ve.seatId === id &&
-          ["CHO_THANH_TOAN", "DA_THANH_TOAN", "DA_SOAT"].includes(ve.status),
+          ve.seatId === maSo && ["CHO_THANH_TOAN", "DA_THANH_TOAN", "DA_SOAT"].includes(ve.status),
       ),
     );
   }
-  function kiemTraDon(body) {
+  function kiemTraDon(noiDung) {
     if (
-      !body ||
-      typeof body.email !== "string" ||
-      body.email.length > 150 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
+      !noiDung ||
+      typeof noiDung.email !== "string" ||
+      noiDung.email.length > 150 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(noiDung.email)
     )
       loi(400, "Email không hợp lệ.");
-    for (const [key, max] of [
+    for (const [khoa, max] of [
       ["seatIds", 10],
       ["snacks", 20],
       ["combos", 20],
     ]) {
-      if (!Array.isArray(body[key]) || body[key].length > max)
+      if (!Array.isArray(noiDung[khoa]) || noiDung[khoa].length > max)
         loi(400, "Danh sách lựa chọn không hợp lệ.");
     }
-    if (!body.seatIds.length && !body.snacks.length && !body.combos.length)
+    if (!noiDung.seatIds.length && !noiDung.snacks.length && !noiDung.combos.length)
       loi(400, "Đơn hàng đang trống.");
-    if (
-      body.seatIds.length
-        ? !Number.isInteger(body.showTimeId)
-        : body.showTimeId != null
-    )
+    if (noiDung.seatIds.length ? !Number.isInteger(noiDung.showTimeId) : noiDung.showTimeId != null)
       loi(400, "Suất và ghế phải được chọn cùng nhau.");
-    if (new Set(body.seatIds).size !== body.seatIds.length)
-      loi(400, "Ghế bị trùng.");
-    if (body.seatIds.length) {
+    if (new Set(noiDung.seatIds).size !== noiDung.seatIds.length) loi(400, "Ghế bị trùng.");
+    if (noiDung.seatIds.length) {
       if (
-        body.showTimeId !== catalog.showTime.id ||
-        catalog.showTime.status !== "SAP_CHIEU" ||
-        Date.parse(catalog.showTime.startsAt) <= hienTai
+        noiDung.showTimeId !== danhMuc.showTime.id ||
+        danhMuc.showTime.status !== "SAP_CHIEU" ||
+        Date.parse(danhMuc.showTime.startsAt) <= hienTai
       )
         loi(409, "Suất chiếu đã bắt đầu hoặc không nhận đặt vé.");
-      for (const id of body.seatIds) {
-        const ghe = catalog.seats.find((g) => g.id === id);
-        if (
-          !ghe ||
-          ghe.roomId !== catalog.showTime.roomId ||
-          ghe.status !== "HOAT_DONG"
-        )
+      for (const maSo of noiDung.seatIds) {
+        const ghe = danhMuc.seats.find((g) => g.id === maSo);
+        if (!ghe || ghe.roomId !== danhMuc.showTime.roomId || ghe.status !== "HOAT_DONG")
           loi(400, "Ghế không hợp lệ hoặc sai phòng.");
-        if (gheDaGiu(id)) loi(409, "Ghế đã được người khác giữ hoặc mua.");
+        if (gheDaGiu(maSo)) loi(409, "Ghế đã được người khác giữ hoặc mua.");
       }
     }
     const dsDong = [];
-    for (const [key, idKey, dsCatalog] of [
-      ["snacks", "productId", catalog.products],
-      ["combos", "comboId", catalog.combos],
+    for (const [khoa, idKey, dsCatalog] of [
+      ["snacks", "productId", danhMuc.products],
+      ["combos", "comboId", danhMuc.combos],
     ]) {
       const dsId = new Set();
-      for (const chon of body[key]) {
+      for (const chon of noiDung[khoa]) {
         if (
           !chon ||
           !Number.isInteger(chon[idKey]) ||
@@ -170,11 +181,10 @@ function taoMayChu() {
           loi(400, "Sản phẩm/combo hoặc số lượng không hợp lệ.");
         dsId.add(chon[idKey]);
         const hang = dsCatalog.find((g) => g.id === chon[idKey]);
-        if (!hang || hang.status !== "HOAT_DONG")
-          loi(409, "Sản phẩm hoặc combo không còn bán.");
+        if (!hang || hang.status !== "HOAT_DONG") loi(409, "Sản phẩm hoặc combo không còn bán.");
         dsDong.push({
-          productId: key === "snacks" ? hang.id : null,
-          comboId: key === "combos" ? hang.id : null,
+          productId: khoa === "snacks" ? hang.id : null,
+          comboId: khoa === "combos" ? hang.id : null,
           name: hang.name,
           quantity: chon.quantity,
           unitPrice: hang.price,
@@ -184,88 +194,87 @@ function taoMayChu() {
     }
     return dsDong;
   }
-  function taoDon(body, nguoiDung, guestSession) {
-    const dsDong = kiemTraDon(body);
-    const tienVe = body.seatIds.length * catalog.showTime.price;
+  function taoDon(noiDung, nguoiDung, guestSession) {
+    const dsDong = kiemTraDon(noiDung);
+    const tienVe = noiDung.seatIds.length * danhMuc.showTime.price;
     const tienHang = dsDong.reduce((a, g) => a + g.quantity * g.unitPrice, 0);
     if (tienVe + tienHang > 9999999999) loi(400, "Tổng tiền vượt giới hạn.");
-    const id = ++soDon,
-      code = `DHMP${String(id).padStart(4, "0")}`;
+    const maSo = ++soDon,
+      ma = `DHMP${String(maSo).padStart(4, "0")}`;
     const ct = {
       order: {
-        id,
+        id: maSo,
         userId: nguoiDung?.id ?? null,
-        email: body.email,
-        code,
+        email: noiDung.email,
+        code: ma,
         total: tienVe + tienHang,
         status: "CHO_THANH_TOAN",
         createdAt: new Date(hienTai).toISOString(),
         expiresAt: new Date(
           Math.min(
             hienTai + 15 * 60000,
-            body.seatIds.length
-              ? Date.parse(catalog.showTime.startsAt)
-              : Infinity,
+            noiDung.seatIds.length ? Date.parse(danhMuc.showTime.startsAt) : Infinity,
           ),
         ).toISOString(),
       },
-      tickets: body.seatIds.map((seatId, i) => ({
-        id: id * 100 + i,
-        showTimeId: body.showTimeId,
-        seatId,
-        seatCode: catalog.seats.find((g) => g.id === seatId).code,
-        movieName: catalog.movie.name,
-        roomName: catalog.showTime.roomName,
-        startsAt: catalog.showTime.startsAt,
-        code: `VEMP${id}${i}`,
-        name: `${catalog.movie.name} | ${catalog.showTime.roomName} | ${catalog.seats.find((g) => g.id === seatId).code}`,
+      tickets: noiDung.seatIds.map((maGhe, i) => ({
+        id: maSo * 100 + i,
+        showTimeId: noiDung.showTimeId,
+        seatId: maGhe,
+        seatCode: danhMuc.seats.find((g) => g.id === maGhe).code,
+        movieName: danhMuc.movie.name,
+        roomName: danhMuc.showTime.roomName,
+        startsAt: danhMuc.showTime.startsAt,
+        code: `VEMP${maSo}${i}`,
+        name: `${danhMuc.movie.name} | ${danhMuc.showTime.roomName} | ${danhMuc.seats.find((g) => g.id === maGhe).code}`,
         quantity: 1,
-        unitPrice: catalog.showTime.price,
+        unitPrice: danhMuc.showTime.price,
         status: "CHO_THANH_TOAN",
       })),
-      snacks: dsDong.map((dong, i) => ({ id: id * 100 + i, ...dong })),
+      snacks: dsDong.map((dong, i) => ({
+        id: maSo * 100 + i,
+        ...dong,
+      })),
       invoices: [],
       payments: [],
       guestSession,
     };
-    for (const [type, total, lines] of [
+    for (const [loai, tongTien, cacDongChiTiet] of [
       ["VE", tienVe, ct.tickets],
       ["BONG_NUOC", tienHang, ct.snacks],
     ]) {
-      if (lines.length)
+      if (cacDongChiTiet.length)
         ct.invoices.push({
-          code: `${type === "VE" ? "HDVMP" : "HDBMP"}${id}`,
-          type,
-          orderId: id,
-          total,
-          email: body.email,
+          code: `${loai === "VE" ? "HDVMP" : "HDBMP"}${maSo}`,
+          type: loai,
+          orderId: maSo,
+          total: tongTien,
+          email: noiDung.email,
           status: "CHO_THANH_TOAN",
           issuedAt: null,
-          lines: lines.map((l) => ({
+          lines: cacDongChiTiet.map((l) => ({
             description: l.name,
             quantity: l.quantity,
             unitPrice: l.unitPrice,
           })),
         });
     }
-    orders.set(code, ct);
+    cacDonHang.set(ma, ct);
     return ct.order;
   }
-  function traTien(ct, body) {
-    const tienDua = body?.amountReceived;
-    if (
-      !Number.isSafeInteger(tienDua) ||
-      tienDua < ct.order.total ||
-      tienDua > 999999999999
-    )
+  function traTien(ct, noiDung) {
+    const tienDua = noiDung?.amountReceived;
+    if (!Number.isSafeInteger(tienDua) || tienDua < ct.order.total || tienDua > 999999999999)
       loi(400, "Số tiền khách đưa phải là số nguyên và đủ tổng tiền.");
     if (ct.order.status === "DA_THANH_TOAN")
-      return { payment: ct.payments[0], change: tienDua - ct.order.total };
-    if (ct.order.status !== "CHO_THANH_TOAN")
-      loi(409, "Đơn không còn được thanh toán.");
+      return {
+        payment: ct.payments[0],
+        change: tienDua - ct.order.total,
+      };
+    if (ct.order.status !== "CHO_THANH_TOAN") loi(409, "Đơn không còn được thanh toán.");
     const banCu = structuredClone(ct);
     try {
-      const payment = {
+      const thanhToan = {
         id: ++soThanhToan,
         orderId: ct.order.id,
         code: `TMMP${soThanhToan}`,
@@ -275,41 +284,42 @@ function taoMayChu() {
         status: "THANH_CONG",
         paidAt: new Date(hienTai).toISOString(),
       };
-      ct.payments.push(payment);
+      ct.payments.push(thanhToan);
       doiTrangThai(ct, "DA_THANH_TOAN");
-      for (const hd of ct.invoices)
-        hd.issuedAt = new Date(hienTai).toISOString();
+      for (const hd of ct.invoices) hd.issuedAt = new Date(hienTai).toISOString();
       if (loiHoaDon) {
         loiHoaDon = false;
         throw new Error("Lỗi phát hành được tiêm trong kiểm thử.");
       }
-      return { payment, change: tienDua - ct.order.total };
+      return {
+        payment: thanhToan,
+        change: tienDua - ct.order.total,
+      };
     } catch (error) {
-      orders.set(ct.order.code, banCu);
+      cacDonHang.set(ct.order.code, banCu);
       throw error;
     }
   }
-  const server = http.createServer(async (req, res) => {
-    const gui = (status, data) => {
-      res.writeHead(status, {
+  const mayChu = http.createServer(async (req, res) => {
+    const gui = (trangThai, duLieu) => {
+      res.writeHead(trangThai, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
       });
-      res.end(status === 204 ? undefined : JSON.stringify(data));
+      res.end(trangThai === 204 ? undefined : JSON.stringify(duLieu));
     };
     try {
       const url = new URL(req.url, "http://127.0.0.1");
       if (!url.pathname.startsWith("/api/")) {
-        const goc = path.resolve(__dirname, "../../../src/main/resources/UI");
-        const file = path.resolve(
+        const goc = duongDan.resolve(__dirname, "../../../src/main/resources/UI");
+        const file = duongDan.resolve(
           goc,
-          "." +
-            (url.pathname === "/"
-              ? "/html/index.html"
-              : decodeURIComponent(url.pathname)),
+          "." + (url.pathname === "/" ? "/html/index.html" : decodeURIComponent(url.pathname)),
         );
-        if (!file.startsWith(goc + path.sep) || req.method !== "GET")
-          return gui(404, { message: "Không tìm thấy." });
+        if (!file.startsWith(goc + duongDan.sep) || req.method !== "GET")
+          return gui(404, {
+            message: "Không tìm thấy.",
+          });
         const mime = {
           ".html": "text/html",
           ".js": "text/javascript",
@@ -318,56 +328,63 @@ function taoMayChu() {
           ".jpg": "image/jpeg",
           ".png": "image/png",
           ".webp": "image/webp",
-        }[path.extname(file)];
+        }[duongDan.extname(file)];
         if (!mime || !fs.existsSync(file))
-          return gui(404, { message: "Không tìm thấy." });
+          return gui(404, {
+            message: "Không tìm thấy.",
+          });
         res.writeHead(200, {
           "Content-Type": mime + "; charset=utf-8",
           "Cache-Control": "no-store",
         });
         return res.end(fs.readFileSync(file));
       }
-      const idPhien = /(?:^|;\s*)SIMSESSION=([a-f0-9]+)/.exec(
-        req.headers.cookie || "",
-      )?.[1];
+      const idPhien = /(?:^|;\s*)SIMSESSION=([a-f0-9]+)/.exec(req.headers.cookie || "")?.[1];
       let session = phien.get(idPhien);
       if (url.pathname === "/api/csrf" && req.method === "GET") {
         if (!session) {
-          const id = tokenMoi();
-          session = { token: tokenMoi(), user: null };
-          phien.set(id, session);
-          res.setHeader(
-            "Set-Cookie",
-            `SIMSESSION=${id}; HttpOnly; SameSite=Strict; Path=/`,
-          );
+          const maSo = tokenMoi();
+          session = {
+            token: tokenMoi(),
+            user: null,
+          };
+          phien.set(maSo, session);
+          res.setHeader("Set-Cookie", `SIMSESSION=${maSo}; HttpOnly; SameSite=Strict; Path=/`);
         }
-        return gui(200, { headerName: "X-CSRF-TOKEN", token: session.token });
+        return gui(200, {
+          headerName: "X-CSRF-TOKEN",
+          token: session.token,
+        });
       }
       if (
         ["POST", "PUT", "DELETE"].includes(req.method) &&
         (!session || req.headers["x-csrf-token"] !== session.token)
       )
         loi(403, "Thiếu hoặc sai token CSRF.");
-      let body;
+      let noiDung;
       if (["POST", "PUT"].includes(req.method)) {
         const chunks = [];
-        let size = 0;
+        let kichThuoc = 0;
         for await (const chunk of req) {
-          size += chunk.length;
-          if (size > 16384) loi(413, "Dữ liệu quá lớn.");
+          kichThuoc += chunk.length;
+          if (kichThuoc > 16384) loi(413, "Dữ liệu quá lớn.");
           chunks.push(chunk);
         }
         const buffer = Buffer.concat(chunks);
-        const type = req.headers["content-type"] || "";
+        const loai = req.headers["content-type"] || "";
         try {
-          if (type.startsWith("multipart/form-data")) {
-            const form = await new Response(buffer, { headers: { "Content-Type": type } }).formData();
-            const movie = form.get("movie");
-            if (!(movie instanceof Blob)) loi(400, "Thiếu dữ liệu phim.");
-            body = JSON.parse(await movie.text());
+          if (loai.startsWith("multipart/form-data")) {
+            const bieuMau = await new Response(buffer, {
+              headers: {
+                "Content-Type": loai,
+              },
+            }).formData();
+            const phim = bieuMau.get("movie");
+            if (!(phim instanceof Blob)) loi(400, "Thiếu dữ liệu phim.");
+            noiDung = JSON.parse(await phim.text());
           } else {
             const text = buffer.toString("utf8");
-            body = type.startsWith("application/x-www-form-urlencoded")
+            noiDung = loai.startsWith("application/x-www-form-urlencoded")
               ? Object.fromEntries(new URLSearchParams(text))
               : JSON.parse(text || "{}");
           }
@@ -376,60 +393,71 @@ function taoMayChu() {
         }
       }
       if (url.pathname === "/api/auth/login" && req.method === "POST") {
-        const user = taiKhoan.find((u) => u.email === body?.username);
-        if (!user || body.password !== "MoPhong123!")
+        const user = taiKhoan.find((u) => u.email === noiDung?.username);
+        if (!user || noiDung.password !== "MoPhong123!")
           loi(401, "Email hoặc mật khẩu mô phỏng không đúng.");
         phien.delete(idPhien);
-        const id = tokenMoi();
-        Object.assign(session, { token: tokenMoi(), user });
-        phien.set(id, session);
-        res.setHeader(
-          "Set-Cookie",
-          `SIMSESSION=${id}; HttpOnly; SameSite=Strict; Path=/`,
-        );
+        const maSo = tokenMoi();
+        Object.assign(session, {
+          token: tokenMoi(),
+          user,
+        });
+        phien.set(maSo, session);
+        res.setHeader("Set-Cookie", `SIMSESSION=${maSo}; HttpOnly; SameSite=Strict; Path=/`);
         return gui(204);
       }
       xuLyHetHan();
       if (url.pathname === "/api/membership/me" && req.method === "GET") {
         if (session?.user?.role !== "KHACH_HANG") loi(403, "Chỉ dành cho khách hàng.");
-        return gui(200, { maHang: "CLASSIC", phanTramGiam: 0, tongChiTieu: 0 });
+        return gui(200, {
+          maHang: "CLASSIC",
+          phanTramGiam: 0,
+          tongChiTieu: 0,
+        });
       }
       if (url.pathname === "/api/notifications" && req.method === "GET") {
         if (session?.user?.role !== "KHACH_HANG") loi(403, "Chỉ dành cho khách hàng.");
         return gui(200, []);
       }
-      if (url.pathname === "/api/discounts/preview" && req.method === "POST" && !body?.discountCode) {
-        const dongHang = kiemTraDon({ ...body, email: body.email || "xem-truoc@example.test" });
-        const tamTinh = body.seatIds.length * catalog.showTime.price +
-          dongHang.reduce((tong, dong) => tong + dong.quantity * dong.unitPrice, 0);
-        return gui(200, { subtotal: tamTinh, discount: 0, total: tamTinh, nguonUuDai: "KHONG" });
-      }
       if (
-        url.pathname === "/api/guest/orders" &&
-        req.method === "GET" &&
-        !session
-      )
+        url.pathname === "/api/discounts/preview" &&
+        req.method === "POST" &&
+        !noiDung?.discountCode
+      ) {
+        const dongHang = kiemTraDon({
+          ...noiDung,
+          email: noiDung.email || "xem-truoc@example.test",
+        });
+        const tamTinh =
+          noiDung.seatIds.length * danhMuc.showTime.price +
+          dongHang.reduce((tong, dong) => tong + dong.quantity * dong.unitPrice, 0);
+        return gui(200, {
+          subtotal: tamTinh,
+          discount: 0,
+          total: tamTinh,
+          nguonUuDai: "KHONG",
+        });
+      }
+      if (url.pathname === "/api/guest/orders" && req.method === "GET" && !session)
         return gui(200, []);
       if (req.method === "GET") {
         if (url.pathname === "/api/movies")
           return gui(
             200,
             [...movies.values()].filter(
-              (m) =>
-                !url.searchParams.get("status") ||
-                m.status === url.searchParams.get("status"),
+              (m) => !url.searchParams.get("status") || m.status === url.searchParams.get("status"),
             ),
           );
         const movieMatch = /^\/api\/movies\/(\d+)$/.exec(url.pathname);
         if (movieMatch) {
-          const movie = movies.get(Number(movieMatch[1]));
-          if (!movie) loi(404, "Không tìm thấy phim.");
-          return gui(200, movie);
+          const phim = movies.get(Number(movieMatch[1]));
+          if (!phim) loi(404, "Không tìm thấy phim.");
+          return gui(200, phim);
         }
         if (url.pathname === "/api/showtimes")
           return gui(
             200,
-            [...shows.values()].filter(
+            [...cacSuat.values()].filter(
               (s) =>
                 Date.parse(s.startsAt) > hienTai &&
                 s.status === "SAP_CHIEU" &&
@@ -441,41 +469,38 @@ function taoMayChu() {
         if (url.pathname === "/api/showtimes/101/seats")
           return gui(
             200,
-            catalog.seats.map((g) => ({
+            danhMuc.seats.map((g) => ({
               ...g,
-              price: catalog.showTime.price,
-              available:
-                !gheDaGiu(g.id) &&
-                Date.parse(catalog.showTime.startsAt) > hienTai,
+              price: danhMuc.showTime.price,
+              available: !gheDaGiu(g.id) && Date.parse(danhMuc.showTime.startsAt) > hienTai,
             })),
           );
         if (url.pathname === "/api/snacks")
           return gui(200, {
-            products: catalog.products,
-            combos: catalog.combos,
+            products: danhMuc.products,
+            combos: danhMuc.combos,
           });
       }
       if (url.pathname === "/api/guest/orders" && session) {
-        if (req.method === "POST") return gui(201, taoDon(body, null, session));
+        if (req.method === "POST") return gui(201, taoDon(noiDung, null, session));
         if (req.method === "GET") {
-          const page = Number(url.searchParams.get("page") || 0),
-            size = Number(url.searchParams.get("size") || 20);
+          const trang = Number(url.searchParams.get("page") || 0),
+            kichThuoc = Number(url.searchParams.get("size") || 20);
           return gui(
             200,
-            [...orders.values()]
+            [...cacDonHang.values()]
               .filter((c) => c.guestSession === session)
               .map((c) => c.order)
               .sort((a, b) => b.id - a.id)
-              .slice(page * size, (page + 1) * size),
+              .slice(trang * kichThuoc, (trang + 1) * kichThuoc),
           );
         }
       }
-      const guestMatch =
-        /^\/api\/guest\/orders\/([A-Za-z0-9]+)(?:\/(cancel|invoices))?$/.exec(
-          url.pathname,
-        );
+      const guestMatch = /^\/api\/guest\/orders\/([A-Za-z0-9]+)(?:\/(cancel|invoices))?$/.exec(
+        url.pathname,
+      );
       if (guestMatch) {
-        const ct = orders.get(guestMatch[1]);
+        const ct = cacDonHang.get(guestMatch[1]);
         if (!session || !ct || ct.guestSession !== session)
           loi(403, "Không có quyền xem đơn của phiên khách khác.");
         if (!guestMatch[2] && req.method === "GET")
@@ -489,149 +514,126 @@ function taoMayChu() {
           return gui(200, ct.invoices);
         }
         if (guestMatch[2] === "cancel" && req.method === "POST") {
-          if (ct.order.status === "DA_THANH_TOAN")
-            loi(409, "Không hủy đơn đã thanh toán.");
+          if (ct.order.status === "DA_THANH_TOAN") loi(409, "Không hủy đơn đã thanh toán.");
           if (ct.order.status === "CHO_THANH_TOAN") doiTrangThai(ct, "HUY");
           return gui(200, ct.order);
         }
         loi(405, "Phương thức không được hỗ trợ.");
       }
-      const user = session?.user;
-      if (!user) loi(401, "Bạn cần đăng nhập.");
-      if (url.pathname === "/api/auth/me" && req.method === "GET")
-        return gui(200, user);
+      const nguoiDung = session?.user;
+      if (!nguoiDung) loi(401, "Bạn cần đăng nhập.");
+      if (url.pathname === "/api/auth/me" && req.method === "GET") return gui(200, nguoiDung);
       if (url.pathname === "/api/auth/logout" && req.method === "POST") {
         phien.delete(idPhien);
-        res.setHeader(
-          "Set-Cookie",
-          "SIMSESSION=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
-        );
+        res.setHeader("Set-Cookie", "SIMSESSION=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
         return gui(204);
       }
-      const laNhanVien = ["NHAN_VIEN", "QUAN_TRI"].includes(user.role);
-      const adminCatalog =
-        /^\/api\/admin\/(movies|showtimes|rooms)(?:\/(\d+))?$/.exec(
-          url.pathname,
-        );
+      const laNhanVien = ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung.role);
+      const adminCatalog = /^\/api\/admin\/(movies|showtimes|rooms)(?:\/(\d+))?$/.exec(
+        url.pathname,
+      );
       if (adminCatalog) {
-        if (user.role !== "QUAN_TRI")
-          loi(403, "Chỉ quản trị được sửa danh mục.");
+        if (nguoiDung.role !== "QUAN_TRI") loi(403, "Chỉ quản trị được sửa danh mục.");
         const [, kind, rawId] = adminCatalog;
         if (kind === "rooms") {
           if (req.method !== "GET") loi(405, "Phòng chỉ được xem.");
           return gui(200, rooms);
         }
-        const records = kind === "movies" ? movies : shows;
+        const records = kind === "movies" ? movies : cacSuat;
         if (req.method === "GET")
-          return gui(
-            200,
-            rawId ? records.get(Number(rawId)) : [...records.values()],
-          );
+          return gui(200, rawId ? records.get(Number(rawId)) : [...records.values()]);
         if (req.method === "DELETE") {
           if (!records.has(Number(rawId))) loi(404, "Không tìm thấy.");
           const id = Number(rawId);
           const relatedShows =
             kind === "movies"
-              ? [...shows.values()]
-                  .filter((s) => s.movieId === id)
-                  .map((s) => s.id)
+              ? [...cacSuat.values()].filter((s) => s.movieId === id).map((s) => s.id)
               : [id];
-          const relatedOrders = [...orders.values()].filter((c) =>
+          const relatedOrders = [...cacDonHang.values()].filter((c) =>
             c.tickets.some((v) => relatedShows.includes(v.showTimeId)),
           );
           if (kind === "showtimes" && relatedOrders.length)
             loi(409, "Suất chiếu đã có lịch sử vé.");
-          if (
-            kind === "movies" &&
-            relatedOrders.some((c) => c.order.status === "CHO_THANH_TOAN")
-          )
+          if (kind === "movies" && relatedOrders.some((c) => c.order.status === "CHO_THANH_TOAN"))
             loi(409, "Phim còn vé chờ thanh toán.");
-          if (kind === "movies" && relatedShows.length)
-            records.get(id).status = "NGUNG_CHIEU";
+          if (kind === "movies" && relatedShows.length) records.get(id).status = "NGUNG_CHIEU";
           else records.delete(id);
           return gui(204);
         }
-        if (!["POST", "PUT"].includes(req.method))
-          loi(405, "Phương thức không hỗ trợ.");
+        if (!["POST", "PUT"].includes(req.method)) loi(405, "Phương thức không hỗ trợ.");
         if (
           kind === "movies" &&
-          (!body.name?.trim() ||
-            !Number.isInteger(body.duration) ||
-            body.duration < 1)
+          (!noiDung.name?.trim() || !Number.isInteger(noiDung.duration) || noiDung.duration < 1)
         )
           loi(400, "Phim không hợp lệ.");
         if (
           kind === "showtimes" &&
-          (!movies.has(body.movieId) ||
-            body.roomId !== 1 ||
-            !Number.isFinite(Date.parse(body.startsAt)) ||
-            (body.pricingMode !== "POLICY" && !Number.isFinite(body.price)))
+          (!movies.has(noiDung.movieId) ||
+            noiDung.roomId !== 1 ||
+            !Number.isFinite(Date.parse(noiDung.startsAt)) ||
+            (noiDung.pricingMode !== "POLICY" && !Number.isFinite(noiDung.price)))
         )
           loi(400, "Suất không hợp lệ.");
-        const id = rawId
-          ? Number(rawId)
-          : kind === "movies"
-            ? ++movieId
-            : ++showId;
-        if (req.method === "PUT" && !records.has(id))
-          loi(404, "Không tìm thấy.");
-        const value = { ...body, id };
+        const maSo = rawId ? Number(rawId) : kind === "movies" ? ++maPhim : ++maSuat;
+        if (req.method === "PUT" && !records.has(maSo)) loi(404, "Không tìm thấy.");
+        const giaTri = {
+          ...noiDung,
+          id: maSo,
+        };
         if (kind === "showtimes") {
-          if (body.pricingMode === "POLICY") {
-            const ngayChieu = new Date(Date.parse(body.startsAt) + 7 * 3600000).getUTCDay();
+          if (noiDung.pricingMode === "POLICY") {
+            const ngayChieu = new Date(Date.parse(noiDung.startsAt) + 7 * 3600000).getUTCDay();
             const cuoiTuan = ngayChieu === 0 || ngayChieu === 6;
-            value.price = cuoiTuan ? 100000 : 70000;
-            value.vipSurcharge = cuoiTuan ? 30000 : 20000;
+            giaTri.price = cuoiTuan ? 100000 : 70000;
+            giaTri.vipSurcharge = cuoiTuan ? 30000 : 20000;
           }
-          Object.assign(value, {
+          Object.assign(giaTri, {
             roomName: rooms[0].name,
-            movieName: movies.get(body.movieId).name,
+            movieName: movies.get(noiDung.movieId).name,
             endsAt: new Date(
-              Date.parse(body.startsAt) +
-                movies.get(body.movieId).duration * 60000,
+              Date.parse(noiDung.startsAt) + movies.get(noiDung.movieId).duration * 60000,
             ).toISOString(),
           });
         }
-        records.set(id, value);
-        return gui(req.method === "POST" ? 201 : 200, value);
+        records.set(maSo, giaTri);
+        return gui(req.method === "POST" ? 201 : 200, giaTri);
       }
       if (url.pathname === "/api/orders") {
-        if (req.method === "POST") return gui(201, taoDon(body, user));
+        if (req.method === "POST") return gui(201, taoDon(noiDung, nguoiDung));
         if (req.method === "GET")
           return gui(
             200,
-            [...orders.values()]
-              .filter((ct) => ct.order.userId === user.id)
+            [...cacDonHang.values()]
+              .filter((ct) => ct.order.userId === nguoiDung.id)
               .map((ct) => ct.order),
           );
       }
       if (url.pathname === "/api/admin/orders" && req.method === "GET") {
         if (!laNhanVien) loi(403, "Chỉ nhân viên được xem danh sách vận hành.");
-        const query = (url.searchParams.get("q") || "").toLowerCase();
-        const state = url.searchParams.get("status") || "";
-        const size = Number(url.searchParams.get("size") || 20),
-          page = Number(url.searchParams.get("page") || 0);
+        const truyVanDon = (url.searchParams.get("q") || "").toLowerCase();
+        const trangThai = url.searchParams.get("status") || "";
+        const kichThuoc = Number(url.searchParams.get("size") || 20),
+          trang = Number(url.searchParams.get("page") || 0);
         return gui(
           200,
-          [...orders.values()]
+          [...cacDonHang.values()]
             .map((ct) => ct.order)
             .filter(
               (d) =>
-                (!state || d.status === state) &&
-                (d.code + " " + d.email).toLowerCase().includes(query),
+                (!trangThai || d.status === trangThai) &&
+                (d.code + " " + d.email).toLowerCase().includes(truyVanDon),
             )
             .sort((a, b) => b.id - a.id)
-            .slice(page * size, (page + 1) * size),
+            .slice(trang * kichThuoc, (trang + 1) * kichThuoc),
         );
       }
-      const match =
-        /^\/api\/orders\/([A-Za-z0-9]+)(?:\/(cancel|invoices|payments\/cash))?$/.exec(
-          url.pathname,
-        );
+      const match = /^\/api\/orders\/([A-Za-z0-9]+)(?:\/(cancel|invoices|payments\/cash))?$/.exec(
+        url.pathname,
+      );
       if (!match) loi(404, "Không tìm thấy API.");
-      const ct = orders.get(match[1]);
+      const ct = cacDonHang.get(match[1]);
       if (!ct) loi(404, "Không tìm thấy đơn.");
-      if (!laNhanVien && ct.order.userId !== user.id)
+      if (!laNhanVien && ct.order.userId !== nguoiDung.id)
         loi(403, "Bạn không có quyền truy cập đơn này.");
       if (!match[2] && req.method === "GET")
         return gui(200, {
@@ -640,19 +642,17 @@ function taoMayChu() {
           snacks: ct.snacks,
         });
       if (match[2] === "invoices" && req.method === "GET") {
-        if (ct.order.status !== "DA_THANH_TOAN")
-          loi(404, "Đơn chưa có hóa đơn đã thanh toán.");
+        if (ct.order.status !== "DA_THANH_TOAN") loi(404, "Đơn chưa có hóa đơn đã thanh toán.");
         return gui(200, ct.invoices);
       }
       if (match[2] === "cancel" && req.method === "POST") {
-        if (ct.order.status === "DA_THANH_TOAN")
-          loi(409, "Không hủy đơn đã thanh toán.");
+        if (ct.order.status === "DA_THANH_TOAN") loi(409, "Không hủy đơn đã thanh toán.");
         if (ct.order.status === "CHO_THANH_TOAN") doiTrangThai(ct, "HUY");
         return gui(200, ct.order);
       }
       if (match[2] === "payments/cash" && req.method === "POST") {
         if (!laNhanVien) loi(403, "Chỉ nhân viên được nhận tiền mặt.");
-        return gui(200, traTien(ct, body));
+        return gui(200, traTien(ct, noiDung));
       }
       loi(405, "Phương thức không được hỗ trợ.");
     } catch (error) {
@@ -664,9 +664,9 @@ function taoMayChu() {
     }
   });
   return {
-    server,
-    orders,
-    catalog,
+    server: mayChu,
+    orders: cacDonHang,
+    catalog: danhMuc,
     advance(ms) {
       hienTai += ms;
     },
@@ -675,15 +675,12 @@ function taoMayChu() {
     },
   };
 }
-module.exports = { taoMayChu };
+module.exports = {
+  taoMayChu,
+};
 if (require.main === module) {
   const moPhong = taoMayChu();
-  moPhong.server.listen(
-    Number(process.env.SIM_PORT || 18766),
-    "127.0.0.1",
-    () =>
-      console.log(
-        `CineSnack FE fixture: http://127.0.0.1:${moPhong.server.address().port}`,
-      ),
+  moPhong.server.listen(Number(process.env.SIM_PORT || 18766), "127.0.0.1", () =>
+    console.log(`CineSnack FE fixture: http://127.0.0.1:${moPhong.server.address().port}`),
   );
 }

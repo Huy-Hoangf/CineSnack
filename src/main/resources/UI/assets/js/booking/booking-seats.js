@@ -1,5 +1,12 @@
 "use strict";
-CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVien, viewOnly: chiXem, capNhat }) => {
+CineSnackBooking.taoGhe = ({
+  state: trangThai,
+  o: layPhanTu,
+  loi,
+  worker: nhanVien,
+  viewOnly: chiXem,
+  capNhat,
+}) => {
   const { g: gio } = trangThai;
   function hienTrangThaiGhe(noiDung) {
     layPhanTu("ghe-trang-thai").textContent = noiDung;
@@ -8,22 +15,20 @@ CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVi
   const vungGhe = layPhanTu("ghe-cuon");
   function capNhatGoiYCuon() {
     const coTheCuon = vungGhe.scrollWidth > vungGhe.clientWidth + 1;
-    const conBenPhai =
-      vungGhe.scrollLeft + vungGhe.clientWidth < vungGhe.scrollWidth - 1;
+    const conBenPhai = vungGhe.scrollLeft + vungGhe.clientWidth < vungGhe.scrollWidth - 1;
     layPhanTu("ghe-goi-y-cuon").hidden = !coTheCuon;
-    layPhanTu("ghe-khung-cuon").classList.toggle(
-      "con-ghe-ben-phai",
-      coTheCuon && conBenPhai,
-    );
+    layPhanTu("ghe-khung-cuon").classList.toggle("con-ghe-ben-phai", coTheCuon && conBenPhai);
   }
   vungGhe.addEventListener("scroll", capNhatGoiYCuon);
   window.addEventListener("resize", capNhatGoiYCuon);
   layPhanTu("ghe-bo-chon").addEventListener("click", () => {
     if (chiXem || !gio.ghe.length) return;
     gio.ghe = [];
-    layPhanTu("hang-ghe").querySelectorAll('[aria-pressed="true"]').forEach((nutGhe) => {
-      nutGhe.setAttribute("aria-pressed", "false");
-    });
+    layPhanTu("hang-ghe")
+      .querySelectorAll('[aria-pressed="true"]')
+      .forEach((nutGhe) => {
+        nutGhe.setAttribute("aria-pressed", "false");
+      });
     layPhanTu("ghe-loi").textContent = "";
     layPhanTu("ghe-tieu-de").focus();
     capNhat();
@@ -35,9 +40,18 @@ CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVi
   });
   async function chonSuat(suatChieu, chonTuDanhSach = false) {
     const lan = ++trangThai.lanTai;
-    if (nhanVien) layPhanTu("ghe-tieu-de").textContent = suatChieu
-      ? [suatChieu.movieName || gio.phim?.name, suatChieu.roomName, CineSnack.gioSuat(suatChieu.startsAt)].filter(Boolean).join(" · ")
-      : chiXem ? "Sơ đồ ghế" : "Chọn ghế cho khách";
+    if (nhanVien)
+      layPhanTu("ghe-tieu-de").textContent = suatChieu
+        ? [
+            suatChieu.movieName || gio.phim?.name,
+            suatChieu.roomName,
+            CineSnack.gioSuat(suatChieu.startsAt),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : chiXem
+          ? "Sơ đồ ghế"
+          : "Chọn ghế cho khách";
     gio.suat = suatChieu;
     gio.maSuatChieu = suatChieu?.id || null;
     gio.ghe = [];
@@ -67,10 +81,13 @@ CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVi
         const gheDoi = gheHienTai.type === "COUPLE" ? theoId.get(gheHienTai.partnerId) : null;
         const capGhe = gheDoi?.partnerId === gheHienTai.id ? [gheHienTai, gheDoi] : [gheHienTai];
         if (capGhe.length === 2) {
-          capGhe.sort((gheTruoc, gheSau) => gheTruoc.code.localeCompare(gheSau.code, "vi", { numeric: true }));
+          capGhe.sort((gheTruoc, gheSau) =>
+            gheTruoc.code.localeCompare(gheSau.code, "vi", { numeric: true }),
+          );
           daVe.add(gheDoi.id);
         }
-        const conTrong = capGhe.every((gheDon) => gheDon.available) &&
+        const conTrong =
+          capGhe.every((gheDon) => gheDon.available) &&
           (gheHienTai.type !== "COUPLE" || capGhe.length === 2);
         const ma = /^[A-Za-z]+/.exec(gheHienTai.code)?.[0] || "Ghế";
         if (!cacHang.has(ma)) {
@@ -104,7 +121,8 @@ CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVi
         nutGhe.disabled = !conTrong;
         if (chiXem) nutGhe.setAttribute("aria-disabled", "true");
         nutGhe.setAttribute("aria-pressed", "false");
-        const ten = gheHienTai.type === "COUPLE" ? "Couple" : gheHienTai.type === "VIP" ? "VIP" : "thường";
+        const ten =
+          gheHienTai.type === "COUPLE" ? "Couple" : gheHienTai.type === "VIP" ? "VIP" : "thường";
         const gia = capGhe.reduce((tong, gheDon) => tong + Number(gheDon.price), 0);
         nutGhe.setAttribute(
           "aria-label",
@@ -115,7 +133,9 @@ CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVi
           loi("");
           const daChon = nutGhe.getAttribute("aria-pressed") === "true";
           if (daChon) {
-            gio.ghe = gio.ghe.filter((gheDaChon) => !capGhe.some((gheDon) => gheDon.id === gheDaChon.id));
+            gio.ghe = gio.ghe.filter(
+              (gheDaChon) => !capGhe.some((gheDon) => gheDon.id === gheDaChon.id),
+            );
           } else {
             if (gio.ghe.length + capGhe.length > 10) {
               layPhanTu("ghe-loi").textContent = "Tối đa 10 ghế mỗi đơn.";
@@ -132,9 +152,7 @@ CineSnackBooking.taoGhe = ({ state: trangThai, o: layPhanTu, loi, worker: nhanVi
       if (nhanVien && chonTuDanhSach && danhSachGhe.length) layPhanTu("ghe-tieu-de").focus();
     } catch (loiGoi) {
       if (lan === trangThai.lanTai) {
-        hienTrangThaiGhe(
-          "Không tải được ghế.",
-        );
+        hienTrangThaiGhe("Không tải được ghế.");
         layPhanTu("ghe-thu-lai").hidden = false;
         layPhanTu("ghe-loi").textContent = loiGoi.message;
       }

@@ -19,11 +19,8 @@ window.CineSnackTheater.rooms = (nguCanh) => {
     const bieuMau = layPhanTu("room-form");
     bieuMau.reset();
     if (phong)
-      for (const ten of ["name", "type", "status"])
-        truong(bieuMau, ten).value = phong[ten];
-    layPhanTu("room-title").textContent = phong
-      ? "Sửa " + phong.name
-      : "Thêm phòng";
+      for (const ten of ["name", "type", "status"]) truong(bieuMau, ten).value = phong[ten];
+    layPhanTu("room-title").textContent = phong ? "Sửa " + phong.name : "Thêm phòng";
     layPhanTu("room-error").textContent = "";
     layPhanTu("room-dialog").showModal();
   }
@@ -39,10 +36,7 @@ window.CineSnackTheater.rooms = (nguCanh) => {
         ["Phòng", phong.name],
         ["Loại", phong.type],
         ["Số ghế", phong.seatCount],
-        [
-          "Trạng thái",
-          phong.status === "HOAT_DONG" ? "Hoạt động" : "Ngừng hoạt động",
-        ],
+        ["Trạng thái", phong.status === "HOAT_DONG" ? "Hoạt động" : "Ngừng hoạt động"],
       ]) {
         const o = phanTu("td", giaTri);
         o.dataset.label = nhan;
@@ -97,8 +91,7 @@ window.CineSnackTheater.rooms = (nguCanh) => {
     const danhSachPhong = await api("/archived?size=100");
     const danhSach = layPhanTu("archived-rooms");
     danhSach.replaceChildren();
-    if (!danhSachPhong.length)
-      danhSach.append(phanTu("p", "Chưa có phòng lưu trữ."));
+    if (!danhSachPhong.length) danhSach.append(phanTu("p", "Chưa có phòng lưu trữ."));
     for (const [viTri, phong] of danhSachPhong.entries()) {
       const hang = phanTu(
         "p",
@@ -117,9 +110,7 @@ window.CineSnackTheater.rooms = (nguCanh) => {
     }
   }
   layPhanTu("room-add").addEventListener("click", () => suaPhong(null));
-  layPhanTu("archived-refresh").addEventListener("click", () =>
-    taiPhongLuuTru().catch(loi),
-  );
+  layPhanTu("archived-refresh").addEventListener("click", () => taiPhongLuuTru().catch(loi));
   for (const [ma, doLech] of [
     ["rooms-prev", -1],
     ["rooms-next", 1],
@@ -138,10 +129,7 @@ window.CineSnackTheater.rooms = (nguCanh) => {
       bieuMau.querySelector('[type="submit"]'),
       async () => {
         const noiDung = Object.fromEntries(
-          ["name", "type", "status"].map((khoa) => [
-            khoa,
-            truong(bieuMau, khoa).value.trim(),
-          ]),
+          ["name", "type", "status"].map((khoa) => [khoa, truong(bieuMau, khoa).value.trim()]),
         );
         const ketQua = await api(phongDangSua ? "/" + phongDangSua.id : "", {
           method: phongDangSua ? "PUT" : "POST",

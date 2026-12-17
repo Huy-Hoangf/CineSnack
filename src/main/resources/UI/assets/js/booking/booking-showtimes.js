@@ -1,5 +1,12 @@
 "use strict";
-CineSnackBooking.taoSuatChieu = ({ state: trangThai, o: layPhanTu, loi, capNhat, chonSuat, hienTrangThaiGhe }) => {
+CineSnackBooking.taoSuatChieu = ({
+  state: trangThai,
+  o: layPhanTu,
+  loi,
+  capNhat,
+  chonSuat,
+  hienTrangThaiGhe,
+}) => {
   const { g: gio } = trangThai;
   function taoNutChon(giaTri, ten, noiDung, duocChon, khiDoi) {
     const nhanLuaChon = document.createElement("label");
@@ -15,7 +22,9 @@ CineSnackBooking.taoSuatChieu = ({ state: trangThai, o: layPhanTu, loi, capNhat,
   function hienGio(ngayChon, maUuTien = null) {
     trangThai.ngayChon = ngayChon;
     layPhanTu("chon-gio").replaceChildren();
-    const danhSach = trangThai.suat.filter((suatChieu) => CineSnack.ngaySuat(suatChieu.startsAt) === ngayChon);
+    const danhSach = trangThai.suat.filter(
+      (suatChieu) => CineSnack.ngaySuat(suatChieu.startsAt) === ngayChon,
+    );
     const daChon = maUuTien ? danhSach.find((suatChieu) => suatChieu.id === maUuTien) : null;
     for (const suatChieu of danhSach)
       layPhanTu("chon-gio").append(
@@ -60,7 +69,9 @@ CineSnackBooking.taoSuatChieu = ({ state: trangThai, o: layPhanTu, loi, capNhat,
     });
   async function doiPhim(maUuTien = null) {
     const lan = ++trangThai.lanTai;
-    gio.phim = trangThai.phim.find((phimChon) => phimChon.id === Number(layPhanTu("chon-phim").value)) || null;
+    gio.phim =
+      trangThai.phim.find((phimChon) => phimChon.id === Number(layPhanTu("chon-phim").value)) ||
+      null;
     gio.ghe = [];
     gio.suat = null;
     gio.maSuatChieu = null;
@@ -90,10 +101,13 @@ CineSnackBooking.taoSuatChieu = ({ state: trangThai, o: layPhanTu, loi, capNhat,
       const danhSach = await CineSnackApi.goi("/api/showtimes?movieId=" + gio.phim.id);
       if (lan !== trangThai.lanTai) return;
       trangThai.suat = danhSach;
-      trangThai.ngay = [...new Set(danhSach.map((suatChieu) => CineSnack.ngaySuat(suatChieu.startsAt)))];
+      trangThai.ngay = [
+        ...new Set(danhSach.map((suatChieu) => CineSnack.ngaySuat(suatChieu.startsAt))),
+      ];
       const daChon = danhSach.find((suatChieu) => suatChieu.id === maUuTien);
       trangThai.ngayChon = daChon ? CineSnack.ngaySuat(daChon.startsAt) : trangThai.ngay[0];
-      trangThai.batDauTuan = Math.floor(Math.max(0, trangThai.ngay.indexOf(trangThai.ngayChon)) / 7) * 7;
+      trangThai.batDauTuan =
+        Math.floor(Math.max(0, trangThai.ngay.indexOf(trangThai.ngayChon)) / 7) * 7;
       hienTuan();
       if (trangThai.ngay.length) await hienGio(trangThai.ngayChon, maUuTien);
       else {
@@ -105,9 +119,7 @@ CineSnackBooking.taoSuatChieu = ({ state: trangThai, o: layPhanTu, loi, capNhat,
     } catch (loiGoi) {
       if (lan === trangThai.lanTai) {
         trangThai.dangTai = false;
-        hienTrangThaiGhe(
-          "Không tải được suất chiếu. Vui lòng chọn lại phim để thử lại.",
-        );
+        hienTrangThaiGhe("Không tải được suất chiếu. Vui lòng chọn lại phim để thử lại.");
         loi(loiGoi.message);
         capNhat();
       }

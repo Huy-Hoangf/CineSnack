@@ -25,29 +25,56 @@
     document.body.classList.add("booking-view-only");
     layPhanTu("booking-view-note").hidden = false;
     document.querySelector(".trang-mo-dau h1").textContent = "Lịch chiếu & sơ đồ ghế";
-    document.querySelector(".trang-mo-dau .bao > p").textContent = "Chọn phim và suất chiếu để xem tình trạng ghế của rạp.";
+    document.querySelector(".trang-mo-dau .bao > p").textContent =
+      "Chọn phim và suất chiếu để xem tình trạng ghế của rạp.";
     for (const boChon of [".tien-trinh-buoc", ".don-tom-tat", ".dat-ve-di-dong", "#combo"])
       document.querySelector(boChon).hidden = true;
     layPhanTu("counter-booking-link").hidden = nguoiDung?.role !== "NHAN_VIEN";
-    layPhanTu("counter-booking-link").href = "booking.html?mode=counter" +
+    layPhanTu("counter-booking-link").href =
+      "booking.html?mode=counter" +
       (thamSo.has("phim") ? "&phim=" + encodeURIComponent(thamSo.get("phim")) : "");
   } else if (cheDoQuay) {
     document.querySelector(".trang-mo-dau h1").textContent = "Bán vé tại quầy";
-    document.querySelector(".trang-mo-dau .bao > p").textContent = "Chọn vé và bắp nước cho khách mua trực tiếp tại rạp.";
+    document.querySelector(".trang-mo-dau .bao > p").textContent =
+      "Chọn vé và bắp nước cho khách mua trực tiếp tại rạp.";
   }
   const maYeuCau = Number(thamSo.get("phim"));
   const chiMuaBap = !chiXem && thamSo.get("snacks") === "1";
   const khoiPhuc =
-    !chiXem && CineSnack.gioHopLe(luu) &&
+    !chiXem &&
+    CineSnack.gioHopLe(luu) &&
     (!thamSo.has("phim") || maYeuCau === luu.phim?.id) &&
     (!chiMuaBap || !luu.phim);
   const loi = (noiDung) => {
     layPhanTu("dat-ve-loi").textContent = noiDung;
   };
-  const { capNhat } = CineSnackBooking.taoTomTat({ state: trangThai, o: layPhanTu, viewOnly: chiXem });
-  const { chonSuat, hienTrangThaiGhe } = CineSnackBooking.taoGhe({ state: trangThai, o: layPhanTu, loi, worker: nhanVien, viewOnly: chiXem, capNhat });
-  const { doiPhim } = CineSnackBooking.taoSuatChieu({ state: trangThai, o: layPhanTu, loi, capNhat, chonSuat, hienTrangThaiGhe });
-  const { hienMon } = CineSnackBooking.taoBapNuoc({ state: trangThai, o: layPhanTu, viewOnly: chiXem, capNhat });
+  const { capNhat } = CineSnackBooking.taoTomTat({
+    state: trangThai,
+    o: layPhanTu,
+    viewOnly: chiXem,
+  });
+  const { chonSuat, hienTrangThaiGhe } = CineSnackBooking.taoGhe({
+    state: trangThai,
+    o: layPhanTu,
+    loi,
+    worker: nhanVien,
+    viewOnly: chiXem,
+    capNhat,
+  });
+  const { doiPhim } = CineSnackBooking.taoSuatChieu({
+    state: trangThai,
+    o: layPhanTu,
+    loi,
+    capNhat,
+    chonSuat,
+    hienTrangThaiGhe,
+  });
+  const { hienMon } = CineSnackBooking.taoBapNuoc({
+    state: trangThai,
+    o: layPhanTu,
+    viewOnly: chiXem,
+    capNhat,
+  });
   layPhanTu("di-dong-tiep").addEventListener("click", () => layPhanTu("tiep-dat-ve").click());
   layPhanTu("chon-phim").addEventListener("change", () => doiPhim());
   layPhanTu("tiep-dat-ve").addEventListener("click", () => {
@@ -60,9 +87,7 @@
       trangThai.luuGio();
       location.href = cheDoQuay ? "checkout.html?mode=counter" : "checkout.html";
     } catch {
-      loi(
-        "Trình duyệt không cho phép lưu giỏ. Bật lưu trữ của trang để tiếp tục.",
-      );
+      loi("Trình duyệt không cho phép lưu giỏ. Bật lưu trữ của trang để tiếp tục.");
     }
   });
   capNhat();
@@ -74,7 +99,7 @@
     trangThai.phim = cacPhim;
     trangThai.food = cacMon;
     const ma = khoiPhuc ? luu.phim?.id : maYeuCau;
-    if (ma && !trangThai.phim.some(phim => phim.id === ma)) {
+    if (ma && !trangThai.phim.some((phim) => phim.id === ma)) {
       const phim = await CineSnackApi.goi("/api/movies/" + ma);
       if (phim.status === "DANG_CHIEU") trangThai.phim.push(phim);
     }
@@ -109,8 +134,11 @@
         .forEach((phanTu) =>
           phanTu.setAttribute(
             "aria-pressed",
-            String(phanTu.dataset.seatIds.split(" ").every((maGhe) =>
-              gio.ghe.some((ghe) => ghe.id === Number(maGhe)))),
+            String(
+              phanTu.dataset.seatIds
+                .split(" ")
+                .every((maGhe) => gio.ghe.some((ghe) => ghe.id === Number(maGhe))),
+            ),
           ),
         );
       if (gio.ghe.length !== luu.ghe.length)

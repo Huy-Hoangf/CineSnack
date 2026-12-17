@@ -6,8 +6,11 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class CauHinhBoLocPhien {
+
     @Bean
-    FilterRegistrationBean<BoLocTaiKhoanTrongPhien> dangKyBoLocPhien(BoLocTaiKhoanTrongPhien boLoc) {
+    FilterRegistrationBean<BoLocTaiKhoanTrongPhien> dangKyBoLocPhien(
+        BoLocTaiKhoanTrongPhien boLoc
+    ) {
         var dangKy = new FilterRegistrationBean<>(boLoc);
         // Chỉ chạy trong Spring Security sau khi xác thực, tránh đăng ký Servlet lần hai.
         dangKy.setEnabled(false);

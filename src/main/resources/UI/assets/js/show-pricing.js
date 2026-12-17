@@ -11,11 +11,17 @@ window.CineSnackShowPricing = (() => {
   }
   function taoYeuCau(bieuMau) {
     const cheDoGia = bieuMau.elements.namedItem("pricingMode").value;
-    return cheDoGia === "POLICY" ? { pricingMode: cheDoGia } : {
-      pricingMode: cheDoGia, price: Number(bieuMau.elements.namedItem("price").value),
-      vipSurcharge: Number(bieuMau.elements.namedItem("vipSurcharge").value)
-    };
+    return cheDoGia === "POLICY"
+      ? { pricingMode: cheDoGia }
+      : {
+          pricingMode: cheDoGia,
+          price: Number(bieuMau.elements.namedItem("price").value),
+          vipSurcharge: Number(bieuMau.elements.namedItem("vipSurcharge").value),
+        };
   }
-  document.getElementById("suat-form").elements.namedItem("pricingMode").addEventListener("change", suKien => datCheDo(suKien.target.form, suKien.target.value));
+  document
+    .getElementById("suat-form")
+    .elements.namedItem("pricingMode")
+    .addEventListener("change", (suKien) => datCheDo(suKien.target.form, suKien.target.value));
   return { datCheDo, taoYeuCau };
 })();

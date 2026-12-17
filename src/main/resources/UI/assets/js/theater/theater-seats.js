@@ -1,15 +1,22 @@
 "use strict";
 window.CineSnackTheater = window.CineSnackTheater || {};
 window.CineSnackTheater.seats = (nguCanh) => {
-  const { layPhanTu, field: truong, api, busy: dangBan, action: hanhDong, loadRooms: taiPhong } = nguCanh;
-  let phongDaChon, gheDangSua, lanTaiGhe = 0;
+  const {
+    layPhanTu,
+    field: truong,
+    api,
+    busy: dangBan,
+    action: hanhDong,
+    loadRooms: taiPhong,
+  } = nguCanh;
+  let phongDaChon,
+    gheDangSua,
+    lanTaiGhe = 0;
   function suaGhe(ghe) {
     gheDangSua = { ...ghe, roomId: phongDaChon.id };
     const bieuMau = layPhanTu("seat-form");
-    for (const ten of ["code", "type", "status"])
-      truong(bieuMau, ten).value = ghe[ten];
-    layPhanTu("seat-title").textContent =
-      phongDaChon.name + " · Ghế " + ghe.code;
+    for (const ten of ["code", "type", "status"]) truong(bieuMau, ten).value = ghe[ten];
+    layPhanTu("seat-title").textContent = phongDaChon.name + " · Ghế " + ghe.code;
     layPhanTu("seat-error").textContent = "";
     layPhanTu("seat-dialog").showModal();
   }
@@ -22,8 +29,7 @@ window.CineSnackTheater.seats = (nguCanh) => {
     phongDaChon = phong;
     layPhanTu("seats-panel").hidden = false;
     layPhanTu("seats-title").textContent = "Sơ đồ ghế · " + phong.name;
-    layPhanTu("seat-setup").hidden =
-      ghe.length > 0 || phong.status !== "HOAT_DONG";
+    layPhanTu("seat-setup").hidden = ghe.length > 0 || phong.status !== "HOAT_DONG";
     layPhanTu("seat-summary").textContent =
       ghe.length +
       " ghế · " +
@@ -98,9 +104,17 @@ window.CineSnackTheater.seats = (nguCanh) => {
   });
   return {
     openSeats: moGhe,
-    get selectedRoom() { return phongDaChon; },
-    set selectedRoom(phong) { phongDaChon = phong; },
-    get generation() { return lanTaiGhe; },
-    set generation(giaTri) { lanTaiGhe = giaTri; },
+    get selectedRoom() {
+      return phongDaChon;
+    },
+    set selectedRoom(phong) {
+      phongDaChon = phong;
+    },
+    get generation() {
+      return lanTaiGhe;
+    },
+    set generation(giaTri) {
+      lanTaiGhe = giaTri;
+    },
   };
 };

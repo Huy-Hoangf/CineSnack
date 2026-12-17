@@ -104,8 +104,7 @@ http
       if (setup) {
         const id = Number(setup[1]),
           seats = [];
-        if (layouts.get(id).length)
-          return send(res, 409, { message: "Phòng đã có sơ đồ ghế." });
+        if (layouts.get(id).length) return send(res, 409, { message: "Phòng đã có sơ đồ ghế." });
         for (let r = 0; r < input.rows; r++)
           for (let c = 1; c <= input.columns; c++)
             seats.push({
@@ -118,9 +117,7 @@ http
         rooms.find((r) => r.id === id).seatCount = seats.length;
         return send(res, 201, seats);
       }
-      const seatUpdate = /^\/api\/admin\/rooms\/(\d+)\/seats\/(\d+)$/.exec(
-        route,
-      );
+      const seatUpdate = /^\/api\/admin\/rooms\/(\d+)\/seats\/(\d+)$/.exec(route);
       if (seatUpdate) {
         const seats = layouts.get(Number(seatUpdate[1]));
         const index = seats.findIndex((s) => s.id === Number(seatUpdate[2]));
@@ -128,8 +125,7 @@ http
         return send(res, 200, seats[index]);
       }
       const seatList = /^\/api\/admin\/rooms\/(\d+)\/seats$/.exec(route);
-      if (seatList)
-        return send(res, 200, layouts.get(Number(seatList[1])) || []);
+      if (seatList) return send(res, 200, layouts.get(Number(seatList[1])) || []);
       const roomUpdate = /^\/api\/admin\/rooms\/(\d+)$/.exec(route);
       if (roomUpdate) {
         const room = rooms.find((r) => r.id === Number(roomUpdate[1]));

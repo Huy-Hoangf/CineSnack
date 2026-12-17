@@ -274,7 +274,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
-.workspace-form-row input { min-width: 0; }
+.workspace-form-row input {
+  min-width: 0;
+}
 .workspace-notice {
   padding: 14px 18px;
   background: #eaf4fc;

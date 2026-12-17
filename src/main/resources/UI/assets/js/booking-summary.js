@@ -1,8 +1,7 @@
 "use strict";
 CineSnack.hienTomTat = function (gio) {
   const tien = CineSnack.tinhTien(gio);
-  document.querySelector("#tom-tat-tieu-de").textContent =
-    gio.phim?.name || "Đơn bắp nước";
+  document.querySelector("#tom-tat-tieu-de").textContent = gio.phim?.name || "Đơn bắp nước";
   const anh = document.querySelector("#tom-tat-anh");
   anh.src = CineSnack.poster(gio.phim?.posterUrl);
   anh.alt = gio.phim?.name ? "Poster " + gio.phim.name : "CineSnack";
@@ -17,6 +16,5 @@ CineSnack.hienTomTat = function (gio) {
     ["tienBap", "tienBap"],
     ["tong", "tong"],
   ])
-    document.querySelector("#tom-tat-" + ma).textContent =
-      CineSnack.dinhDangTien(tien[khoa]);
+    document.querySelector("#tom-tat-" + ma).textContent = CineSnack.dinhDangTien(tien[khoa]);
 };

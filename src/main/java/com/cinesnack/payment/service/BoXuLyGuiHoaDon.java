@@ -6,9 +6,10 @@ import org.springframework.stereotype.Component;
 /** Đọc tối đa năm yêu cầu mỗi lượt; bản ghi trong database tồn tại qua lần khởi động. */
 @Component
 public class BoXuLyGuiHoaDon {
-    private final InvoiceEmailDelivery dichVuGuiHoaDon;
 
-    public BoXuLyGuiHoaDon(InvoiceEmailDelivery dichVuGuiHoaDon) {
+    private final DichVuGuiHoaDon dichVuGuiHoaDon;
+
+    public BoXuLyGuiHoaDon(DichVuGuiHoaDon dichVuGuiHoaDon) {
         this.dichVuGuiHoaDon = dichVuGuiHoaDon;
     }
 

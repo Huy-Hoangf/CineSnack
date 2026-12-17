@@ -25,7 +25,10 @@ window.CineSnackTheater.camera = (nguCanh) => {
       "Đưa mã QR hoặc mã vạch trên vé vào khung hình.";
     try {
       const boDoc = new ZXingBrowser.BrowserMultiFormatReader();
-      boDoc.possibleFormats = [ZXingBrowser.BarcodeFormat.QR_CODE, ZXingBrowser.BarcodeFormat.CODE_128];
+      boDoc.possibleFormats = [
+        ZXingBrowser.BarcodeFormat.QR_CODE,
+        ZXingBrowser.BarcodeFormat.CODE_128,
+      ];
       const dieuKhien = await boDoc.decodeFromVideoDevice(
         undefined,
         video,
@@ -44,21 +47,13 @@ window.CineSnackTheater.camera = (nguCanh) => {
       else dieuKhien.stop();
     } catch {
       if (phien === phienCamera) {
-        dungCamera(
-          "Không thể mở camera. Kiểm tra quyền truy cập hoặc nhập mã vé.",
-        );
+        dungCamera("Không thể mở camera. Kiểm tra quyền truy cập hoặc nhập mã vé.");
       }
     }
   }
-  layPhanTu("issue-camera-start").addEventListener("click", () =>
-    batCamera("issue-code"),
-  );
-  layPhanTu("checkin-camera-start").addEventListener("click", () =>
-    batCamera("ticket-code"),
-  );
-  layPhanTu("ticket-camera-stop").addEventListener("click", () =>
-    dungCamera("Camera đã tắt."),
-  );
+  layPhanTu("issue-camera-start").addEventListener("click", () => batCamera("issue-code"));
+  layPhanTu("checkin-camera-start").addEventListener("click", () => batCamera("ticket-code"));
+  layPhanTu("ticket-camera-stop").addEventListener("click", () => dungCamera("Camera đã tắt."));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) dungCamera();
   });

@@ -63,10 +63,17 @@ window.CineSnackAdmin.common = () => {
     };
     layPhanTu("confirm-hop").showModal();
   }
-  layPhanTu("confirm-cancel").addEventListener("click", () =>
-    layPhanTu("confirm-hop").close(),
-  );
+  layPhanTu("confirm-cancel").addEventListener("click", () => layPhanTu("confirm-hop").close());
   return {
-    layPhanTu, taoPhanTu, nhan, error: loi, notice: thongBao, button: nut, cell: o, badge: nhanTrangThai, field: truong, confirmDelete: xacNhanXoa,
+    layPhanTu,
+    taoPhanTu,
+    nhan,
+    error: loi,
+    notice: thongBao,
+    button: nut,
+    cell: o,
+    badge: nhanTrangThai,
+    field: truong,
+    confirmDelete: xacNhanXoa,
   };
 };

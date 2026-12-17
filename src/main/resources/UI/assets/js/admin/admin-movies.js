@@ -2,14 +2,22 @@
 window.CineSnackAdmin = window.CineSnackAdmin || {};
 window.CineSnackAdmin.movies = (nguCanh) => {
   const {
-    layPhanTu, taoPhanTu, nhan, error: loi, notice: thongBao, button: nut, cell: o, badge: nhanTrangThai, field: truong, confirmDelete: xacNhanXoa,
+    layPhanTu,
+    taoPhanTu,
+    nhan,
+    error: loi,
+    notice: thongBao,
+    button: nut,
+    cell: o,
+    badge: nhanTrangThai,
+    field: truong,
+    confirmDelete: xacNhanXoa,
     isAdmin: laQuanTri,
   } = nguCanh;
-  let danhSachPhim = [], trangPhim = 0;
+  let danhSachPhim = [],
+    trangPhim = 0;
   async function taiPhim() {
-    danhSachPhim = await CineSnackApi.goi(
-      `/api/admin/movies?page=${trangPhim}&size=100`,
-    );
+    danhSachPhim = await CineSnackApi.goi(`/api/admin/movies?page=${trangPhim}&size=100`);
     layPhanTu("quan-tri-phim").replaceChildren();
     for (const [viTri, phim] of danhSachPhim.entries()) {
       const hang = taoPhanTu("tr");
@@ -49,8 +57,7 @@ window.CineSnackAdmin.movies = (nguCanh) => {
       o(hang).append(hanhDong);
       layPhanTu("quan-tri-phim").append(hang);
     }
-    layPhanTu("dem-phim").textContent =
-      `Trang ${trangPhim + 1} · ${danhSachPhim.length} phim`;
+    layPhanTu("dem-phim").textContent = `Trang ${trangPhim + 1} · ${danhSachPhim.length} phim`;
     layPhanTu("phim-truoc").disabled = trangPhim === 0;
     layPhanTu("phim-sau").disabled = danhSachPhim.length < 100;
   }
@@ -76,25 +83,22 @@ window.CineSnackAdmin.movies = (nguCanh) => {
     if (!tep.size || tep.size > 5 * 1024 * 1024)
       throw new Error("Ảnh poster phải có dung lượng từ 1 byte đến 5 MB.");
   }
-  truong(layPhanTu("phim-form"), "posterFile").addEventListener(
-    "change",
-    (suKien) => {
-      const oNhap = suKien.currentTarget,
-        tep = oNhap.files[0];
-      xoaPreviewTam();
-      layPhanTu("phim-form-error").textContent = "";
-      if (!tep) return hienPoster(oNhap.form.dataset.posterUrl || null);
-      try {
-        kiemTraFilePoster(tep);
-        urlXemTruocPoster = URL.createObjectURL(tep);
-        hienPoster(urlXemTruocPoster);
-      } catch (suCo) {
-        oNhap.value = "";
-        hienPoster(oNhap.form.dataset.posterUrl || null);
-        layPhanTu("phim-form-error").textContent = suCo.message;
-      }
-    },
-  );
+  truong(layPhanTu("phim-form"), "posterFile").addEventListener("change", (suKien) => {
+    const oNhap = suKien.currentTarget,
+      tep = oNhap.files[0];
+    xoaPreviewTam();
+    layPhanTu("phim-form-error").textContent = "";
+    if (!tep) return hienPoster(oNhap.form.dataset.posterUrl || null);
+    try {
+      kiemTraFilePoster(tep);
+      urlXemTruocPoster = URL.createObjectURL(tep);
+      hienPoster(urlXemTruocPoster);
+    } catch (suCo) {
+      oNhap.value = "";
+      hienPoster(oNhap.form.dataset.posterUrl || null);
+      layPhanTu("phim-form-error").textContent = suCo.message;
+    }
+  });
   layPhanTu("phim-hop").addEventListener("close", () => {
     xoaPreviewTam();
     hienPoster(null);
@@ -156,10 +160,7 @@ window.CineSnackAdmin.movies = (nguCanh) => {
       const tep = truong(bieuMau, "posterFile").files[0];
       if (tep) kiemTraFilePoster(tep);
       const duLieu = new FormData();
-      duLieu.append(
-        "movie",
-        new Blob([JSON.stringify(noiDung)], { type: "application/json" }),
-      );
+      duLieu.append("movie", new Blob([JSON.stringify(noiDung)], { type: "application/json" }));
       if (tep) duLieu.append("poster", tep);
       await CineSnackApi.goi("/api/admin/movies" + (ma ? "/" + ma : ""), {
         method: ma ? "PUT" : "POST",

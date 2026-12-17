@@ -1,7 +1,8 @@
 "use strict";
 window.CineSnackTheaterSettings = (() => {
-  let phongDaChon = null, lanTai = 0;
-  const layTheoMa = ma => document.getElementById(ma);
+  let phongDaChon = null,
+    lanTai = 0;
+  const layTheoMa = (ma) => document.getElementById(ma);
   const truong = (bieuMau, ten) => bieuMau.elements.namedItem(ten);
   const tenMucGia = ["weekdayRegular", "weekdayVip", "weekendRegular", "weekendVip"];
   async function luu(bieuMau, trangThai, congViec, conHieuLuc = () => true) {
@@ -10,14 +11,23 @@ window.CineSnackTheaterSettings = (() => {
     trangThai.textContent = "Đang lưu…";
     nut.disabled = true;
     nut.setAttribute("aria-busy", "true");
-    try { await congViec(); if (conHieuLuc()) trangThai.textContent = "Đã lưu."; }
-    catch (suCo) { if (conHieuLuc()) trangThai.textContent = suCo.message; }
-    finally { if (conHieuLuc()) { nut.disabled = false; nut.removeAttribute("aria-busy"); } }
+    try {
+      await congViec();
+      if (conHieuLuc()) trangThai.textContent = "Đã lưu.";
+    } catch (suCo) {
+      if (conHieuLuc()) trangThai.textContent = suCo.message;
+    } finally {
+      if (conHieuLuc()) {
+        nut.disabled = false;
+        nut.removeAttribute("aria-busy");
+      }
+    }
   }
   async function chonPhong(phong) {
     const hienTai = ++lanTai;
     phongDaChon = phong;
-    const bieuMau = layTheoMa("room-pricing-form"), trangThai = layTheoMa("room-pricing-status");
+    const bieuMau = layTheoMa("room-pricing-form"),
+      trangThai = layTheoMa("room-pricing-status");
     bieuMau.reset();
     layTheoMa("room-pricing-panel").hidden = false;
     layTheoMa("room-pricing-title").textContent = "Bảng giá · " + phong.name;
@@ -35,9 +45,11 @@ window.CineSnackTheaterSettings = (() => {
       nut.disabled = false;
     } catch (suCo) {
       if (hienTai !== lanTai) return;
-      const chuaCoBangGia = suCo.status === 409 && suCo.message.startsWith("Phòng chưa có bảng giá.");
-      trangThai.textContent = chuaCoBangGia ?
-        "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới." : suCo.message;
+      const chuaCoBangGia =
+        suCo.status === 409 && suCo.message.startsWith("Phòng chưa có bảng giá.");
+      trangThai.textContent = chuaCoBangGia
+        ? "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới."
+        : suCo.message;
       nut.disabled = !chuaCoBangGia;
       nutThuLai.hidden = chuaCoBangGia;
     }
@@ -49,24 +61,46 @@ window.CineSnackTheaterSettings = (() => {
     layTheoMa("room-pricing-panel").hidden = true;
   }
   async function khoiTao() {
-    const bangGia = layTheoMa("room-pricing-form"), chinhSach = layTheoMa("theater-policy-form");
-    bangGia.addEventListener("submit", suKien => {
+    const bangGia = layTheoMa("room-pricing-form"),
+      chinhSach = layTheoMa("theater-policy-form");
+    bangGia.addEventListener("submit", (suKien) => {
       suKien.preventDefault();
       const phong = phongDaChon;
       const hienTai = lanTai;
       if (!phong) return;
-      luu(bangGia, layTheoMa("room-pricing-status"), async () => {
-        const noiDung = Object.fromEntries(tenMucGia.map(ten => [ten, Number(truong(bangGia, ten).value)]));
-        if (noiDung.weekdayVip < noiDung.weekdayRegular || noiDung.weekendVip < noiDung.weekendRegular)
-          throw new Error("Giá VIP phải lớn hơn hoặc bằng giá thường cùng loại ngày.");
-        await CineSnackApi.goi(`/api/admin/rooms/${phong.id}/pricing`, { method: "PUT", body: noiDung });
-      }, () => hienTai === lanTai);
+      luu(
+        bangGia,
+        layTheoMa("room-pricing-status"),
+        async () => {
+          const noiDung = Object.fromEntries(
+            tenMucGia.map((ten) => [ten, Number(truong(bangGia, ten).value)]),
+          );
+          if (
+            noiDung.weekdayVip < noiDung.weekdayRegular ||
+            noiDung.weekendVip < noiDung.weekendRegular
+          )
+            throw new Error("Giá VIP phải lớn hơn hoặc bằng giá thường cùng loại ngày.");
+          await CineSnackApi.goi(`/api/admin/rooms/${phong.id}/pricing`, {
+            method: "PUT",
+            body: noiDung,
+          });
+        },
+        () => hienTai === lanTai,
+      );
     });
-    chinhSach.addEventListener("submit", suKien => {
+    chinhSach.addEventListener("submit", (suKien) => {
       suKien.preventDefault();
-      luu(chinhSach, layTheoMa("theater-policy-status"), () => CineSnackApi.goi("/api/admin/theater-policy", {
-        method: "PUT", body: { lateCheckInMinutes: truong(chinhSach, "lateCheckInMinutes").value === "" ? null : Number(truong(chinhSach, "lateCheckInMinutes").value) }
-      }));
+      luu(chinhSach, layTheoMa("theater-policy-status"), () =>
+        CineSnackApi.goi("/api/admin/theater-policy", {
+          method: "PUT",
+          body: {
+            lateCheckInMinutes:
+              truong(chinhSach, "lateCheckInMinutes").value === ""
+                ? null
+                : Number(truong(chinhSach, "lateCheckInMinutes").value),
+          },
+        }),
+      );
     });
     layTheoMa("room-pricing-retry").addEventListener("click", () => {
       if (phongDaChon) chonPhong(phongDaChon);

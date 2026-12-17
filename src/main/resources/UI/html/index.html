@@ -41,7 +41,13 @@
         <div class="header-tools">
           <details class="mobile-navigation">
             <summary aria-label="Điều hướng">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
@@ -52,38 +58,33 @@
             </nav>
           </details>
           <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
           <div class="account-actions">
-            <a class="account-login" href="authentication.html?mode=login"
-              >Đăng nhập</a
-            >
+            <a class="account-login" href="authentication.html?mode=login">Đăng nhập</a>
             <a class="nut" href="orders.html">Đơn của tôi</a>
           </div>
         </div>
       </div>
     </header>
     <main id="noi-dung">
-      <section
-        class="noi-bat"
-        id="phim-noi-bat"
-        aria-labelledby="noi-bat-tieu-de"
-        hidden
-      >
+      <section class="noi-bat" id="phim-noi-bat" aria-labelledby="noi-bat-tieu-de" hidden>
         <picture>
-          <img
-            id="noi-bat-nen"
-            class="noi-bat-nen"
-            alt=""
-            aria-hidden="true"
-          />
+          <img id="noi-bat-nen" class="noi-bat-nen" alt="" aria-hidden="true" />
           <img
             id="noi-bat-anh"
             class="noi-bat-anh"
-            alt="" aria-hidden="true"
+            alt=""
+            aria-hidden="true"
             width="2000"
             height="3000"
             fetchpriority="high"
@@ -97,33 +98,27 @@
             <p id="noi-bat-mo-ta" class="noi-bat-mo-ta" hidden></p>
             <div class="noi-bat-hanh-dong">
               <a id="noi-bat-dat-ve" href="movies.html" class="nut noi-bat-nut">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3" />
+                </svg>
                 Đặt vé ngay
               </a>
               <a href="booking.html?snacks=1#combo" class="nut phu">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 2 12h10l2-12M4 9h16M14 9l1-6 4-1M9 9l1 12m4-12-1 12" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 9 2 12h10l2-12M4 9h16M14 9l1-6 4-1M9 9l1 12m4-12-1 12" />
+                </svg>
                 Chỉ mua bắp nước
               </a>
             </div>
             <div class="banner-dieu-khien" id="banner-dieu-khien" hidden>
-              <button
-                type="button"
-                class="banner-nav"
-                id="banner-truoc"
-                aria-label="Phim trước"
-              >
+              <button type="button" class="banner-nav" id="banner-truoc" aria-label="Phim trước">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="m15 5-7 7 7 7" />
                 </svg>
               </button>
               <span id="banner-vi-tri" class="banner-vi-tri" aria-live="off"></span>
               <div id="banner-cham" aria-hidden="true"></div>
-              <button
-                type="button"
-                class="banner-nav"
-                id="banner-sau"
-                aria-label="Phim tiếp theo"
-              >
+              <button type="button" class="banner-nav" id="banner-sau" aria-label="Phim tiếp theo">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="m9 5 7 7-7 7" />
                 </svg>
@@ -135,15 +130,23 @@
       <section class="bao phim-muc home-movies" id="phim" aria-labelledby="phim-tieu-de">
         <div class="muc-tieu-de">
           <h2 id="phim-tieu-de">Phim đang chiếu</h2>
-          <a class="chu-lien-ket" href="movies.html">Xem tất cả <span aria-hidden="true">›</span></a>
+          <a class="chu-lien-ket" href="movies.html"
+            >Xem tất cả <span aria-hidden="true">›</span></a
+          >
         </div>
         <p class="home-catalog-status" role="status" id="dang-chieu-status">Đang tải phim…</p>
         <div class="phim-luoi dang-luoi"></div>
       </section>
-      <section class="bao phim-muc home-movies home-upcoming" id="sap-chieu" aria-labelledby="sap-chieu-tieu-de">
+      <section
+        class="bao phim-muc home-movies home-upcoming"
+        id="sap-chieu"
+        aria-labelledby="sap-chieu-tieu-de"
+      >
         <div class="muc-tieu-de">
           <h2 id="sap-chieu-tieu-de">Sắp chiếu</h2>
-          <a class="chu-lien-ket" href="movies.html?status=SAP_CHIEU">Xem tất cả <span aria-hidden="true">›</span></a>
+          <a class="chu-lien-ket" href="movies.html?status=SAP_CHIEU"
+            >Xem tất cả <span aria-hidden="true">›</span></a
+          >
         </div>
         <p class="home-catalog-status" role="status" id="sap-chieu-status">Đang tải phim…</p>
         <div class="phim-luoi chieu-luoi"></div>
@@ -184,16 +187,14 @@
           <h2>Về CineSnack</h2>
         </div>
         <p>
-          Tại CineSnack, bạn có thể xem thông tin phim, chọn suất chiếu, đặt ghế
-          và thêm combo bắp nước trong cùng một lượt đặt vé.
+          Tại CineSnack, bạn có thể xem thông tin phim, chọn suất chiếu, đặt ghế và thêm combo bắp
+          nước trong cùng một lượt đặt vé.
         </p>
       </section>
     </main>
     <footer class="web-chan">
       <div class="bao chan-trong">
-        <a class="thuong-hieu chan-thuong-hieu" href="index.html"
-          >Cine<span>Snack</span></a
-        >
+        <a class="thuong-hieu chan-thuong-hieu" href="index.html">Cine<span>Snack</span></a>
         <p>Hẹn nhau ở rạp. Vui trọn từng khoảnh khắc.</p>
         <a href="#uu-dai">Ưu đãi</a>
         <a href="#ve-cinesnack">Về CineSnack</a>
@@ -208,13 +209,9 @@
     >
       <p class="welcome-brand">CineSnack</p>
       <h2 id="tieu-de-chao">Hẹn nhau ở rạp!</h2>
-      <p id="mo-ta-chao">
-        Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.
-      </p>
+      <p id="mo-ta-chao">Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.</p>
       <div class="welcome-actions">
-        <a class="nut" href="authentication.html?mode=login" autofocus
-          >Đăng nhập</a
-        >
+        <a class="nut" href="authentication.html?mode=login" autofocus>Đăng nhập</a>
         <a class="account-login" href="orders.html">Đơn của tôi</a>
         <button id="tiep-tuc-khach" class="guest-button" type="button">
           Tiếp tục với tư cách khách (Guest)

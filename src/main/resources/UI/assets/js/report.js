@@ -1,4 +1,5 @@
 "use strict";
+
 window.CineSnackReport = (() => {
   const bieuMau = document.getElementById("baocao-form");
   const ketQua = document.getElementById("baocao-result");
@@ -35,13 +36,16 @@ window.CineSnackReport = (() => {
     bieuDo.setAttribute("viewBox", "0 0 640 180");
     bieuDo.setAttribute("preserveAspectRatio", "none");
     bieuDo.setAttribute("role", "img");
-    bieuDo.setAttribute("aria-label", "Doanh thu thuần bằng tiền đã thu trừ tiền đã hoàn. Số liệu từng ngày nằm trong bảng chi tiết.");
+    bieuDo.setAttribute(
+      "aria-label",
+      "Doanh thu thuần bằng tiền đã thu trừ tiền đã hoàn. Số liệu từng ngày nằm trong bảng chi tiết.",
+    );
     const cacDiem = cacGiaTri.map((giaTri, viTri) => [
-      8 + 624 * viTri / (cacGiaTri.length - 1),
-      171 - 162 * (giaTri - mucThapNhat) / (mucCaoNhat - mucThapNhat || 1),
+      8 + (624 * viTri) / (cacGiaTri.length - 1),
+      171 - (162 * (giaTri - mucThapNhat)) / (mucCaoNhat - mucThapNhat || 1),
     ]);
     const chuoiDiem = cacDiem.map((diem) => diem.join(",")).join(" ");
-    const duongGoc = 171 - 162 * (0 - mucThapNhat) / (mucCaoNhat - mucThapNhat || 1);
+    const duongGoc = 171 - (162 * (0 - mucThapNhat)) / (mucCaoNhat - mucThapNhat || 1);
     const vungTo = document.createElementNS(khongGianTen, "polygon");
     vungTo.setAttribute("points", "8," + duongGoc + " " + chuoiDiem + " 632," + duongGoc);
     vungTo.setAttribute("fill", "var(--selected)");
@@ -53,9 +57,15 @@ window.CineSnackReport = (() => {
     duongVe.setAttribute("vector-effect", "non-scaling-stroke");
     bieuDo.append(vungTo, duongVe);
     const thangGiaTri = taoPhanTu("div", null, "report-net-axis");
-    thangGiaTri.append(taoPhanTu("span", dinhDangTien(mucThapNhat)), taoPhanTu("span", "Mốc cao nhất " + dinhDangTien(mucCaoNhat)));
+    thangGiaTri.append(
+      taoPhanTu("span", dinhDangTien(mucThapNhat)),
+      taoPhanTu("span", "Mốc cao nhất " + dinhDangTien(mucCaoNhat)),
+    );
     const khoangNgay = taoPhanTu("div", null, "report-net-range");
-    khoangNgay.append(taoPhanTu("span", nhanNgay(cacNgay[0].date)), taoPhanTu("span", nhanNgay(cacNgay[cacNgay.length - 1].date)));
+    khoangNgay.append(
+      taoPhanTu("span", nhanNgay(cacNgay[0].date)),
+      taoPhanTu("span", nhanNgay(cacNgay[cacNgay.length - 1].date)),
+    );
     khung.append(thangGiaTri, bieuDo, khoangNgay);
     return khung;
   }
@@ -72,7 +82,8 @@ window.CineSnackReport = (() => {
       netRevenue: 0,
     };
     for (const ngay of cacNgay)
-      for (const khoa of Object.keys(tongCong)) tongCong[khoa] += Number(ngay[khoa] ?? (khoa === "netRevenue" ? ngay.totalRevenue : 0));
+      for (const khoa of Object.keys(tongCong))
+        tongCong[khoa] += Number(ngay[khoa] ?? (khoa === "netRevenue" ? ngay.totalRevenue : 0));
     const tomTat = taoPhanTu("div", null, "report-summary");
     const cacChiSo = [
       ["Tiền đã thu sau giảm", dinhDangTien(tongCong.totalRevenue)],
@@ -84,10 +95,7 @@ window.CineSnackReport = (() => {
       ["Món bắp nước", tongCong.snacks],
     ];
     if (tongCong.orders)
-      cacChiSo.push([
-        "Trung bình mỗi đơn",
-        dinhDangTien(tongCong.totalRevenue / tongCong.orders),
-      ]);
+      cacChiSo.push(["Trung bình mỗi đơn", dinhDangTien(tongCong.totalRevenue / tongCong.orders)]);
     for (const [nhan, giaTri] of cacChiSo) {
       const theThongKe = taoPhanTu("article", null, "workspace-stat");
       theThongKe.append(taoPhanTu("span", nhan), taoPhanTu("strong", String(giaTri)));
@@ -102,10 +110,7 @@ window.CineSnackReport = (() => {
     ketQua.append(tongQuan);
     const khung = taoPhanTu("section", null, "workspace-card report-panel");
     const chuGiai = taoPhanTu("p", null, "report-legend");
-    chuGiai.append(
-      taoPhanTu("span", "■ Vé", "tickets"),
-      taoPhanTu("span", "■ Bắp nước", "snacks"),
-    );
+    chuGiai.append(taoPhanTu("span", "■ Vé", "tickets"), taoPhanTu("span", "■ Bắp nước", "snacks"));
     khung.append(
       taoPhanTu("h2", "Doanh thu trước giảm theo ngày"),
       taoPhanTu(
@@ -128,8 +133,10 @@ window.CineSnackReport = (() => {
         dinhDangTien(ngay.discountTotal) +
         " · Thực thu " +
         dinhDangTien(ngay.totalRevenue) +
-        " · Đã hoàn " + dinhDangTien(ngay.refundTotal ?? 0) +
-        " · Thuần " + dinhDangTien(ngay.netRevenue ?? ngay.totalRevenue) +
+        " · Đã hoàn " +
+        dinhDangTien(ngay.refundTotal ?? 0) +
+        " · Thuần " +
+        dinhDangTien(ngay.netRevenue ?? ngay.totalRevenue) +
         " · " +
         ngay.orders +
         " đơn · " +
@@ -144,10 +151,7 @@ window.CineSnackReport = (() => {
     const khungCuon = taoPhanTu("div", null, "report-chart-scroll");
     khungCuon.tabIndex = 0;
     khungCuon.setAttribute("role", "region");
-    khungCuon.setAttribute(
-      "aria-label",
-      "Biểu đồ doanh thu, cuộn ngang để xem các ngày",
-    );
+    khungCuon.setAttribute("aria-label", "Biểu đồ doanh thu, cuộn ngang để xem các ngày");
     const bieuDoCot = taoPhanTu("div", null, "report-chart");
     for (const ngay of cacNgay) {
       const muc = taoPhanTu("div", null, "report-chart-day");
@@ -171,9 +175,7 @@ window.CineSnackReport = (() => {
         nut.append(doanCot);
       }
       nut.addEventListener("click", () => {
-        bieuDoCot
-          .querySelector('[aria-pressed="true"]')
-          ?.setAttribute("aria-pressed", "false");
+        bieuDoCot.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
         nut.setAttribute("aria-pressed", "true");
         chonNgay(ngay);
       });
@@ -197,16 +199,10 @@ window.CineSnackReport = (() => {
       thanh.setAttribute("aria-hidden", "true");
       coCau.append(
         thanh,
+        taoPhanTu("p", "Vé " + tyLe.toFixed(1) + "% · " + dinhDangTien(tongCong.ticketRevenue)),
         taoPhanTu(
           "p",
-          "Vé " + tyLe.toFixed(1) + "% · " + dinhDangTien(tongCong.ticketRevenue),
-        ),
-        taoPhanTu(
-          "p",
-          "Bắp nước " +
-            (100 - tyLe).toFixed(1) +
-            "% · " +
-            dinhDangTien(tongCong.snackRevenue),
+          "Bắp nước " + (100 - tyLe).toFixed(1) + "% · " + dinhDangTien(tongCong.snackRevenue),
         ),
       );
     } else
@@ -280,20 +276,28 @@ window.CineSnackReport = (() => {
       if (lanHienTai !== lanTai) return;
       const cacHang = cacNgay.map((ngay, viTri) => {
         const hang = taoPhanTu("tr");
-        hang.append(taoPhanTu("td", String(viTri + 1)), taoPhanTu("td", nhanNgay(ngay.date)), taoPhanTu("td", dinhDangTien(ngay.totalRevenue)));
+        hang.append(
+          taoPhanTu("td", String(viTri + 1)),
+          taoPhanTu("td", nhanNgay(ngay.date)),
+          taoPhanTu("td", dinhDangTien(ngay.totalRevenue)),
+        );
         return hang;
       });
       ketQuaSapToi.querySelector("tbody").replaceChildren(...cacHang);
       const tongCong = cacNgay.reduce((tong, ngay) => tong + Number(ngay.totalRevenue), 0);
       trangThaiSapToi.replaceChildren(
-        nhanNgay(cacNgay[0].date) + " – " + nhanNgay(cacNgay[cacNgay.length - 1].date) + " · Đã thu ",
+        nhanNgay(cacNgay[0].date) +
+          " – " +
+          nhanNgay(cacNgay[cacNgay.length - 1].date) +
+          " · Đã thu ",
         taoPhanTu("strong", dinhDangTien(tongCong)),
       );
       ketQuaSapToi.hidden = false;
     } catch {
       if (lanHienTai !== lanTai) return;
       ketQuaSapToi.hidden = true;
-      trangThaiSapToi.textContent = "Không tải được doanh thu 7 ngày tới. Bấm Xem báo cáo để thử lại.";
+      trangThaiSapToi.textContent =
+        "Không tải được doanh thu 7 ngày tới. Bấm Xem báo cáo để thử lại.";
     }
   }
   async function taiBaoCao() {
@@ -311,46 +315,106 @@ window.CineSnackReport = (() => {
       return;
     }
     trangThai.textContent = "Đang tải báo cáo…";
-    taiVanHanh(lanHienTai,tuNgay,denNgay);
+    taiVanHanh(lanHienTai, tuNgay, denNgay);
     ketQua.setAttribute("aria-busy", "true");
     try {
       const cacNgay = await CineSnackApi.goi(
-        "/api/admin/reports/range?" + new URLSearchParams({ from: tuNgay, to: denNgay }),
+        "/api/admin/reports/range?" +
+          new URLSearchParams({
+            from: tuNgay,
+            to: denNgay,
+          }),
       );
       if (lanHienTai !== lanTai) return;
       hienThi(cacNgay);
       trangThai.textContent =
         nhanNgay(tuNgay) + " – " + nhanNgay(denNgay) + " · " + cacNgay.length + " ngày";
     } catch (loi) {
-      if (lanHienTai === lanTai)
-        trangThai.textContent = "Không tải được báo cáo. " + loi.message;
+      if (lanHienTai === lanTai) trangThai.textContent = "Không tải được báo cáo. " + loi.message;
     } finally {
       if (lanHienTai === lanTai) ketQua.removeAttribute("aria-busy");
     }
   }
-  async function taiVanHanh(lanHienTai,from,to) {
-    const khung=document.getElementById("van-hanh-result"), thongBao=document.getElementById("van-hanh-status");
+  async function taiVanHanh(lanHienTai, tu, den) {
+    const khung = document.getElementById("van-hanh-result"),
+      thongBao = document.getElementById("van-hanh-status");
     if (!khung || !thongBao) return;
-    thongBao.textContent="Đang tải báo cáo vận hành…";
+    thongBao.textContent = "Đang tải báo cáo vận hành…";
     khung.replaceChildren();
     try {
-      const duLieu=await CineSnackApi.goi("/api/admin/reports/operations?"+new URLSearchParams({from,to}));
-      if(lanHienTai!==lanTai)return;
-      const bang=(ten,cot,cacDong)=>{
-        const chiTiet=taoPhanTu("details"), tieuDe=taoPhanTu("summary",ten), vung=taoPhanTu("div",null,"bang-cuon"), bang=taoPhanTu("table");
-        bang.setAttribute("aria-label",ten);vung.tabIndex=0;
-        const dau=taoPhanTu("thead"), hangDau=taoPhanTu("tr"), than=taoPhanTu("tbody");
-        cot.forEach(c=>{const o=taoPhanTu("th",c);o.scope="col";hangDau.append(o);});dau.append(hangDau);
-        for(const dong of cacDong){const hang=taoPhanTu("tr");dong.forEach(c=>hang.append(taoPhanTu("td",c)));than.append(hang);}
-        bang.append(dau,than);vung.append(bang);chiTiet.append(tieuDe,vung);khung.append(chiTiet);
+      const duLieu = await CineSnackApi.goi(
+        "/api/admin/reports/operations?" +
+          new URLSearchParams({
+            from: tu,
+            to: den,
+          }),
+      );
+      if (lanHienTai !== lanTai) return;
+      const bang = (ten, cot, cacDong) => {
+        const chiTiet = taoPhanTu("details"),
+          tieuDe = taoPhanTu("summary", ten),
+          vung = taoPhanTu("div", null, "bang-cuon"),
+          bang = taoPhanTu("table");
+        bang.setAttribute("aria-label", ten);
+        vung.tabIndex = 0;
+        const dau = taoPhanTu("thead"),
+          hangDau = taoPhanTu("tr"),
+          than = taoPhanTu("tbody");
+        cot.forEach((c) => {
+          const o = taoPhanTu("th", c);
+          o.scope = "col";
+          hangDau.append(o);
+        });
+        dau.append(hangDau);
+        for (const dong of cacDong) {
+          const hang = taoPhanTu("tr");
+          dong.forEach((c) => hang.append(taoPhanTu("td", c)));
+          than.append(hang);
+        }
+        bang.append(dau, than);
+        vung.append(bang);
+        chiTiet.append(tieuDe, vung);
+        khung.append(chiTiet);
       };
-      for(const [loai,nhan] of [["SUAT","Theo suất"],["PHONG","Theo phòng"],["PHIM","Theo phim"]])
-        bang(nhan,["Tên / mã","Số suất","Sức chứa","Đã bán","Đang giữ","Còn trống","Lấp đầy"],duLieu.lapDay.filter(d=>d.loai===loai).map(d=>[
-          d.ten+" #"+d.ma,d.soSuat,d.sucChua??"Chưa xác định",d.daBan,d.dangGiu,d.conTrong??"Chưa xác định",d.tyLe==null?"Chưa xác định":d.tyLe+"%"]));
-      bang("Phim bán chạy",["Phim","Vé đã bán","Số suất","Tiền vé trước giảm","Tiền vé sau giảm","Lấp đầy"],duLieu.phimBanChay.map(d=>[
-        d.ten,d.soVe,d.soSuat,dinhDangTien(d.doanhThuTruocGiam),dinhDangTien(d.tienVeSauGiam),d.tyLeLapDay==null?"Chưa xác định":d.tyLeLapDay+"%"]));
-      thongBao.textContent=duLieu.lapDay.length?"Số liệu theo khoảng ngày chiếu đã chọn.":"Chưa có suất chiếu trong khoảng ngày này.";
-    } catch(loi) { if(lanHienTai===lanTai)thongBao.textContent=loi.message+" Bấm Xem báo cáo để thử lại."; }
+      for (const [loai, nhan] of [
+        ["SUAT", "Theo suất"],
+        ["PHONG", "Theo phòng"],
+        ["PHIM", "Theo phim"],
+      ])
+        bang(
+          nhan,
+          ["Tên / mã", "Số suất", "Sức chứa", "Đã bán", "Đang giữ", "Có thể đặt", "Lấp đầy (đã bán)"],
+          duLieu.lapDay
+            .filter((d) => d.loai === loai)
+            .map((d) => [
+              d.ten + " #" + d.ma,
+              d.soSuat,
+              d.sucChua ?? "Chưa xác định",
+              d.daBan,
+              d.dangGiu,
+              d.conTrong ?? "Chưa xác định",
+              d.tyLe == null ? "Chưa xác định" : d.tyLe + "%",
+            ]),
+        );
+      bang(
+        "Phim bán chạy",
+        ["Phim", "Vé đã bán", "Số suất", "Tiền vé trước giảm", "Tiền vé sau giảm", "Lấp đầy"],
+        duLieu.phimBanChay.map((d) => [
+          d.ten,
+          d.soVe,
+          d.soSuat,
+          dinhDangTien(d.doanhThuTruocGiam),
+          dinhDangTien(d.tienVeSauGiam),
+          d.tyLeLapDay == null ? "Chưa xác định" : d.tyLeLapDay + "%",
+        ]),
+      );
+      thongBao.textContent = duLieu.lapDay.length
+        ? "Số liệu theo khoảng ngày chiếu đã chọn."
+        : "Chưa có suất chiếu trong khoảng ngày này.";
+    } catch (loi) {
+      if (lanHienTai === lanTai)
+        thongBao.textContent = loi.message + " Bấm Xem báo cáo để thử lại.";
+    }
   }
   bieuMau.addEventListener("submit", (suKien) => {
     suKien.preventDefault();
@@ -363,5 +427,7 @@ window.CineSnackReport = (() => {
     }),
   );
   datKhoangNgay(7);
-  return { taiBaoCao };
+  return {
+    taiBaoCao,
+  };
 })();

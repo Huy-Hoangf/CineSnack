@@ -2,10 +2,23 @@
 window.CineSnackOrderModules = window.CineSnackOrderModules || {};
 window.CineSnackOrderModules.actions = (nguCanh) => {
   const {
-    box: khung, code: ma, user: nguoiDung, thayDoi, hopLe, guestToken: maKhach, donHang, root: goc, prefix: tienTo, taoPhanTu, nhan,
-    lanMoi, hienChiTiet, getPaymentQr: layMaQrThanhToan,
+    box: khung,
+    code: ma,
+    user: nguoiDung,
+    thayDoi,
+    hopLe,
+    guestToken: maKhach,
+    donHang,
+    root: goc,
+    prefix: tienTo,
+    taoPhanTu,
+    nhan,
+    lanMoi,
+    hienChiTiet,
+    getPaymentQr: layMaQrThanhToan,
   } = nguCanh;
-  let dangThuTien = false, daHetHanThanhToan = false;
+  let dangThuTien = false,
+    daHetHanThanhToan = false;
   const thongDiep = taoPhanTu("p", "", "loi");
   thongDiep.setAttribute("role", "alert");
   thongDiep.tabIndex = -1;
@@ -19,7 +32,9 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       thongDiep.textContent = suCo.message;
       thongDiep.focus();
     } finally {
-      nut.disabled = dangThuTien || (daHetHanThanhToan && nut.type === "submit") ||
+      nut.disabled =
+        dangThuTien ||
+        (daHetHanThanhToan && nut.type === "submit") ||
         (nut === huy && donHang.status !== "CHO_THANH_TOAN");
       nut.removeAttribute("aria-busy");
     }
@@ -38,24 +53,26 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       layMaQrThanhToan()?.dispose();
       layMaQrThanhToan()?.node.remove();
       goc.querySelector("#trang-thai-don").textContent = nhan.HUY;
-      goc.querySelectorAll(".cash-form").forEach((bieuMau) => bieuMau.hidden = true);
+      goc.querySelectorAll(".cash-form").forEach((bieuMau) => (bieuMau.hidden = true));
       await hienChiTiet(khung, ma, nguoiDung, thayDoi, hopLe, maKhach);
       await thayDoi();
     }),
   );
   hanhDong.append(huy);
   goc.append(hanhDong, thongDiep);
-  if (
-    ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung?.role) &&
-    donHang.status === "CHO_THANH_TOAN"
-  ) {
+  if (["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung?.role) && donHang.status === "CHO_THANH_TOAN") {
     const bieuMau = taoPhanTu("form", undefined, "cash-form");
     bieuMau.id = "cash-form";
     if (nguCanh.nguonTaoDon && nguCanh.nguonTaoDon.kenhBan !== "TAI_QUAY") {
       bieuMau.hidden = true;
-      goc.append(taoPhanTu("p", nguCanh.nguonTaoDon.kenhBan === "ONLINE"
-        ? "Đơn trực tuyến thanh toán qua QR SePay."
-        : "Đơn cũ chưa xác định kênh bán; cần quản trị viên kiểm tra trước khi thu tiền mặt."));
+      goc.append(
+        taoPhanTu(
+          "p",
+          nguCanh.nguonTaoDon.kenhBan === "ONLINE"
+            ? "Đơn trực tuyến thanh toán qua QR SePay."
+            : "Đơn cũ chưa xác định kênh bán; cần quản trị viên kiểm tra trước khi thu tiền mặt.",
+        ),
+      );
     }
     const nhanTienKhachDua = taoPhanTu("label", "Số tiền khách đưa (VND)");
     nhanTienKhachDua.htmlFor = "tien-khach-dua";
@@ -73,7 +90,13 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
     nutGui.type = "submit";
     nutGui.id = "nhan-tien";
     const soTienCanTra = "Cần thu " + CineSnack.dinhDangTien(donHang.total);
-    bieuMau.append(taoPhanTu("h3", "Thanh toán tiền mặt"), taoPhanTu("strong", soTienCanTra, "ops-amount"), nhanTienKhachDua, oNhap, nutGui);
+    bieuMau.append(
+      taoPhanTu("h3", "Thanh toán tiền mặt"),
+      taoPhanTu("strong", soTienCanTra, "ops-amount"),
+      nhanTienKhachDua,
+      oNhap,
+      nutGui,
+    );
     bieuMau.addEventListener("submit", (suKien) => {
       suKien.preventDefault();
       thucHien(nutGui, async () => {
@@ -82,10 +105,10 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
         lanMoi(khung);
         let bienNhan;
         try {
-          bienNhan = await CineSnackApi.goi(
-            `/api/orders/${encodeURIComponent(ma)}/payments/cash`,
-            { method: "POST", body: { amountReceived: Number(oNhap.value) } },
-          );
+          bienNhan = await CineSnackApi.goi(`/api/orders/${encodeURIComponent(ma)}/payments/cash`, {
+            method: "POST",
+            body: { amountReceived: Number(oNhap.value) },
+          });
         } catch (suCo) {
           dangThuTien = false;
           huy.disabled = donHang.status !== "CHO_THANH_TOAN";
@@ -95,14 +118,12 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
         layMaQrThanhToan()?.dispose();
         layMaQrThanhToan()?.node.remove();
         donHang.status = "DA_THANH_TOAN";
-        goc.querySelector("#trang-thai-don").textContent =
-          nhan[donHang.status];
+        goc.querySelector("#trang-thai-don").textContent = nhan[donHang.status];
         huy.disabled = true;
         bieuMau.hidden = true;
         const doan = taoPhanTu(
           "p",
-          "Tiền thừa phải trả khách: " +
-            CineSnack.dinhDangTien(bienNhan.change),
+          "Tiền thừa phải trả khách: " + CineSnack.dinhDangTien(bienNhan.change),
           "thong-bao",
         );
         doan.id = "tien-thua";
@@ -126,12 +147,26 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       nhan.append(truong);
       return { nhan, truong };
     }
-    const taiKhoanNhan = themTruong("Tài khoản nhận đã kiểm tra trên ngân hàng", "text", { maxLength: 100 });
-    const thoiDiem = themTruong("Thời điểm chuyển tiền (giờ Việt Nam)", "datetime-local", { step: "1" });
-    const tepChungTu = themTruong("Chứng từ ngân hàng (PNG, JPEG, PDF; tối đa 5 MB)", "file", { accept: "image/png,image/jpeg,application/pdf" });
-    const ghiChu = themTruong("Nội dung Admin đã xác minh thực tế", "text", { minLength: 10, maxLength: 500 });
-    const daXacMinh = themTruong("Tôi đã mở chứng từ và đối chiếu tiền thực nhận, tài khoản, mã đơn, mã tham chiếu và thời điểm", "checkbox");
-    tepChungTu.truong.addEventListener("change", () => { maChungTu = null; });
+    const taiKhoanNhan = themTruong("Tài khoản nhận đã kiểm tra trên ngân hàng", "text", {
+      maxLength: 100,
+    });
+    const thoiDiem = themTruong("Thời điểm chuyển tiền (giờ Việt Nam)", "datetime-local", {
+      step: "1",
+    });
+    const tepChungTu = themTruong("Chứng từ ngân hàng (PNG, JPEG, PDF; tối đa 5 MB)", "file", {
+      accept: "image/png,image/jpeg,application/pdf",
+    });
+    const ghiChu = themTruong("Nội dung Admin đã xác minh thực tế", "text", {
+      minLength: 10,
+      maxLength: 500,
+    });
+    const daXacMinh = themTruong(
+      "Tôi đã mở chứng từ và đối chiếu tiền thực nhận, tài khoản, mã đơn, mã tham chiếu và thời điểm",
+      "checkbox",
+    );
+    tepChungTu.truong.addEventListener("change", () => {
+      maChungTu = null;
+    });
     const nhanChuyenKhoan = taoPhanTu(
       "label",
       "Mã giao dịch đã đối chiếu trên tài khoản ngân hàng",
@@ -150,11 +185,7 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
     oNhapSoTien.required = true;
     oNhapSoTien.inputMode = "numeric";
     nhanSoTien.append(oNhapSoTien);
-    const xacNhanChuyenKhoan = taoPhanTu(
-      "button",
-      "Xác nhận chuyển khoản",
-      "nut",
-    );
+    const xacNhanChuyenKhoan = taoPhanTu("button", "Xác nhận chuyển khoản", "nut");
     xacNhanChuyenKhoan.type = "submit";
     chuyenKhoan.append(
       taoPhanTu("h3", "Đối chiếu chuyển khoản"),
@@ -165,35 +196,43 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       ),
       nhanChuyenKhoan,
       nhanSoTien,
-      taiKhoanNhan.nhan, thoiDiem.nhan, tepChungTu.nhan, ghiChu.nhan, daXacMinh.nhan,
+      taiKhoanNhan.nhan,
+      thoiDiem.nhan,
+      tepChungTu.nhan,
+      ghiChu.nhan,
+      daXacMinh.nhan,
       xacNhanChuyenKhoan,
     );
     chuyenKhoan.addEventListener("submit", (suKien) => {
       suKien.preventDefault();
       thucHien(xacNhanChuyenKhoan, async () => {
-        if (nguoiDung?.role !== "QUAN_TRI") throw new Error("Chỉ Admin được xác minh chuyển khoản thủ công.");
+        if (nguoiDung?.role !== "QUAN_TRI")
+          throw new Error("Chỉ Admin được xác minh chuyển khoản thủ công.");
         if (!maChungTu) {
           const tep = tepChungTu.truong.files?.[0];
-          if (!tep || tep.size > 5 * 1024 * 1024) throw new Error("Chọn chứng từ hợp lệ, tối đa 5 MB.");
+          if (!tep || tep.size > 5 * 1024 * 1024)
+            throw new Error("Chọn chứng từ hợp lệ, tối đa 5 MB.");
           const noiDung = new FormData();
           noiDung.append("file", tep);
-          maChungTu = (await CineSnackApi.goi("/api/admin/payment-evidence", { method: "POST", body: noiDung })).id;
+          maChungTu = (
+            await CineSnackApi.goi("/api/admin/payment-evidence", { method: "POST", body: noiDung })
+          ).id;
         }
-        await CineSnackApi.goi(
-          `/api/orders/${encodeURIComponent(ma)}/payments/transfer`,
-          {
-            method: "POST",
-            body: {
-              transactionCode: maChuyenKhoan.value.trim(),
-              amountReceived: Number(oNhapSoTien.value),
-              accountNumber: taiKhoanNhan.truong.value.trim(),
-              transactionDate: thoiDiem.truong.value.length === 16 ? thoiDiem.truong.value + ":00" : thoiDiem.truong.value,
-              evidenceId: maChungTu,
-              note: ghiChu.truong.value.trim(),
-              confirmed: daXacMinh.truong.checked,
-            },
+        await CineSnackApi.goi(`/api/orders/${encodeURIComponent(ma)}/payments/transfer`, {
+          method: "POST",
+          body: {
+            transactionCode: maChuyenKhoan.value.trim(),
+            amountReceived: Number(oNhapSoTien.value),
+            accountNumber: taiKhoanNhan.truong.value.trim(),
+            transactionDate:
+              thoiDiem.truong.value.length === 16
+                ? thoiDiem.truong.value + ":00"
+                : thoiDiem.truong.value,
+            evidenceId: maChungTu,
+            note: ghiChu.truong.value.trim(),
+            confirmed: daXacMinh.truong.checked,
           },
-        );
+        });
         layMaQrThanhToan()?.dispose();
         layMaQrThanhToan()?.node.remove();
         donHang.status = "DA_THANH_TOAN";
@@ -207,7 +246,9 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
   }
   function hetHan() {
     daHetHanThanhToan = true;
-    goc.querySelectorAll('.cash-form button[type="submit"]').forEach((nut) => nut.disabled = true);
+    goc
+      .querySelectorAll('.cash-form button[type="submit"]')
+      .forEach((nut) => (nut.disabled = true));
   }
   return { run: thucHien, cancel: huy, message: thongDiep, expire: hetHan };
 };

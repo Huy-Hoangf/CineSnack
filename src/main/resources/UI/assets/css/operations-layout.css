@@ -20,20 +20,35 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   color: white;
   background: var(--ops-sidebar);
   font-size: 22px;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
-.ops.quan-tri-trang .workspace-header .thuong-hieu-nhan { color: inherit; }
-.ops.quan-tri-trang .workspace-header .thuong-hieu svg { width: 30px; height: 30px; margin: 0; }
-.ops.quan-tri-trang .workspace-header .thuong-hieu rect { fill: var(--brand); }
+.ops.quan-tri-trang .workspace-header .thuong-hieu-nhan {
+  color: inherit;
+}
+.ops.quan-tri-trang .workspace-header .thuong-hieu svg {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+}
+.ops.quan-tri-trang .workspace-header .thuong-hieu rect {
+  fill: var(--brand);
+}
 .ops.quan-tri-trang .workspace-header .thuong-hieu small {
   margin-top: 2px;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
 }
-.ops.quan-tri-trang .workspace-header .thuong-hieu:focus-visible { outline: 3px solid white; outline-offset: -4px; }
-.ops.quan-tri-trang .workspace-content { min-width: 0; }
-.ops.quan-tri-trang .workspace-heading h1 { font-size: clamp(24px, 2.4vw, 32px); }
+.ops.quan-tri-trang .workspace-header .thuong-hieu:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -4px;
+}
+.ops.quan-tri-trang .workspace-content {
+  min-width: 0;
+}
+.ops.quan-tri-trang .workspace-heading h1 {
+  font-size: clamp(24px, 2.4vw, 32px);
+}
 .ops.quan-tri-trang .workspace-sidebar {
   align-self: stretch;
   padding: 12px;
@@ -62,9 +77,13 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   outline-color: white;
   outline-offset: -3px;
 }
-.ops.quan-tri-trang .workspace-table th { background: #f0f2f6; }
+.ops.quan-tri-trang .workspace-table th {
+  background: #f0f2f6;
+}
 .ops.quan-tri-trang .workspace-card,
-.ops.quan-tri-trang .workspace-dialog { border-color: var(--ops-rule); }
+.ops.quan-tri-trang .workspace-dialog {
+  border-color: var(--ops-rule);
+}
 .ops.quan-tri-trang .workspace-dialog {
   max-height: calc(100dvh - 24px);
   max-width: calc(100% - 26px);
@@ -73,7 +92,10 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   border: 0;
   padding: 0;
 }
-.ops :is(.schedule-heading, .pickup-counter, .pickup-slip) h2 { font-family: inherit; font-size: 20px; }
+.ops :is(.schedule-heading, .pickup-counter, .pickup-slip) h2 {
+  font-family: inherit;
+  font-size: 20px;
+}
 .ops .showtime-block strong {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -86,7 +108,9 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   background: var(--selected);
   border-color: #c5908a;
 }
-.ops .report-summary { gap: 12px; }
+.ops .report-summary {
+  gap: 12px;
+}
 .ops .report-net {
   margin-top: 14px;
 }
@@ -119,10 +143,19 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
 }
 .ops.theater-page #theater-status:empty,
 .ops.theater-page #ticket-camera-status:empty,
-.ops.theater-page .loi:empty { display: none; }
-.ops.theater-page #theater-workspace:has(#scan-panel:not([hidden])) #checkin-panel { border-color: var(--ops-rule); }
-.ops.theater-page #scan-panel > h2 { margin: 0 0 5px; }
-.ops.theater-page #scan-panel > p:not(.scan-divider) { color: var(--text-muted); font-size: 14px; }
+.ops.theater-page .loi:empty {
+  display: none;
+}
+.ops.theater-page #theater-workspace:has(#scan-panel:not([hidden])) #checkin-panel {
+  border-color: var(--ops-rule);
+}
+.ops.theater-page #scan-panel > h2 {
+  margin: 0 0 5px;
+}
+.ops.theater-page #scan-panel > p:not(.scan-divider) {
+  color: var(--text-muted);
+  font-size: 14px;
+}
 .ops.theater-page .scan-camera-action {
   display: grid;
   place-items: center;
@@ -136,7 +169,9 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   color: var(--text);
   white-space: normal;
 }
-.ops.theater-page .scan-camera-action:hover { background: #e2e5eb; }
+.ops.theater-page .scan-camera-action:hover {
+  background: #e2e5eb;
+}
 .scan-camera-action svg {
   fill: none;
   stroke: var(--brand);
@@ -153,7 +188,8 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   color: var(--text-muted);
   font-size: 13px;
 }
-.scan-divider::before, .scan-divider::after {
+.scan-divider::before,
+.scan-divider::after {
   content: "";
   flex: 1;
   height: 1px;
@@ -166,42 +202,85 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   align-items: end;
   margin-block: 0 10px;
 }
-.ops.theater-page #checkin-form label { grid-column: 1 / -1; }
-.ops.theater-page #checkin-form input { width: 100%; min-width: 0; }
+.ops.theater-page #checkin-form label {
+  grid-column: 1 / -1;
+}
+.ops.theater-page #checkin-form input {
+  width: 100%;
+  min-width: 0;
+}
 .ops.theater-page .theater-checkin-result:not(:empty) {
   padding: 12px;
   border: 1px solid #acd5bb;
   border-radius: 8px;
   background: #e6f6ea;
 }
-.ops.theater-page .theater-checkin-result h3 { margin: 4px 0; }
-.ops.theater-page :is(#checkin-panel, #rooms-panel) [hidden] { display: none; }
-.ops.theater-page .theater-tabs { flex-wrap: wrap; }
+.ops.theater-page .theater-checkin-result h3 {
+  margin: 4px 0;
+}
+.ops.theater-page :is(#checkin-panel, #rooms-panel) [hidden] {
+  display: none;
+}
+.ops.theater-page .theater-tabs {
+  flex-wrap: wrap;
+}
 @media (min-width: 701px) {
   .ops.quan-tri-trang:not(.theater-page) .workspace {
     max-width: none;
     padding: 0;
   }
-  .ops.quan-tri-trang:not(.theater-page) .workspace-header .thuong-hieu { width: 236px; }
+  .ops.quan-tri-trang:not(.theater-page) .workspace-header .thuong-hieu {
+    width: 236px;
+  }
   .ops.quan-tri-trang .workspace-grid {
     grid-template-columns: 236px minmax(0, 1fr);
     min-height: calc(100dvh - 64px);
     gap: 0;
   }
-  .ops.quan-tri-trang .workspace-grid[hidden] { display: none; }
-  .ops.quan-tri-trang .workspace-content { padding: 22px; }
+  .ops.quan-tri-trang .workspace-grid[hidden] {
+    display: none;
+  }
+  .ops.quan-tri-trang .workspace-content {
+    padding: 22px;
+  }
 }
 @media (max-width: 700px) {
-  .ops.quan-tri-trang .workspace-header { padding-inline-end: 12px; }
-  .ops.quan-tri-trang .workspace-header .thuong-hieu { background: transparent; color: var(--text); }
-  .ops.theater-page .workspace-header .thuong-hieu { color: white; padding-inline: 0; }
-  .ops.quan-tri-trang .workspace-header .thuong-hieu small { display: none; }
-  .ops.quan-tri-trang .workspace-sidebar { border-radius: 8px; padding: 2px; }
-  .ops.quan-tri-trang #ops-menu { background: var(--ops-sidebar); color: white; }
-  .ops.theater-page .workspace { padding: 14px 12px; }
-  .ops.theater-page #checkin-panel { padding: 12px; }
-  .ops.theater-page .workspace-header .account-button { font-size: 12px; padding-inline: 7px; }
-  .ops.theater-page #checkin-form button { padding-inline: 9px; font-size: 13px; }
+  .ops.quan-tri-trang .workspace-header {
+    padding-inline-end: 12px;
+  }
+  .ops.quan-tri-trang .workspace-header .thuong-hieu {
+    background: transparent;
+    color: var(--text);
+  }
+  .ops.theater-page .workspace-header .thuong-hieu {
+    color: white;
+    padding-inline: 0;
+  }
+  .ops.quan-tri-trang .workspace-header .thuong-hieu small {
+    display: none;
+  }
+  .ops.quan-tri-trang .workspace-sidebar {
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .ops.quan-tri-trang #ops-menu {
+    background: var(--ops-sidebar);
+    color: white;
+  }
+  .ops.theater-page .workspace {
+    padding: 14px 12px;
+  }
+  .ops.theater-page #checkin-panel {
+    padding: 12px;
+  }
+  .ops.theater-page .workspace-header .account-button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .ops.theater-page #checkin-form button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
 }
 
 .ops #baocao-result .report-summary {
@@ -216,26 +295,44 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   background: var(--surface);
   border-inline-start-width: 1px;
 }
-.ops #baocao-result .report-summary article :is(span, strong) { overflow-wrap: anywhere; }
-.ops #baocao-result .report-summary article strong { font-size: clamp(18px, 2vw, 25px); }
-.ops #baocao-result .report-summary article:first-child strong { color: var(--brand-hover); }
+.ops #baocao-result .report-summary article :is(span, strong) {
+  overflow-wrap: anywhere;
+}
+.ops #baocao-result .report-summary article strong {
+  font-size: clamp(18px, 2vw, 25px);
+}
+.ops #baocao-result .report-summary article:first-child strong {
+  color: var(--brand-hover);
+}
 .ops .report-overview {
   display: grid;
   align-items: start;
   gap: 14px;
   margin-top: 14px;
 }
-.ops .report-overview .report-net { margin-top: 0; }
-.ops.quan-tri-trang .workspace-sidebar .workspace-caption { color: #c5cbd3; }
-.ops.theater-page .theater-tabs:not(:has(#tab-rooms:not([hidden]))) { display: none; }
+.ops .report-overview .report-net {
+  margin-top: 0;
+}
+.ops.quan-tri-trang .workspace-sidebar .workspace-caption {
+  color: #c5cbd3;
+}
+.ops.theater-page .theater-tabs:not(:has(#tab-rooms:not([hidden]))) {
+  display: none;
+}
 @media (min-width: 1180px) {
-  .ops #baocao-result .report-summary { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ops #baocao-result .report-summary {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 @media (min-width: 1050px) {
-  .ops .report-overview:has(.report-net) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .ops .report-overview:has(.report-net) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
 }
 @media (max-width: 600px) {
-  .ops #baocao-result .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops #baocao-result .report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .ops.workspace-route-page .workspace-route-grid {
@@ -317,9 +414,16 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   color: white;
   background: var(--ops-sidebar);
 }
-.ops.workspace-route-page .web-dau .thuong-hieu-nhan { color: inherit; }
-.ops.workspace-route-page .web-dau .thuong-hieu svg { width: 30px; height: 30px; }
-.ops.workspace-route-page .web-dau .thuong-hieu rect { fill: var(--brand); }
+.ops.workspace-route-page .web-dau .thuong-hieu-nhan {
+  color: inherit;
+}
+.ops.workspace-route-page .web-dau .thuong-hieu svg {
+  width: 30px;
+  height: 30px;
+}
+.ops.workspace-route-page .web-dau .thuong-hieu rect {
+  fill: var(--brand);
+}
 .ops.workspace-route-page .web-dau .account-actions {
   width: auto;
   margin: 0;
@@ -330,7 +434,9 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
   background: var(--surface);
 }
 @media (min-width: 701px) {
-  .ops .workspace-sidebar .workspace-caption { display: block; }
+  .ops .workspace-sidebar .workspace-caption {
+    display: block;
+  }
   .ops.workspace-route-page :is(.web-dau, .workspace-header) .thuong-hieu {
     width: 236px;
   }
@@ -346,8 +452,13 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
     padding: 2px;
     border-radius: 8px;
   }
-  .ops.workspace-route-page .workspace-sidebar .workspace-caption { display: none; }
-  .ops.workspace-route-page #ops-menu { color: white; background: var(--ops-sidebar); }
+  .ops.workspace-route-page .workspace-sidebar .workspace-caption {
+    display: none;
+  }
+  .ops.workspace-route-page #ops-menu {
+    color: white;
+    background: var(--ops-sidebar);
+  }
   .ops.workspace-route-page :is(.web-dau .dau-trong, .workspace-header) {
     padding-inline: 12px;
   }
@@ -357,7 +468,9 @@ body.ops:is(.quan-tri-trang, .workspace-route-page) {
     background: transparent;
     font-size: 18px;
   }
-  .ops.workspace-route-page .web-dau .account-identity { display: none; }
+  .ops.workspace-route-page .web-dau .account-identity {
+    display: none;
+  }
   .ops.workspace-route-page .web-dau .account-actions .account-button {
     padding-inline: 7px;
     font-size: 13px;

@@ -14,28 +14,58 @@
     <script src="../assets/js/khoi-phuc.js" defer></script>
   </head>
   <body class="authentication-page">
-    <header class="web-dau"><div class="bao dau-trong"><a class="thuong-hieu" href="index.html">CineSnack</a></div></header>
+    <header class="web-dau">
+      <div class="bao dau-trong"><a class="thuong-hieu" href="index.html">CineSnack</a></div>
+    </header>
     <main class="bao khoi-phuc">
       <h1 id="tieu-de">Khôi phục truy cập</h1>
       <p id="huong-dan">Chọn chức năng và nhập email của bạn để nhận liên kết xác minh.</p>
       <form id="yeu-cau-khoi-phuc">
         <label for="loai-khoi-phuc">Chức năng</label>
-        <select id="loai-khoi-phuc"><option value="MAT_KHAU">Quên mật khẩu khách hàng</option><option value="DON_KHACH">Khôi phục đơn khách vãng lai</option></select>
+        <select id="loai-khoi-phuc">
+          <option value="MAT_KHAU">Quên mật khẩu khách hàng</option>
+          <option value="DON_KHACH">Khôi phục đơn khách vãng lai</option>
+        </select>
         <label for="email-khoi-phuc">Email đã sử dụng</label>
         <input id="email-khoi-phuc" type="email" maxlength="254" autocomplete="email" required />
-        <div id="ma-don-boc" hidden><label for="ma-don-khoi-phuc">Mã đơn</label><input id="ma-don-khoi-phuc" maxlength="30" pattern="[A-Za-z0-9]{1,30}" autocomplete="off" /></div>
+        <div id="ma-don-boc" hidden>
+          <label for="ma-don-khoi-phuc">Mã đơn</label
+          ><input
+            id="ma-don-khoi-phuc"
+            maxlength="30"
+            pattern="[A-Za-z0-9]{1,30}"
+            autocomplete="off"
+          />
+        </div>
         <button class="nut" type="submit">Gửi liên kết xác minh</button>
       </form>
       <form id="xac-minh-khoi-phuc" hidden>
         <div id="mat-khau-boc" hidden>
-          <label for="mat-khau-moi">Mật khẩu mới</label><input id="mat-khau-moi" type="password" minlength="8" maxlength="72" autocomplete="new-password" />
-          <label for="nhap-lai-mat-khau">Nhập lại mật khẩu mới</label><input id="nhap-lai-mat-khau" type="password" minlength="8" maxlength="72" autocomplete="new-password" />
+          <label for="mat-khau-moi">Mật khẩu mới</label
+          ><input
+            id="mat-khau-moi"
+            type="password"
+            minlength="8"
+            maxlength="72"
+            autocomplete="new-password"
+          />
+          <label for="nhap-lai-mat-khau">Nhập lại mật khẩu mới</label
+          ><input
+            id="nhap-lai-mat-khau"
+            type="password"
+            minlength="8"
+            maxlength="72"
+            autocomplete="new-password"
+          />
           <p>Tối thiểu 8 ký tự, tối đa 72 byte UTF-8. Các phiên đăng nhập cũ sẽ hết hiệu lực.</p>
         </div>
         <button id="nut-xac-minh" class="nut" type="submit">Xác minh liên kết</button>
       </form>
       <p id="ket-qua-khoi-phuc" role="status" aria-live="polite" tabindex="-1"></p>
-      <nav aria-label="Truy cập"><a href="authentication.html">Đăng nhập</a> · <a href="orders.html">Đơn của tôi</a> · <a href="khoi-phuc.html">Yêu cầu liên kết mới</a></nav>
+      <nav aria-label="Truy cập">
+        <a href="authentication.html">Đăng nhập</a> · <a href="orders.html">Đơn của tôi</a> ·
+        <a href="khoi-phuc.html">Yêu cầu liên kết mới</a>
+      </nav>
     </main>
   </body>
 </html>

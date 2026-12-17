@@ -8,8 +8,14 @@
   background: var(--surface);
   overflow-wrap: anywhere;
 }
-.thanh-vien-tien-do p { margin: 0 0 8px; }
-.thanh-vien-tien-do progress { display: block; margin-bottom: 8px; accent-color: var(--brand); }
+.thanh-vien-tien-do p {
+  margin: 0 0 8px;
+}
+.thanh-vien-tien-do progress {
+  display: block;
+  margin-bottom: 8px;
+  accent-color: var(--brand);
+}
 
 :root {
   --brand: #a33128;
@@ -137,10 +143,7 @@ body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong {
 body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a {
   padding-inline: 10px;
 }
-body.account-enabled:not(.ops)
-  .web-dau
-  .chinh-dieu-huong
-  a[aria-current="page"],
+body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a[aria-current="page"],
 body.account-enabled:not(.ops) .web-dau .chinh-dieu-huong a:hover,
 body.account-enabled:not(.ops) .web-dau .chu-tim-phim:hover {
   background: var(--brand-hover);
@@ -287,13 +290,7 @@ body.account-enabled:not(.ops) .web-dau :is(a, button):focus-visible {
   font-weight: 600;
   box-shadow: 0 1px 2px rgb(24 24 27 / 12%);
 }
-:is(
-  .nut,
-  .account-button,
-  .account-primary,
-  .account-secondary,
-  .phim-nut
-):disabled {
+:is(.nut, .account-button, .account-primary, .account-secondary, .phim-nut):disabled {
   box-shadow: none;
 }
 body .nut.phu:hover,
@@ -462,20 +459,14 @@ label:focus-visible {
     align-items: center;
     border-radius: var(--bo-goc-nut);
   }
-  body.account-enabled:not(.ops)
-    .web-dau
-    .mobile-navigation-links
-    a:focus-visible {
+  body.account-enabled:not(.ops) .web-dau .mobile-navigation-links a:focus-visible {
     outline-color: var(--focus);
   }
   .mobile-navigation-links a:is(:hover, [aria-current="page"]) {
     background: var(--selected);
     color: var(--brand-hover);
   }
-  body.account-enabled:not(.ops)
-    .web-dau
-    .account-actions
-    :is(.account-button, .account-login) {
+  body.account-enabled:not(.ops) .web-dau .account-actions :is(.account-button, .account-login) {
     font-size: 12px;
     padding-inline: 4px;
   }
@@ -488,9 +479,7 @@ label:focus-visible {
     display: grid;
     place-items: center;
   }
-  .web-dau
-    .account-actions
-    :is(.account-primary, button.account-secondary)::before {
+  .web-dau .account-actions :is(.account-primary, button.account-secondary)::before {
     content: "";
     width: 19px;
     height: 19px;
@@ -541,9 +530,7 @@ body:is(.booking-page, .checkout-page) .tien-trinh-buoc li {
 body:is(.booking-page, .checkout-page) .tien-trinh-buoc li:not(:last-child) {
   flex: 1 1 auto;
 }
-body:is(.booking-page, .checkout-page)
-  .tien-trinh-buoc
-  li:not(:last-child)::after {
+body:is(.booking-page, .checkout-page) .tien-trinh-buoc li:not(:last-child)::after {
   content: "";
   flex: 1 1 auto;
   min-width: 12px;
@@ -594,9 +581,7 @@ body:is(.booking-page, .checkout-page) .tien-trinh-buoc li > span {
     height: 1px;
     background: var(--border);
   }
-  body:is(.booking-page, .checkout-page)
-    .tien-trinh-buoc
-    li:not(:last-child)::after {
+  body:is(.booking-page, .checkout-page) .tien-trinh-buoc li:not(:last-child)::after {
     display: none;
   }
   body:is(.booking-page, .checkout-page) .tien-trinh-buoc li {

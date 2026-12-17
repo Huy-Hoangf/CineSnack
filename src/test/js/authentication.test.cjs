@@ -5,10 +5,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const script = ["workspace-navigation.js", "account-header.js", "authentication.js"]
-  .map((file) => fs.readFileSync(
-    path.join(__dirname, "../../main/resources/UI/assets/js", file),
-    "utf8",
-  ))
+  .map((file) =>
+    fs.readFileSync(path.join(__dirname, "../../main/resources/UI/assets/js", file), "utf8"),
+  )
   .join("\n");
 
 function browserElement() {
@@ -43,8 +42,10 @@ async function redirectedFrom(role, pathname, search = "") {
       body: { classList: { add() {} } },
       querySelector: (selector) =>
         selector === ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan" ||
-        selector.startsWith(".trang-mo-dau") || selector === "#trong-thanh-toan a"
-          ? browserElement() : null,
+        selector.startsWith(".trang-mo-dau") ||
+        selector === "#trong-thanh-toan a"
+          ? browserElement()
+          : null,
       querySelectorAll: () => [],
     },
     location: {
@@ -58,21 +59,11 @@ async function redirectedFrom(role, pathname, search = "") {
 
 test("staff can open booking and checkout, while admin remains outside counter ordering", async () => {
   assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/booking.html"), []);
-  assert.deepEqual(
-    await redirectedFrom("NHAN_VIEN", "/html/checkout.html"),
-    ["admin.html"],
-  );
-  assert.deepEqual(
-    await redirectedFrom("NHAN_VIEN", "/html/checkout.html", "?mode=counter"),
-    [],
-  );
-  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/orders.html"), [
-    "admin.html",
-  ]);
+  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/checkout.html"), ["admin.html"]);
+  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/checkout.html", "?mode=counter"), []);
+  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/orders.html"), ["admin.html"]);
   assert.deepEqual(await redirectedFrom("QUAN_TRI", "/html/booking.html"), []);
-  assert.deepEqual(await redirectedFrom("QUAN_TRI", "/html/checkout.html"), [
-    "admin.html",
-  ]);
+  assert.deepEqual(await redirectedFrom("QUAN_TRI", "/html/checkout.html"), ["admin.html"]);
 });
 
 test("both operators can return to the schedule after login", async () => {
@@ -115,7 +106,8 @@ test("both operators can return to the schedule after login", async () => {
       document: {
         querySelector: (selector) =>
           selector === ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan"
-            ? form : fields[selector],
+            ? form
+            : fields[selector],
         querySelectorAll: () => [],
       },
       location,
