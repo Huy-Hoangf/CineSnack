@@ -14,12 +14,16 @@ body.authentication-page {
   padding: 12px 0;
 }
 .authentication-page .web-dau .thuong-hieu,
-.authentication-page .web-dau .thuong-hieu-nhan { color: white; }
+.authentication-page .web-dau .thuong-hieu-nhan {
+  color: white;
+}
 .authentication-page .web-dau .thuong-hieu svg {
   width: 36px;
   height: 36px;
 }
-.authentication-page .web-dau .thuong-hieu rect { fill: var(--brand); }
+.authentication-page .web-dau .thuong-hieu rect {
+  fill: var(--brand);
+}
 .authentication-page .web-dau .chu-lien-ket {
   position: absolute;
   inset-inline-end: 0;
@@ -46,9 +50,15 @@ body.authentication-page {
   font-size: 26px;
   text-align: center;
 }
-.authentication-page .authentication-description { text-align: center; }
-.authentication-page .authentication-form { margin-top: 18px; }
-.authentication-page .authentication-field { margin-bottom: 12px; }
+.authentication-page .authentication-description {
+  text-align: center;
+}
+.authentication-page .authentication-form {
+  margin-top: 18px;
+}
+.authentication-page .authentication-field {
+  margin-bottom: 12px;
+}
 .authentication-page .authentication-tabs {
   display: flex;
   gap: 2px;
@@ -66,11 +76,26 @@ body.authentication-page {
   color: var(--brand-hover);
   font-weight: 700;
 }
-.authentication-page .authentication-tabs [aria-current="page"] { display: none; }
-.authentication-page .authentication-card > .guest-button { margin-top: 0; }
+.authentication-page .authentication-tabs [aria-current="page"] {
+  display: none;
+}
+.authentication-page .authentication-card > .guest-button {
+  margin-top: 0;
+}
 @media (max-width: 560px) {
-  .authentication-page .dau-trong { min-height: 70px; width: calc(100% - 26px); }
-  .authentication-page .web-dau .chu-lien-ket { position: static; font-size: 12px; }
-  .authentication-page .dau-trong { justify-content: space-between; gap: 8px; }
-  .authentication-page .authentication-card { padding: 21px 17px; }
+  .authentication-page .dau-trong {
+    min-height: 70px;
+    width: calc(100% - 26px);
+  }
+  .authentication-page .web-dau .chu-lien-ket {
+    position: static;
+    font-size: 12px;
+  }
+  .authentication-page .dau-trong {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .authentication-page .authentication-card {
+    padding: 21px 17px;
+  }
 }

@@ -9,11 +9,19 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/admin/reports/operations")
 public class DieuKhienBaoCaoVanHanh {
+
     private final DichVuBaoCaoVanHanh dichVu;
-    public DieuKhienBaoCaoVanHanh(DichVuBaoCaoVanHanh dichVu) { this.dichVu=dichVu; }
+
+    public DieuKhienBaoCaoVanHanh(DichVuBaoCaoVanHanh dichVu) {
+        this.dichVu = dichVu;
+    }
+
     @GetMapping
-    public DichVuBaoCaoVanHanh.BaoCao xem(@RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to,Principal principal) {
-        return dichVu.xem(from,to,principal.getName());
+    public DichVuBaoCaoVanHanh.BaoCao xem(
+        @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tu,
+        @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate den,
+        Principal principal
+    ) {
+        return dichVu.xem(tu, den, principal.getName());
     }
 }

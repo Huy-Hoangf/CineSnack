@@ -756,3 +756,7 @@ h3 {
     transition: none !important;
   }
 }
+
+/* Lỗi từ backend dùng chung cho các biểu mẫu. */
+.loi-theo-truong { display:block; margin-top:0.35rem; color:#a33128; font-size:0.875rem; font-weight:600; }
+[aria-invalid="true"] { border-color:#a33128; outline-color:#a33128; }

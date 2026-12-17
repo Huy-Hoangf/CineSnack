@@ -1,11 +1,7 @@
 "use strict";
 window.CineSnackAccountHeader = {
   khoiTao: async () => {
-    if (
-      !document.querySelector(
-        ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan",
-      )
-    )
+    if (!document.querySelector(".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan"))
       return null;
     document.querySelectorAll(".chinh-dieu-huong").forEach((trinhDon) => {
       const khung = document.createElement("div");
@@ -41,12 +37,10 @@ window.CineSnackAccountHeader = {
     } catch {
       nguoiDung = undefined;
     }
-    const vaiTroVanHanh =
-      nguoiDung && ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung.role);
+    const vaiTroVanHanh = nguoiDung && ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung.role);
     if (
       vaiTroVanHanh &&
-      (location.pathname === "/" ||
-        /^\/(?:html\/)?index\.html$/.test(location.pathname))
+      (location.pathname === "/" || /^\/(?:html\/)?index\.html$/.test(location.pathname))
     ) {
       location.replace("/html/admin.html");
       return;
@@ -56,12 +50,10 @@ window.CineSnackAccountHeader = {
       new URLSearchParams(location.search).get("mode") === "counter";
     if (thanhToanTaiQuay && /\/checkout\.html$/.test(location.pathname)) {
       document.body.classList.add("ops");
-      document.querySelector(".trang-mo-dau h1").textContent =
-        "Thanh toán tại quầy";
+      document.querySelector(".trang-mo-dau h1").textContent = "Thanh toán tại quầy";
       document.querySelector(".trang-mo-dau .bao > p").textContent =
         "Đối chiếu tổng tiền và chọn phương thức thanh toán của khách.";
-      document.querySelector("#trong-thanh-toan a").href =
-        "booking.html?mode=counter";
+      document.querySelector("#trong-thanh-toan a").href = "booking.html?mode=counter";
     }
     const chuyenDenQuanTri =
       vaiTroVanHanh &&
@@ -84,10 +76,7 @@ window.CineSnackAccountHeader = {
         nguoiDung.role === "NHAN_VIEN" &&
         new URLSearchParams(location.search).get("mode") === "counter";
       document.body.classList.add("ops");
-      CineSnackWorkspace.attach(
-        nguoiDung.role,
-        datVeTaiQuay ? "ban-tai-quay" : "xem-lich",
-      );
+      CineSnackWorkspace.attach(nguoiDung.role, datVeTaiQuay ? "ban-tai-quay" : "xem-lich");
     }
 
     function ganThongBao(khung) {
@@ -136,14 +125,20 @@ window.CineSnackAccountHeader = {
       });
 
       const docTatCa = document.createElement("button");
-      docTatCa.type = "button"; docTatCa.className = "nut-doc-thong-bao";
+      docTatCa.type = "button";
+      docTatCa.className = "nut-doc-thong-bao";
       docTatCa.textContent = "Đọc tất cả";
       docTatCa.addEventListener("click", async () => {
         if (docTatCa.disabled) return;
         docTatCa.disabled = true;
-        try { await CineSnackApi.goi("/api/notifications/read-all", { method: "POST" }); await taiThongBao(); }
-        catch (loi) { trangThai.textContent = loi.message; }
-        finally { docTatCa.disabled = false; }
+        try {
+          await CineSnackApi.goi("/api/notifications/read-all", { method: "POST" });
+          await taiThongBao();
+        } catch (loi) {
+          trangThai.textContent = loi.message;
+        } finally {
+          docTatCa.disabled = false;
+        }
       });
       tieuDePopup.append(docTatCa, nutDong);
 
@@ -223,10 +218,7 @@ window.CineSnackAccountHeader = {
             huyHieu.hidden = soChuaDoc === 0;
             huyHieu.textContent = soChuaDoc > 99 ? "99+" : String(soChuaDoc);
 
-            nut.setAttribute(
-              "aria-label",
-              "Thông báo: " + soChuaDoc + " chưa đọc",
-            );
+            nut.setAttribute("aria-label", "Thông báo: " + soChuaDoc + " chưa đọc");
 
             danhSach.replaceChildren();
             trangThai.textContent = "";
@@ -264,14 +256,11 @@ window.CineSnackAccountHeader = {
                 (Number(thongBao.donToiThieu) > 0
                   ? " · Đơn từ " + dinhDangTien(thongBao.donToiThieu)
                   : "") +
-                (thongBao.giamToiDa != null
-                  ? " · Tối đa " + dinhDangTien(thongBao.giamToiDa)
-                  : "");
+                (thongBao.giamToiDa != null ? " · Tối đa " + dinhDangTien(thongBao.giamToiDa) : "");
 
               const hetHan = document.createElement("p");
               hetHan.className = "thong-bao-het-han";
-              hetHan.textContent =
-                "Hết hạn: " + dinhDangHetHan(thongBao.ketThuc);
+              hetHan.textContent = "Hết hạn: " + dinhDangHetHan(thongBao.ketThuc);
 
               if (thongBao.loaiThongBao) {
                 maGiamGia.textContent = "Đơn: " + thongBao.maDon;
@@ -299,9 +288,7 @@ window.CineSnackAccountHeader = {
                     await lanTai;
 
                     await CineSnackApi.goi(
-                      "/api/notifications/" +
-                        encodeURIComponent(thongBao.maGiamGia) +
-                        "/read",
+                      "/api/notifications/" + encodeURIComponent(thongBao.maGiamGia) + "/read",
                       { method: "POST" },
                     );
 
@@ -309,8 +296,7 @@ window.CineSnackAccountHeader = {
                   } catch (loi) {
                     console.error("Không đánh dấu được thông báo", loi);
 
-                    trangThai.textContent =
-                      "Chưa thể đánh dấu đã đọc. Vui lòng thử lại.";
+                    trangThai.textContent = "Chưa thể đánh dấu đã đọc. Vui lòng thử lại.";
                   } finally {
                     dangDanhDau = false;
                     danhDau.disabled = false;
@@ -333,9 +319,7 @@ window.CineSnackAccountHeader = {
             }
 
             // Tu dong popup neu co thong bao moi
-            const coThongBaoMoi = dsChuaDoc.some(
-              (thongBao) => !daHien.has(thongBao.maGiamGia),
-            );
+            const coThongBaoMoi = dsChuaDoc.some((thongBao) => !daHien.has(thongBao.maGiamGia));
 
             if (coThongBaoMoi && !document.hidden) {
               trinhDon.open = true;
@@ -355,8 +339,7 @@ window.CineSnackAccountHeader = {
 
             danhSach.replaceChildren();
 
-            trangThai.textContent =
-              "Không tải được thông báo. Vui lòng thử lại.";
+            trangThai.textContent = "Không tải được thông báo. Vui lòng thử lại.";
 
             const nutThuLai = document.createElement("button");
             nutThuLai.type = "button";
@@ -434,7 +417,8 @@ window.CineSnackAccountHeader = {
               danhTinh.title =
                 "Chi tiêu tích lũy: " +
                 Number(hang.tongChiTieu).toLocaleString("vi-VN") +
-                " đ · Giảm tối đa " + CineSnack.dinhDangTien(hang.giamToiDa);
+                " đ · Giảm tối đa " +
+                CineSnack.dinhDangTien(hang.giamToiDa);
               if (hang.tienDo != null) {
                 const tienDo = document.createElement("progress");
                 tienDo.max = 100;
@@ -494,8 +478,7 @@ window.CineSnackAccountHeader = {
       } else {
         const lienKetDangNhap = document.createElement("a");
         lienKetDangNhap.className = "account-button account-primary";
-        lienKetDangNhap.href =
-          "authentication.html?next=" + encodeURIComponent(duongDanQuayLai);
+        lienKetDangNhap.href = "authentication.html?next=" + encodeURIComponent(duongDanQuayLai);
         lienKetDangNhap.textContent = "Đăng nhập";
         khungTaiKhoan.append(lienKetDangNhap);
       }

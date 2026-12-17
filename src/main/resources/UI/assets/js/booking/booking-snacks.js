@@ -27,7 +27,8 @@ CineSnackBooking.taoBapNuoc = ({ state: trangThai, o: layPhanTu, viewOnly: chiXe
         thongTin.append(tenMon, giaMon);
         if (mon.components?.length) {
           const thanhPhan = document.createElement("p");
-          thanhPhan.textContent = "Gồm: " + mon.components.map(p => `${p.quantity} × ${p.name}`).join(", ");
+          thanhPhan.textContent =
+            "Gồm: " + mon.components.map((p) => `${p.quantity} × ${p.name}`).join(", ");
           thongTin.append(thanhPhan);
         }
         const nhom = document.createElement("div");

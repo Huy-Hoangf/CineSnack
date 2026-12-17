@@ -1,53 +1,59 @@
 "use strict";
+
 window.CineSnackAdmin = window.CineSnackAdmin || {};
-window.CineSnackAdmin.showtimes = (context) => {
+window.CineSnackAdmin.showtimes = (nguCanh) => {
   const {
-    layPhanTu, taoPhanTu, nhan, error, notice, button, cell, badge, field, confirmDelete,
+    layPhanTu,
+    taoPhanTu,
+    nhan,
+    error: loi,
+    notice,
+    button: nut,
+    cell,
+    badge,
+    field,
+    confirmDelete,
     isAdmin,
-  } = context;
-  let shows = [], showPage = 0;
+  } = nguCanh;
+  let cacSuat = [],
+    showPage = 0;
   const timeline = CineSnackTimeline.init({
     container: layPhanTu("showtime-timeline"),
     listElement: layPhanTu("suat-list-panel"),
     countElement: layPhanTu("suat-so"),
-    request: (url) => CineSnackApi.goi(url),
+    request: (duongDan) => CineSnackApi.goi(duongDan),
     onEdit: editShow,
-    onError: error,
+    onError: loi,
   });
   async function taiDanhSachSuatChieu() {
-    shows = await CineSnackApi.goi(
-      `/api/admin/showtimes?page=${showPage}&size=100`,
-    );
+    cacSuat = await CineSnackApi.goi(`/api/admin/showtimes?page=${showPage}&size=100`);
     layPhanTu("quan-tri-suat").replaceChildren();
-    for (const [viTri, s] of shows.entries()) {
-      const row = taoPhanTu("tr");
-      cell(row, showPage * 100 + viTri + 1);
-      const first = cell(row);
-      first.append(
-        taoPhanTu("strong", s.movieName),
-        taoPhanTu("small", s.roomName),
-      );
-      const time = cell(row);
+    for (const [viTri, s] of cacSuat.entries()) {
+      const dong = taoPhanTu("tr");
+      cell(dong, showPage * 100 + viTri + 1);
+      const dau = cell(dong);
+      dau.append(taoPhanTu("strong", s.movieName), taoPhanTu("small", s.roomName));
+      if (s.soldTickets != null) dau.append(taoPhanTu("small", "Vé đã bán: " + s.soldTickets));
+      const time = cell(dong);
       time.append(
         taoPhanTu("strong", CineSnack.dinhDangSuat(s.startsAt)),
         taoPhanTu("small", "Đến " + CineSnack.dinhDangSuat(s.endsAt)),
       );
       cell(
-        row,
+        dong,
         CineSnack.dinhDangTien(s.price) +
           " / " +
           CineSnack.dinhDangTien(Number(s.price) + Number(s.vipSurcharge || 0)),
       );
-      cell(row).append(
-        badge(
-          nhan[s.status] || s.status,
-          s.status === "HUY" ? "closed" : "neutral",
-        ),
+      cell(dong).append(
+        badge(nhan[s.status] || s.status, s.status === "HUY" ? "closed" : "neutral"),
       );
       const actions = taoPhanTu("div", undefined, "workspace-row-actions");
       actions.append(
-        button("Sửa", () => editShow(s), { editShow: s.id }),
-        button(
+        nut("Sửa", () => editShow(s), {
+          editShow: s.id,
+        }),
+        nut(
           "Xóa",
           () =>
             confirmDelete(
@@ -60,18 +66,29 @@ window.CineSnackAdmin.showtimes = (context) => {
                 notice("Đã cập nhật lịch chiếu.");
               },
             ),
-          { deleteShow: s.id },
+          {
+            deleteShow: s.id,
+          },
         ),
       );
-      if (s.status === "SAP_CHIEU") actions.append(button("Hủy suất", () => moHuySuat(s), { cancelShow: s.id }));
-      if (s.status === "HUY") actions.append(button("Xem hủy/hoàn", () => moHuySuat(s), { cancelShow: s.id }));
-      cell(row).append(actions);
-      layPhanTu("quan-tri-suat").append(row);
+      if (s.status === "SAP_CHIEU")
+        actions.append(
+          nut("Hủy suất", () => moHuySuat(s), {
+            cancelShow: s.id,
+          }),
+        );
+      if (s.status === "HUY")
+        actions.append(
+          nut("Xem hủy/hoàn", () => moHuySuat(s), {
+            cancelShow: s.id,
+          }),
+        );
+      cell(dong).append(actions);
+      layPhanTu("quan-tri-suat").append(dong);
     }
-    layPhanTu("suat-so").textContent =
-      `Trang ${showPage + 1} · ${shows.length} suất`;
+    layPhanTu("suat-so").textContent = `Trang ${showPage + 1} · ${cacSuat.length} suất`;
     layPhanTu("suat-truoc").disabled = showPage === 0;
-    layPhanTu("suat-sau").disabled = shows.length < 100;
+    layPhanTu("suat-sau").disabled = cacSuat.length < 100;
     await timeline.refresh();
   }
   async function moHuySuat(suat) {
@@ -81,55 +98,98 @@ window.CineSnackAdmin.showtimes = (context) => {
       const hop = taoPhanTu("dialog");
       hop.setAttribute("aria-label", "Hủy suất chiếu");
       const bieuMau = taoPhanTu("form");
-      const thongTin = taoPhanTu("p", `${suat.movieName} · ${suat.roomName} · ${CineSnack.dinhDangSuat(suat.startsAt)}. ${anhHuong.paidOrders} đơn đã trả tiền, ${anhHuong.paidTickets} vé đã trả tiền, ${anhHuong.heldTickets} vé đang giữ, ${anhHuong.checkedTickets} vé đã soát. Tổng tiền các đơn liên quan: ${CineSnack.dinhDangTien(anhHuong.paidAmount)}; ${anhHuong.snackQuantity} phần bắp nước.`);
+      const thongTin = taoPhanTu(
+        "p",
+        `${suat.movieName} · ${suat.roomName} · ${CineSnack.dinhDangSuat(suat.startsAt)}. ${anhHuong.paidOrders} đơn đã trả tiền, ${anhHuong.paidTickets} vé đã trả tiền, ${anhHuong.heldTickets} vé đang giữ, ${anhHuong.checkedTickets} vé đã soát. Tổng tiền các đơn liên quan: ${CineSnack.dinhDangTien(anhHuong.paidAmount)}; ${anhHuong.snackQuantity} phần bắp nước.`,
+      );
       const lyDo = taoPhanTu("textarea");
-      lyDo.required = true; lyDo.maxLength = 500;
-      const nhanLyDo = taoPhanTu("label", "Lý do hủy suất"); nhanLyDo.append(lyDo);
-      const xacNhan = taoPhanTu("input"); xacNhan.type = "checkbox"; xacNhan.required = true;
-      const nhanXacNhan = taoPhanTu("label", "Tôi xác nhận ngừng bán và vô hiệu hóa vé; yêu cầu hoàn tiền chỉ được ghi nhận chờ xử lý, chưa có tiền được hoàn.");
+      lyDo.required = true;
+      lyDo.maxLength = 500;
+      const nhanLyDo = taoPhanTu("label", "Lý do hủy suất");
+      nhanLyDo.append(lyDo);
+      const xacNhan = taoPhanTu("input");
+      xacNhan.type = "checkbox";
+      xacNhan.required = true;
+      const nhanXacNhan = taoPhanTu(
+        "label",
+        "Tôi xác nhận ngừng bán và vô hiệu hóa vé; yêu cầu hoàn tiền chỉ được ghi nhận chờ xử lý, chưa có tiền được hoàn.",
+      );
       nhanXacNhan.prepend(xacNhan);
-      const nutHuy = taoPhanTu("button", "Xác nhận hủy suất", "nut"); nutHuy.type = "submit";
-      const nutDong = taoPhanTu("button", "Đóng", "nut phu"); nutDong.type = "button";
-      const thongBao = taoPhanTu("p"); thongBao.setAttribute("role", "status");
+      const nutHuy = taoPhanTu("button", "Xác nhận hủy suất", "nut");
+      nutHuy.type = "submit";
+      const nutDong = taoPhanTu("button", "Đóng", "nut phu");
+      nutDong.type = "button";
+      const thongBao = taoPhanTu("p");
+      thongBao.setAttribute("role", "status");
       nutDong.addEventListener("click", () => hop.close());
       hop.addEventListener("close", () => hop.remove());
-      bieuMau.append(taoPhanTu("h2", "Hủy suất chiếu"), thongTin, nhanLyDo, nhanXacNhan,
-        taoPhanTu("p", "Đơn có nhiều suất hoặc bắp nước đã nhận sẽ cần đối chiếu thủ công; không tự hoàn tiền hay xóa hóa đơn."),
-        nutHuy, nutDong, thongBao);
+      bieuMau.append(
+        taoPhanTu("h2", "Hủy suất chiếu"),
+        thongTin,
+        nhanLyDo,
+        nhanXacNhan,
+        taoPhanTu(
+          "p",
+          "Đơn có nhiều suất hoặc bắp nước đã nhận sẽ cần đối chiếu thủ công; không tự hoàn tiền hay xóa hóa đơn.",
+        ),
+        nutHuy,
+        nutDong,
+        thongBao,
+      );
       if (anhHuong.cancellationRecorded) {
         nhanLyDo.hidden = nhanXacNhan.hidden = nutHuy.hidden = true;
         lyDo.required = xacNhan.required = false;
-        for (const yeuCau of anhHuong.refunds) bieuMau.append(taoPhanTu("p",
-          `${yeuCau.orderCode} · Chờ xử lý hoàn tiền · Giới hạn tối đa theo tiền đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}. Chưa hoàn tiền.`));
+        for (const yeuCau of anhHuong.refunds)
+          bieuMau.append(
+            taoPhanTu(
+              "p",
+              `${yeuCau.orderCode} · Chờ xử lý hoàn tiền · Giới hạn tối đa theo tiền đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}. Chưa hoàn tiền.`,
+            ),
+          );
       }
       bieuMau.addEventListener("submit", async (suKien) => {
         suKien.preventDefault();
         if (nutHuy.disabled || !bieuMau.reportValidity()) return;
-        nutHuy.disabled = true; nutDong.disabled = true;
+        nutHuy.disabled = true;
+        nutDong.disabled = true;
         try {
           const ketQua = await CineSnackApi.goi(`/api/admin/showtimes/${suat.id}/cancellation`, {
-            method: "POST", body: { reason: lyDo.value.trim(), confirmed: xacNhan.checked },
+            method: "POST",
+            body: {
+              reason: lyDo.value.trim(),
+              confirmed: xacNhan.checked,
+            },
           });
           hop.close();
           await taiDanhSachSuatChieu();
-          notice(`Đã hủy suất; ${ketQua.refunds.length} yêu cầu hoàn tiền đang chờ xử lý thủ công. Chưa ghi nhận hoàn tiền thành công.`);
-        } catch (suCo) { thongBao.textContent = suCo.message; }
-        finally { nutHuy.disabled = false; nutDong.disabled = false; }
+          notice(
+            `Đã hủy suất; ${ketQua.refunds.length} yêu cầu hoàn tiền đang chờ xử lý thủ công. Chưa ghi nhận hoàn tiền thành công.`,
+          );
+        } catch (suCo) {
+          thongBao.textContent = suCo.message;
+        } finally {
+          nutHuy.disabled = false;
+          nutDong.disabled = false;
+        }
       });
-      hop.append(bieuMau); document.body.append(hop); hop.showModal();
+      hop.append(bieuMau);
+      document.body.append(hop);
+      hop.showModal();
       (anhHuong.cancellationRecorded ? nutDong : lyDo).focus();
-    } catch (suCo) { error(suCo); }
+    } catch (suCo) {
+      loi(suCo);
+    }
   }
   async function editShow(show) {
-    const form = layPhanTu("suat-form");
-    form.reset();
+    const bieuMau = layPhanTu("suat-form");
+    bieuMau.reset();
     layPhanTu("suat-form-error").textContent = "";
     const [movieOptions, rooms] = await Promise.all([
       CineSnackApi.goi("/api/admin/movies?size=100"),
       CineSnackApi.goi("/api/admin/rooms"),
     ]);
-    const movieSelect = field(form, "movieId"),
-      roomSelect = field(form, "roomId");
+    const movieSelect = field(bieuMau, "movieId"),
+      roomSelect = field(bieuMau, "roomId");
     movieSelect.replaceChildren();
     for (const p of movieOptions) {
       const option = taoPhanTu("option", `${p.name} (${p.format || "chưa có định dạng"})`);
@@ -137,74 +197,91 @@ window.CineSnackAdmin.showtimes = (context) => {
       movieSelect.append(option);
     }
     if (!movieOptions.some((p) => p.id === show.movieId)) {
-      const option = taoPhanTu("option", `${show.movieName} (${show.movieFormat || "chưa có định dạng"})`);
+      const option = taoPhanTu(
+        "option",
+        `${show.movieName} (${show.movieFormat || "chưa có định dạng"})`,
+      );
       option.value = show.movieId;
       movieSelect.append(option);
     }
-    field(form, "id").value = show.id;
-    const startsAt = field(form, "startsAt"),
-      status = field(form, "status");
+    field(bieuMau, "id").value = show.id;
+    const batDau = field(bieuMau, "startsAt"),
+      trangThai = field(bieuMau, "status");
     movieSelect.value = show.movieId;
-    startsAt.value = show.startsAt.slice(0, 19);
-    field(form, "price").value = show.price;
-    field(form, "vipSurcharge").value = show.vipSurcharge || 0;
-    status.value = show.status;
-    const originalStart = startsAt.value;
+    batDau.value = show.startsAt.slice(0, 19);
+    field(bieuMau, "price").value = show.price;
+    field(bieuMau, "vipSurcharge").value = show.vipSurcharge || 0;
+    trangThai.value = show.status;
+    const originalStart = batDau.value;
     function filterRooms(selectedRoom) {
-      const movieId = Number(movieSelect.value),
-        originalMovie = movieId === show.movieId,
-        format = movieOptions.find((movie) => movie.id === movieId)?.format ??
+      const maPhim = Number(movieSelect.value),
+        originalMovie = maPhim === show.movieId,
+        dinhDang =
+          movieOptions.find((phim) => phim.id === maPhim)?.format ??
           (originalMovie ? show.movieFormat : null);
-      const matching = rooms.filter((room) => format && room.type === format);
-      const keepsOriginalSchedule = originalMovie && startsAt.value === originalStart &&
-        !(show.status === "HUY" && status.value !== "HUY");
-      if (keepsOriginalSchedule && !matching.some((room) => room.id === show.roomId)) {
-        matching.unshift({ id: show.roomId, name: `${show.roomName} (phòng hiện tại)` });
+      const matching = rooms.filter((phong) => dinhDang && phong.type === dinhDang);
+      const keepsOriginalSchedule =
+        originalMovie &&
+        batDau.value === originalStart &&
+        !(show.status === "HUY" && trangThai.value !== "HUY");
+      if (keepsOriginalSchedule && !matching.some((phong) => phong.id === show.roomId)) {
+        matching.unshift({
+          id: show.roomId,
+          name: `${show.roomName} (phòng hiện tại)`,
+        });
       }
       roomSelect.replaceChildren();
-      for (const room of matching) {
-        const option = taoPhanTu("option", room.name);
-        option.value = room.id;
+      for (const phong of matching) {
+        const option = taoPhanTu("option", phong.name);
+        option.value = phong.id;
         roomSelect.append(option);
       }
-      if (matching.some((room) => String(room.id) === selectedRoom)) {
+      if (matching.some((phong) => String(phong.id) === selectedRoom)) {
         roomSelect.value = selectedRoom;
       }
       if (!matching.length) {
-        const option = taoPhanTu("option", format ? `Chưa có phòng ${format} hoạt động` : "Hãy cập nhật định dạng 2D hoặc 3D cho phim");
+        const option = taoPhanTu(
+          "option",
+          dinhDang
+            ? `Chưa có phòng ${dinhDang} hoạt động`
+            : "Hãy cập nhật định dạng 2D hoặc 3D cho phim",
+        );
         option.value = "";
         roomSelect.append(option);
       }
     }
     filterRooms(String(show.roomId));
-    movieSelect.onchange = startsAt.onchange = status.onchange = () => filterRooms(roomSelect.value);
-    CineSnackShowPricing.datCheDo(form, show.pricingMode || "MANUAL");
+    movieSelect.onchange =
+      batDau.onchange =
+      trangThai.onchange =
+        () => filterRooms(roomSelect.value);
+    CineSnackShowPricing.datCheDo(bieuMau, show.pricingMode || "MANUAL");
     layPhanTu("suat-hop").showModal();
   }
   layPhanTu("suat-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!isAdmin()) return;
-    const form = event.currentTarget,
-      submit = form.querySelector("button[type=submit]");
-    const id = field(form, "id").value;
-    if (!id || submit.disabled || !form.reportValidity()) return;
+    const bieuMau = event.currentTarget,
+      submit = bieuMau.querySelector("button[type=submit]");
+    const maSo = field(bieuMau, "id").value;
+    if (!maSo || submit.disabled || !bieuMau.reportValidity()) return;
     const nhanBanDau = submit.textContent;
     submit.disabled = true;
     submit.textContent = "Đang lưu suất chiếu…";
     submit.setAttribute("aria-busy", "true");
     layPhanTu("suat-form-error").textContent = "";
     try {
-      const raw = field(form, "startsAt").value;
-      const body = {
-        movieId: Number(field(form, "movieId").value),
-        roomId: Number(field(form, "roomId").value),
+      const raw = field(bieuMau, "startsAt").value;
+      const noiDung = {
+        movieId: Number(field(bieuMau, "movieId").value),
+        roomId: Number(field(bieuMau, "roomId").value),
         startsAt: raw + (raw.length === 16 ? ":00" : "") + "+07:00",
-        ...CineSnackShowPricing.taoYeuCau(form),
-        status: field(form, "status").value,
+        ...CineSnackShowPricing.taoYeuCau(bieuMau),
+        status: field(bieuMau, "status").value,
       };
-      await CineSnackApi.goi("/api/admin/showtimes/" + id, {
+      await CineSnackApi.goi("/api/admin/showtimes/" + maSo, {
         method: "PUT",
-        body,
+        body: noiDung,
       });
       layPhanTu("suat-hop").close();
       await taiDanhSachSuatChieu();
@@ -217,14 +294,17 @@ window.CineSnackAdmin.showtimes = (context) => {
       submit.removeAttribute("aria-busy");
     }
   });
-  CineSnackAdmin.ganTaoNhieuSuat(context, taiDanhSachSuatChieu);
-  for (const [id, delta] of [
+  CineSnackAdmin.ganTaoNhieuSuat(nguCanh, taiDanhSachSuatChieu);
+  for (const [maSo, delta] of [
     ["suat-truoc", -1],
     ["suat-sau", 1],
   ])
-    layPhanTu(id).addEventListener("click", () => {
+    layPhanTu(maSo).addEventListener("click", () => {
       showPage = Math.max(0, showPage + delta);
-      taiDanhSachSuatChieu().catch(error);
+      taiDanhSachSuatChieu().catch(loi);
     });
-  return { taiDanhSachSuatChieu, editShow };
+  return {
+    taiDanhSachSuatChieu,
+    editShow,
+  };
 };

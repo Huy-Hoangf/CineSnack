@@ -14,10 +14,7 @@ window.CineSnackOrderModules.invoices = (nguCanh) => {
         for (const tieuDe of ds) {
           const thePhim = taoPhanTu("article", undefined, "invoice");
           thePhim.append(
-            taoPhanTu(
-              "h3",
-              tieuDe.type === "VE" ? "Hóa đơn vé" : "Hóa đơn bắp nước",
-            ),
+            taoPhanTu("h3", tieuDe.type === "VE" ? "Hóa đơn vé" : "Hóa đơn bắp nước"),
             taoPhanTu("p", tieuDe.code + " · " + CineSnack.dinhDangTien(tieuDe.total)),
           );
           const cacDong = taoPhanTu("ul");
@@ -38,17 +35,10 @@ window.CineSnackOrderModules.invoices = (nguCanh) => {
         }
       } catch (suCo) {
         hoaDon.append(
-          taoPhanTu(
-            "p",
-            "Đơn đã thanh toán. Chưa tải được hóa đơn: " + suCo.message,
-            "loi",
-          ),
+          taoPhanTu("p", "Đơn đã thanh toán. Chưa tải được hóa đơn: " + suCo.message, "loi"),
         );
       }
-    } else
-      hoaDon.append(
-        taoPhanTu("p", "Đơn chưa thanh toán, chưa có hóa đơn được phát hành."),
-      );
+    } else hoaDon.append(taoPhanTu("p", "Đơn chưa thanh toán, chưa có hóa đơn được phát hành."));
   }
 
   return { themHoaDon };

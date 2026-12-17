@@ -1,8 +1,18 @@
 "use strict";
 window.CineSnackAdmin = window.CineSnackAdmin || {};
 window.CineSnackAdmin.orders = (nguCanh) => {
-  const { layPhanTu, taoPhanTu, nhan, error: loi, button: nut, cell: o, badge: nhanTrangThai } = nguCanh;
-  let trang = 0, lanTaiDanhSach = 0, lanTaiChiTiet = 0;
+  const {
+    layPhanTu,
+    taoPhanTu,
+    nhan,
+    error: loi,
+    button: nut,
+    cell: o,
+    badge: nhanTrangThai,
+  } = nguCanh;
+  let trang = 0,
+    lanTaiDanhSach = 0,
+    lanTaiChiTiet = 0;
   async function hienDonHang(ma) {
     const lanTai = ++lanTaiChiTiet;
     layPhanTu("admin-loi").textContent = "";
@@ -65,16 +75,12 @@ window.CineSnackAdmin.orders = (nguCanh) => {
       thanBang.append(hang);
     }
     if (maDangChon) {
-      const cungDonHang = thanBang.querySelector(
-        `[data-don="${CSS.escape(maDangChon)}"]`,
-      );
+      const cungDonHang = thanBang.querySelector(`[data-don="${CSS.escape(maDangChon)}"]`);
       (cungDonHang ?? layPhanTu("quan-tri-don-tim")).focus({
         preventScroll: true,
       });
     }
-    const choThanhToan = ds.filter(
-      (donHang) => donHang.status === "CHO_THANH_TOAN",
-    ).length;
+    const choThanhToan = ds.filter((donHang) => donHang.status === "CHO_THANH_TOAN").length;
     const daThanhToan = ds.filter((donHang) => donHang.status === "DA_THANH_TOAN").length;
     layPhanTu("don-so").textContent =
       `Trang ${trang + 1} · ${ds.length} đơn · ${choThanhToan} chờ thanh toán · ${daThanhToan} đã thanh toán`;
@@ -115,9 +121,7 @@ window.CineSnackAdmin.orders = (nguCanh) => {
       taiDonHang().catch(loi);
     });
   });
-  layPhanTu("admin-refresh").addEventListener("click", () =>
-    taiDonHang().catch(loi),
-  );
+  layPhanTu("admin-refresh").addEventListener("click", () => taiDonHang().catch(loi));
   setInterval(() => {
     if (nguCanh.getSection() === "don" && !document.hidden && nguCanh.getUser())
       taiDonHang().catch(loi);

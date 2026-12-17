@@ -11,10 +11,7 @@
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
     <link rel="stylesheet" href="../assets/css/ticket-print.css?v=2" />
-    <script
-      src="../assets/vendor/JsBarcode.code128-3.11.6.min.js"
-      defer
-    ></script>
+    <script src="../assets/vendor/JsBarcode.code128-3.11.6.min.js" defer></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
     <script src="../assets/js/ticket-code.js?v=2" defer></script>
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
@@ -53,7 +50,13 @@
         <div class="header-tools">
           <details class="mobile-navigation">
             <summary aria-label="Điều hướng">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
@@ -64,7 +67,13 @@
             </nav>
           </details>
           <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
@@ -77,25 +86,19 @@
       <h1>Đơn hàng</h1>
 
       <p id="don-loi" class="loi" role="alert" tabindex="-1"></p>
-      <a
-        id="orders-login"
-        class="nut"
-        href="authentication.html?next=orders.html"
-        hidden
+      <a id="orders-login" class="nut" href="authentication.html?next=orders.html" hidden
         >Đăng nhập để xem đơn tài khoản</a
       >
       <p id="guest-order-note" class="guest-order-note" role="status" hidden>
-        Đơn guest được hiển thị trong phiên trình duyệt đã tạo đơn. Sau khi
-        thanh toán được xác nhận, email sẽ có liên kết xem lại vé trên thiết bị
-        khác nếu dịch vụ gửi mail đã được cấu hình.
+        Đơn guest được hiển thị trong phiên trình duyệt đã tạo đơn. Sau khi thanh toán được xác
+        nhận, email sẽ có liên kết xem lại vé trên thiết bị khác nếu dịch vụ gửi mail đã được cấu
+        hình.
       </p>
       <div id="orders-content" class="orders-grid" hidden>
         <section class="khung">
           <h2>Đơn của tôi</h2>
           <a href="khoi-phuc.html?loai=DON_KHACH">Mất phiên truy cập? Khôi phục đơn bằng email</a>
-          <button type="button" id="tai-danh-sach" class="chu-nut">
-            Tải lại danh sách
-          </button>
+          <button type="button" id="tai-danh-sach" class="chu-nut">Tải lại danh sách</button>
           <ul id="danh-sach-don" class="order-list"></ul>
           <div id="don-trong" class="trong-trang-thai" hidden>
             <h3>Bạn chưa có đơn hàng</h3>
@@ -103,11 +106,8 @@
             <a class="nut" href="booking.html">Chọn phim</a>
           </div>
           <div class="phan-trang" id="don-phan-trang">
-            <button type="button" id="don-truoc" class="nut phu">
-              Trang trước</button
-            ><button type="button" id="don-sau" class="nut phu">
-              Trang sau
-            </button>
+            <button type="button" id="don-truoc" class="nut phu">Trang trước</button
+            ><button type="button" id="don-sau" class="nut phu">Trang sau</button>
           </div>
         </section>
         <section class="khung" id="don-chi-tiet-khung">

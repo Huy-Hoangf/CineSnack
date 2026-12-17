@@ -25,7 +25,10 @@
       return;
     }
     const giamChuyenDong = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let hienTai = 0, yeuCauAnh = 0, dangTaiAnh = false, henGio;
+    let hienTai = 0,
+      yeuCauAnh = 0,
+      dangTaiAnh = false,
+      henGio;
     const cham = document.querySelector("#banner-cham");
     for (let chiSo = 0; chiSo < Math.min(5, phimDangChieu.length); chiSo++)
       cham.append(document.createElement("span"));
@@ -47,8 +50,13 @@
       anh.src = poster.src;
       nen.src = poster.src;
       document.querySelector("#noi-bat-tieu-de").textContent = phim.name;
-      document.querySelector("#noi-bat-thong-tin").textContent =
-        [phim.genre, phim.duration ? phim.duration + " phút" : "", phim.ageRating].filter(Boolean).join(" · ");
+      document.querySelector("#noi-bat-thong-tin").textContent = [
+        phim.genre,
+        phim.duration ? phim.duration + " phút" : "",
+        phim.ageRating,
+      ]
+        .filter(Boolean)
+        .join(" · ");
       const moTa = document.querySelector("#noi-bat-mo-ta");
       moTa.textContent = phim.description || "";
       moTa.hidden = !phim.description;
@@ -69,11 +77,7 @@
       clearInterval(henGio);
       if (giamChuyenDong.matches || document.hidden || phimDangChieu.length < 2) return;
       henGio = setInterval(() => {
-        if (
-          !dangTaiAnh &&
-          !datVe.matches(":hover") &&
-          !banner.querySelector(":focus-visible")
-        ) {
+        if (!dangTaiAnh && !datVe.matches(":hover") && !banner.querySelector(":focus-visible")) {
           chuyen(1);
         }
       }, 2000);
@@ -94,9 +98,13 @@
       lienKet.className = "anh";
       lienKet.href = chiTiet;
       const anh = document.createElement("img");
-      anh.addEventListener("error", () => {
-        anh.src = "../assets/images/poster-placeholder.svg";
-      }, { once: true });
+      anh.addEventListener(
+        "error",
+        () => {
+          anh.src = "../assets/images/poster-placeholder.svg";
+        },
+        { once: true },
+      );
       anh.src = CineSnack.poster(phim.posterUrl);
       anh.alt = "Thông tin phim " + phim.name;
       anh.width = 500;
@@ -110,7 +118,9 @@
       tieuDe.append(ten);
       const thongTin = document.createElement("p");
       thongTin.className = "thoi-luong";
-      thongTin.textContent = [phim.duration ? phim.duration + " phút" : "", phim.ageRating].filter(Boolean).join(" · ");
+      thongTin.textContent = [phim.duration ? phim.duration + " phút" : "", phim.ageRating]
+        .filter(Boolean)
+        .join(" · ");
       thePhim.append(lienKet, tieuDe, thongTin);
       if (dangChieu) {
         const dat = document.createElement("a");
@@ -137,10 +147,14 @@
         nutThuLai.type = "button";
         nutThuLai.className = "nut phu";
         nutThuLai.textContent = "Thử tải lại";
-        nutThuLai.addEventListener("click", () => {
-          trangThai.closest("section").querySelector(".chu-lien-ket").focus();
-          tai();
-        }, { once: true });
+        nutThuLai.addEventListener(
+          "click",
+          () => {
+            trangThai.closest("section").querySelector(".chu-lien-ket").focus();
+            tai();
+          },
+          { once: true },
+        );
         trangThai.replaceChildren("Không tải được phim. ", nutThuLai);
       }
     }
@@ -148,12 +162,18 @@
   }
   await Promise.all([
     taiNhom(
-      document.querySelector(".dang-luoi"), document.querySelector("#dang-chieu-status"),
-      layPhimChoBanner, 4, true,
+      document.querySelector(".dang-luoi"),
+      document.querySelector("#dang-chieu-status"),
+      layPhimChoBanner,
+      4,
+      true,
     ),
     taiNhom(
-      document.querySelector(".chieu-luoi"), document.querySelector("#sap-chieu-status"),
-      () => CineSnackApi.goi("/api/movies?status=SAP_CHIEU&size=3"), 3, false,
+      document.querySelector(".chieu-luoi"),
+      document.querySelector("#sap-chieu-status"),
+      () => CineSnackApi.goi("/api/movies?status=SAP_CHIEU&size=3"),
+      3,
+      false,
     ),
   ]);
 })();

@@ -9,8 +9,7 @@
     return phanTu;
   };
   let nguoiDung;
-  const api = (duongDan, tuyChon) =>
-    CineSnackApi.goi("/api/admin/rooms" + duongDan, tuyChon);
+  const api = (duongDan, tuyChon) => CineSnackApi.goi("/api/admin/rooms" + duongDan, tuyChon);
   function loi(suCo) {
     layPhanTu("theater-error").textContent = suCo.message;
     layPhanTu("theater-error").focus();
@@ -56,9 +55,7 @@
   CineSnackTheater.tickets({ ...nguCanh, stopCamera: dungCamera });
   document
     .querySelectorAll("[data-close]")
-    .forEach((nut) =>
-      nut.addEventListener("click", () => layPhanTu(nut.dataset.close).close()),
-    );
+    .forEach((nut) => nut.addEventListener("click", () => layPhanTu(nut.dataset.close).close()));
   try {
     nguoiDung = await CineSnackApi.taiKhoan();
     if (!nguoiDung) {
@@ -76,11 +73,7 @@
     layPhanTu("ticket-modes").hidden = !nhanVien;
     layPhanTu("scan-panel").hidden = true;
     if (!nhanVien && location.hash === "#check-in") {
-      history.replaceState(
-        history.state,
-        "",
-        location.pathname + location.search,
-      );
+      history.replaceState(history.state, "", location.pathname + location.search);
     }
     CineSnackWorkspace.attach(nguoiDung.role, nhanVien ? "ve" : "phong");
     layPhanTu("theater-workspace").hidden = false;

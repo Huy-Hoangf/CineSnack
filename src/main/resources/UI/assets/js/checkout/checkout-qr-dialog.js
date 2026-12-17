@@ -1,6 +1,16 @@
 "use strict";
+
 window.CineSnackCheckout = window.CineSnackCheckout || {};
-CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qrDialog: hopQr, openQr: nutMoQr, downloadQr: nutTaiQr, qrStatus: trangThaiQr }) => {
+CineSnackCheckout.taoHopQr = ({
+  state: trangThaiGiaoDich,
+  g: gio,
+  loi,
+  email: thuDienTu,
+  qrDialog: hopQr,
+  openQr: nutMoQr,
+  downloadQr: nutTaiQr,
+  qrStatus: trangThaiQr,
+}) => {
   let maQrHienTai = null;
   let duongDanAnhQr = null;
   let boDemHan = null;
@@ -31,8 +41,7 @@ CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qr
       expiresAt: hetHanLuc,
       serverTime: gioMayChu,
       requestedAt: yeuCauLuc,
-      onTick: (noiDung) =>
-        (document.querySelector("#checkout-countdown").textContent = noiDung),
+      onTick: (noiDung) => (document.querySelector("#checkout-countdown").textContent = noiDung),
       onExpire: hetHanQr,
     });
   }
@@ -65,8 +74,7 @@ CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qr
       await navigator.clipboard.writeText(giaTri);
       trangThaiQr.textContent = "Đã sao chép.";
     } catch {
-      trangThaiQr.textContent =
-        "Không thể sao chép tự động. Hãy nhấn giữ để chọn và sao chép.";
+      trangThaiQr.textContent = "Không thể sao chép tự động. Hãy nhấn giữ để chọn và sao chép.";
     }
   }
   async function hienQr(ma, duongDanDon, nhanVien) {
@@ -91,12 +99,9 @@ CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qr
     try {
       const duongDanGoc = trangThaiGiaoDich.user ? "/api/orders" : "/api/guest/orders";
       const yeuCauLuc = Date.now();
-      const qr = await CineSnackApi.goi(
-        `${duongDanGoc}/${encodeURIComponent(ma)}/payment-qr`,
-      );
+      const qr = await CineSnackApi.goi(`${duongDanGoc}/${encodeURIComponent(ma)}/payment-qr`);
       if (!boDemHan.isActive()) return;
-      if (qr.expiresAt && qr.serverTime)
-        theoDoiHan(qr.expiresAt, qr.serverTime, yeuCauLuc);
+      if (qr.expiresAt && qr.serverTime) theoDoiHan(qr.expiresAt, qr.serverTime, yeuCauLuc);
       if (!boDemHan.isActive()) return;
       maQrHienTai = qr;
       const anh = document.createElement("img");
@@ -146,19 +151,17 @@ CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qr
           (trangThai) => {
             if (trangThai === "HUY") {
               goQr();
-              loiQr.textContent = loi.textContent =
-                "Đơn đã hủy. Không chuyển tiền cho đơn này.";
+              loiQr.textContent = loi.textContent = "Đơn đã hủy. Không chuyển tiền cho đơn này.";
               return;
             }
             goQr();
             duongDanDonDaTra = duongDanDon;
             nutMoQr.disabled = false;
             nutMoQr.textContent = "Xem đơn đã thanh toán";
-            document.querySelector("#checkout-order-link").textContent =
-              "Xem đơn đã thanh toán";
+            document.querySelector("#checkout-order-link").textContent = "Xem đơn đã thanh toán";
             if (hopQr.open) hopQr.close();
             CineSnackOrderQr.showSuccess({
-              hasEmail: Boolean(email.value.trim()),
+              hasEmail: Boolean(thuDienTu.value.trim()),
               hasTickets: gio.ghe.length > 0,
               orderUrl: duongDanDon,
             });
@@ -167,8 +170,7 @@ CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qr
       }
     } catch (loiGoi) {
       if (!boDemHan.isActive()) return;
-      loiQr.textContent =
-        loiGoi.message + " Đơn đã được tạo; bạn có thể mở đơn để xem lại.";
+      loiQr.textContent = loiGoi.message + " Đơn đã được tạo; bạn có thể mở đơn để xem lại.";
     }
   }
   function ganSuKien() {
@@ -183,6 +185,9 @@ CineSnackCheckout.taoHopQr = ({ state: trangThaiGiaoDich, g: gio, loi, email, qr
       .querySelector("#checkout-copy-content")
       .addEventListener("click", () => saoChepQr(maQrHienTai?.content));
   }
-
-  return { theoDoiHan, hienQr, ganSuKien };
+  return {
+    theoDoiHan,
+    hienQr,
+    ganSuKien,
+  };
 };

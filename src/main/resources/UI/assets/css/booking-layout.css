@@ -1,25 +1,41 @@
 .booking-page .dat-ve-bo-cuc {
-  grid-template-columns: minmax(212px, .9fr) minmax(0, 2fr) minmax(270px, 1.12fr);
+  grid-template-columns: minmax(212px, 0.9fr) minmax(0, 2fr) minmax(270px, 1.12fr);
   gap: 14px;
   width: min(1440px, calc(100% - 42px));
 }
-.booking-page .dat-ve-noi-dung { display: contents; }
+.booking-page .dat-ve-noi-dung {
+  display: contents;
+}
 .booking-page .dat-ve-bo-cuc > .khung,
 .booking-page .dat-ve-noi-dung > .khung {
   min-width: 0;
   padding: 16px;
   background: var(--surface);
 }
-.booking-page .booking-options { grid-column: 1; }
-.booking-page .ghe-khung { grid-column: 2; }
-.booking-page .don-tom-tat { grid-column: 3; position: static; }
-.booking-page.booking-view-only .dat-ve-bo-cuc {
-  grid-template-columns: minmax(212px, .85fr) minmax(0, 2fr);
+.booking-page .booking-options {
+  grid-column: 1;
 }
-.booking-page :is(.khung-tieu-de, .booking-film) { margin-top: 0; }
+.booking-page .ghe-khung {
+  grid-column: 2;
+}
+.booking-page .don-tom-tat {
+  grid-column: 3;
+  position: static;
+}
+.booking-page.booking-view-only .dat-ve-bo-cuc {
+  grid-template-columns: minmax(212px, 0.85fr) minmax(0, 2fr);
+}
+.booking-page :is(.khung-tieu-de, .booking-film) {
+  margin-top: 0;
+}
 .booking-page :is(.khung-tieu-de, .booking-film) h2,
-.booking-page .don-tom-tat > h2 { font-size: 18px; margin: 0; }
-.booking-page .khung-tieu-de { margin-bottom: 10px; }
+.booking-page .don-tom-tat > h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.booking-page .khung-tieu-de {
+  margin-bottom: 10px;
+}
 .booking-page .booking-film {
   padding-bottom: 12px;
   margin-bottom: 12px;
@@ -28,12 +44,26 @@
   align-items: center;
   column-gap: 12px;
 }
-.booking-page .booking-film h2 { overflow-wrap: anywhere; }
-.booking-page .booking-film img { width: 68px; height: 102px; }
-.booking-page .booking-film [hidden] { display: none; }
-.booking-page .chon-nhom { margin-top: 14px; }
-.booking-page .chon-nhom legend { margin-bottom: 6px; }
-.booking-page .chon-ngay-dieu-huong { flex-wrap: wrap; gap: 4px; }
+.booking-page .booking-film h2 {
+  overflow-wrap: anywhere;
+}
+.booking-page .booking-film img {
+  width: 68px;
+  height: 102px;
+}
+.booking-page .booking-film [hidden] {
+  display: none;
+}
+.booking-page .chon-nhom {
+  margin-top: 14px;
+}
+.booking-page .chon-nhom legend {
+  margin-bottom: 6px;
+}
+.booking-page .chon-ngay-dieu-huong {
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .booking-page .chon-ngay-dieu-huong #ngay-khoang {
   order: -1;
   width: 100%;
@@ -41,11 +71,23 @@
   font-size: 12px;
 }
 .booking-page .chon-ngay-dieu-huong .nut,
-.booking-page .nhan-lua-chon > span { padding: 5px 8px; }
-.booking-page :is(.chon-ngay, .chon-gio) { gap: 6px; }
-.booking-room { margin-top: 12px; font-size: 14px; font-weight: 650; }
-.booking-page .booking-error:empty { display: none; }
-.booking-page .ghe-so-do { min-width: max-content; }
+.booking-page .nhan-lua-chon > span {
+  padding: 5px 8px;
+}
+.booking-page :is(.chon-ngay, .chon-gio) {
+  gap: 6px;
+}
+.booking-room {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.booking-page .booking-error:empty {
+  display: none;
+}
+.booking-page .ghe-so-do {
+  min-width: max-content;
+}
 .booking-page .man-hinh {
   margin: 10px 10px 16px;
   padding: 6px 16px 12px;
@@ -57,8 +99,13 @@
   font-weight: 650;
   font-size: 14px;
 }
-.booking-page .ghe-cuon { padding: 4px 4px 10px; }
-.booking-page .hang-ghe { gap: 5px; margin-bottom: 6px; }
+.booking-page .ghe-cuon {
+  padding: 4px 4px 10px;
+}
+.booking-page .hang-ghe {
+  gap: 5px;
+  margin-bottom: 6px;
+}
 .booking-page .nut-ghe,
 .booking-page .chu-thich-ghe {
   background: #eaeaea;
@@ -82,8 +129,12 @@
   align-items: center;
   flex-basis: 93px;
 }
-.booking-page .nut-ghe.couple > span { flex: 1; }
-.booking-page .nut-ghe.couple > span + span { border-inline-start: 1px solid currentColor; }
+.booking-page .nut-ghe.couple > span {
+  flex: 1;
+}
+.booking-page .nut-ghe.couple > span + span {
+  border-inline-start: 1px solid currentColor;
+}
 .booking-page .nut-ghe.vip small {
   display: block;
   font-size: 9px;
@@ -99,8 +150,12 @@
   inset: 0 50% 0 auto;
   border-inline-start: 1px solid currentColor;
 }
-.ung-dung-trang.booking-page .nut-ghe:nth-child(7) { margin-left: 0; }
-.ung-dung-trang.booking-page .nut-ghe.seat-after-aisle { margin-inline-start: 10px; }
+.ung-dung-trang.booking-page .nut-ghe:nth-child(7) {
+  margin-left: 0;
+}
+.ung-dung-trang.booking-page .nut-ghe.seat-after-aisle {
+  margin-inline-start: 10px;
+}
 .booking-page .nut-ghe:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 1px;
@@ -117,7 +172,10 @@
   border-color: #b0aeae;
   color: var(--text-muted);
 }
-.booking-page .ghe-chu-thich { gap: 8px 12px; margin-top: 10px; }
+.booking-page .ghe-chu-thich {
+  gap: 8px 12px;
+  margin-top: 10px;
+}
 .booking-clear {
   display: block;
   margin-inline-start: auto;
@@ -129,17 +187,35 @@
   cursor: pointer;
   text-decoration: underline;
 }
-.booking-page [hidden] { display: none; }
-.booking-page .tom-tat-chi-tiet { margin: 12px 0; gap: 6px; }
-.booking-page .tom-tat-tong { margin: 10px 0; padding-top: 10px; }
-.booking-page .tom-tat-tong strong { white-space: nowrap; }
+.booking-page [hidden] {
+  display: none;
+}
+.booking-page .tom-tat-chi-tiet {
+  margin: 12px 0;
+  gap: 6px;
+}
+.booking-page .tom-tat-tong {
+  margin: 10px 0;
+  padding-top: 10px;
+}
+.booking-page .tom-tat-tong strong {
+  white-space: nowrap;
+}
 .booking-page .booking-combo {
   padding-block: 8px;
   border-top: 1px solid var(--border);
 }
-.booking-page .booking-combo h3 { margin: 0; font-size: 16px; }
-.booking-page .booking-combo h3 span { font-size: 13px; font-weight: 400; }
-.booking-page .chon-combo { gap: 0; }
+.booking-page .booking-combo h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.booking-page .booking-combo h3 span {
+  font-size: 13px;
+  font-weight: 400;
+}
+.booking-page .chon-combo {
+  gap: 0;
+}
 .booking-page .combo-hang {
   gap: 8px;
   padding: 8px 0;
@@ -147,28 +223,61 @@
   border-bottom: 1px solid var(--border);
   border-radius: 0;
 }
-.booking-page .combo-hang:last-child { border-bottom: 0; }
-.booking-page .combo-hang h3 { font-size: 14px; overflow-wrap: anywhere; }
-.booking-page .chon-luong { flex-shrink: 0; gap: 4px; }
-.booking-page .chon-luong button { min-width: 36px; min-height: 44px; }
-.booking-page .tom-tat-ghi-chu { margin-top: 8px; }
+.booking-page .combo-hang:last-child {
+  border-bottom: 0;
+}
+.booking-page .combo-hang h3 {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.booking-page .chon-luong {
+  flex-shrink: 0;
+  gap: 4px;
+}
+.booking-page .chon-luong button {
+  min-width: 36px;
+  min-height: 44px;
+}
+.booking-page .tom-tat-ghi-chu {
+  margin-top: 8px;
+}
 @media (max-width: 1080px) {
-  .booking-page .dat-ve-bo-cuc { grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr); }
-  .booking-page .don-tom-tat { grid-column: 1 / -1; }
+  .booking-page .dat-ve-bo-cuc {
+    grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2fr);
+  }
+  .booking-page .don-tom-tat {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 600px) {
-  .booking-page .dat-ve-bo-cuc, .booking-page.booking-view-only .dat-ve-bo-cuc {
+  .booking-page .dat-ve-bo-cuc,
+  .booking-page.booking-view-only .dat-ve-bo-cuc {
     grid-template-columns: minmax(0, 1fr);
     width: calc(100% - 24px);
     gap: 10px;
   }
-  .booking-page .ghe-khung { grid-column: 1; }
-  .booking-page .booking-film { flex-wrap: nowrap; }
-  .booking-page .booking-film img { width: 52px; height: 78px; }
-  .booking-page .don-tom-tat #tiep-dat-ve { display: none; }
-  .booking-page #di-dong-tong { color: var(--brand-hover); }
-  .booking-page :is(#combo, .ghe-khung, .booking-options) { scroll-margin-top: 12px; }
-  .booking-page .ung-dung-chinh { padding-bottom: 42px; }
+  .booking-page .ghe-khung {
+    grid-column: 1;
+  }
+  .booking-page .booking-film {
+    flex-wrap: nowrap;
+  }
+  .booking-page .booking-film img {
+    width: 52px;
+    height: 78px;
+  }
+  .booking-page .don-tom-tat #tiep-dat-ve {
+    display: none;
+  }
+  .booking-page #di-dong-tong {
+    color: var(--brand-hover);
+  }
+  .booking-page :is(#combo, .ghe-khung, .booking-options) {
+    scroll-margin-top: 12px;
+  }
+  .booking-page .ung-dung-chinh {
+    padding-bottom: 42px;
+  }
 }
 
 .booking-page .chon-ngay-dieu-huong:has(#ngay-truoc:disabled):has(#ngay-sau:disabled) {
@@ -180,8 +289,14 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 10px;
   }
-  .booking-options > :not(.chon-nhom) { grid-column: 1 / -1; }
-  .booking-page .booking-options .khung-tieu-de { margin-bottom: 6px; }
+  .booking-options > :not(.chon-nhom) {
+    grid-column: 1 / -1;
+  }
+  .booking-page .booking-options .khung-tieu-de {
+    margin-bottom: 6px;
+  }
   .booking-page .booking-options legend .goi-y,
-  .booking-page #booking-room { display: none; }
+  .booking-page #booking-room {
+    display: none;
+  }
 }

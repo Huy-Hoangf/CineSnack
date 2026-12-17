@@ -1,9 +1,9 @@
 (function () {
   "use strict";
+
   const khoaGio = "cinesnack-gio-v2";
   const idHopLe = (so) => Number.isSafeInteger(so) && so > 0;
-  const giaHopLe = (so) =>
-    typeof so === "number" && Number.isFinite(so) && so >= 0;
+  const giaHopLe = (so) => typeof so === "number" && Number.isFinite(so) && so >= 0;
   function boDau(chuoi) {
     return String(chuoi)
       .normalize("NFD")
@@ -14,11 +14,7 @@
   }
   function layNgay(hienTai = new Date()) {
     return [0, 1, 2].map((so) => {
-      const ngay = new Date(
-        hienTai.getFullYear(),
-        hienTai.getMonth(),
-        hienTai.getDate() + so,
-      );
+      const ngay = new Date(hienTai.getFullYear(), hienTai.getMonth(), hienTai.getDate() + so);
       return `${ngay.getFullYear()}-${String(ngay.getMonth() + 1).padStart(2, "0")}-${String(ngay.getDate()).padStart(2, "0")}`;
     });
   }
@@ -26,9 +22,7 @@
     return new Intl.DateTimeFormat("vi-VN", {
       dateStyle: "short",
       timeZone: "Asia/Ho_Chi_Minh",
-    }).format(
-      new Date(chuoi.length === 10 ? chuoi + "T00:00:00+07:00" : chuoi),
-    );
+    }).format(new Date(chuoi.length === 10 ? chuoi + "T00:00:00+07:00" : chuoi));
   }
   function dinhDangSuat(chuoi) {
     return new Intl.DateTimeFormat("vi-VN", {
@@ -55,6 +49,7 @@
     }).format(new Date(chuoi));
   }
   function dinhDangTien(so) {
+    if (typeof so === "string" && /^-?\d+$/.test(so)) so = BigInt(so);
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
@@ -66,7 +61,11 @@
       (tong, muc) => tong + muc.unitPrice * muc.quantity,
       0,
     );
-    return { tienVe, tienBap, tong: tienVe + tienBap };
+    return {
+      tienVe,
+      tienBap,
+      tong: tienVe + tienBap,
+    };
   }
   function gioHopLe(gio, hienTai = new Date()) {
     if (
@@ -80,8 +79,7 @@
       gio.combos.length > 20
     )
       return false;
-    if (!gio.ghe.length && !gio.snacks.length && !gio.combos.length)
-      return false;
+    if (!gio.ghe.length && !gio.snacks.length && !gio.combos.length) return false;
     if (gio.ghe.length) {
       if (
         !idHopLe(gio.maSuatChieu) ||
@@ -94,11 +92,7 @@
     if (
       new Set(gio.ghe.map((muc) => muc?.id)).size !== gio.ghe.length ||
       gio.ghe.some(
-        (muc) =>
-          !muc ||
-          !idHopLe(muc.id) ||
-          typeof muc.code !== "string" ||
-          !giaHopLe(muc.price),
+        (muc) => !muc || !idHopLe(muc.id) || typeof muc.code !== "string" || !giaHopLe(muc.price),
       )
     )
       return false;
@@ -122,9 +116,9 @@
     }
     return true;
   }
-  function taoYeuCau(gio, email) {
+  function taoYeuCau(gio, thuDienTu) {
     return {
-      email,
+      email: thuDienTu,
       showTimeId: gio.maSuatChieu,
       seatIds: gio.ghe.map((muc) => muc.id),
       snacks: gio.snacks.map((muc) => ({
@@ -148,24 +142,17 @@
     if (duongDan) {
       try {
         const urlAnh = new URL(duongDan, location.href);
-
-        if (
-          ["http:", "https:"].includes(urlAnh.protocol) &&
-          !urlAnh.username &&
-          !urlAnh.password
-        ) {
+        if (["http:", "https:"].includes(urlAnh.protocol) && !urlAnh.username && !urlAnh.password) {
           return urlAnh.href;
         }
       } catch (loi) {
         console.warn("Đường dẫn poster không hợp lệ:", duongDan, loi);
       }
     }
-
     return "../assets/images/poster-placeholder.svg";
   }
   function qrPngUrl(anh) {
-    if (!anh.complete || !anh.naturalWidth)
-      throw new Error("Ảnh QR chưa tải xong.");
+    if (!anh.complete || !anh.naturalWidth) throw new Error("Ảnh QR chưa tải xong.");
     const khungVe = document.createElement("canvas");
     khungVe.width = anh.naturalWidth;
     khungVe.height = anh.naturalHeight;

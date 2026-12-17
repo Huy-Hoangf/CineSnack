@@ -14,8 +14,7 @@ window.CineSnackOrders = (() => {
   const chiTietNoiDung = layPhanTu("chi-tiet-don");
   const manHinhNho = matchMedia("(max-width: 760px)");
   function dongBoThuTuDon() {
-    const chiTietTruoc =
-      manHinhNho.matches && chiTietNoiDung.querySelector(".order-success");
+    const chiTietTruoc = manHinhNho.matches && chiTietNoiDung.querySelector(".order-success");
     const [dau, sau] = chiTietTruoc ? [chiTietKhung, danhSach] : [danhSach, chiTietKhung];
     if (dau.nextElementSibling === sau) return;
     if (dau.contains(document.activeElement)) dau.after(sau);
@@ -47,8 +46,7 @@ window.CineSnackOrders = (() => {
       );
       if (so !== lan) return;
       layPhanTu("don-chi-tiet-khung").hidden = false;
-      if (tuDanhSach && manHinhNho.matches)
-        layPhanTu("order-details-title").focus();
+      if (tuDanhSach && manHinhNho.matches) layPhanTu("order-details-title").focus();
       if (so === lan)
         history.replaceState(
           null,
@@ -70,13 +68,9 @@ window.CineSnackOrders = (() => {
     if (so !== lanDanhSach) return;
     phanTuDanhSach.replaceChildren();
     const rongTrangDau = ds.length === 0 && trang === 0;
-    layPhanTu("don-trong").hidden =
-      !rongTrangDau || Boolean(maKhach && maLienKet);
-    const coDonDangMo = Boolean(
-      layPhanTu("chi-tiet-don").querySelector("#ma-don"),
-    );
-    layPhanTu("don-chi-tiet-khung").hidden =
-      rongTrangDau && !maKhach && !coDonDangMo;
+    layPhanTu("don-trong").hidden = !rongTrangDau || Boolean(maKhach && maLienKet);
+    const coDonDangMo = Boolean(layPhanTu("chi-tiet-don").querySelector("#ma-don"));
+    layPhanTu("don-chi-tiet-khung").hidden = rongTrangDau && !maKhach && !coDonDangMo;
     layPhanTu("don-phan-trang").hidden = rongTrangDau;
     if (!ds.length && trang > 0)
       phanTuDanhSach.append(
@@ -89,32 +83,16 @@ window.CineSnackOrders = (() => {
       );
     if (rongTrangDau && maKhach && maLienKet)
       phanTuDanhSach.append(
-        CineSnackOrders.taoPhanTu(
-          "li",
-          "Đang xem đơn từ liên kết trong email.",
-        ),
+        CineSnackOrders.taoPhanTu("li", "Đang xem đơn từ liên kết trong email."),
       );
     for (const [viTri, donHang] of ds.entries()) {
       const li = document.createElement("li"),
-        nut = CineSnackOrders.taoPhanTu(
-          "button",
-          undefined,
-          "chu-nut order-card-button",
-        );
+        nut = CineSnackOrders.taoPhanTu("button", undefined, "chu-nut order-card-button");
       nut.append(
-        CineSnackOrders.taoPhanTu(
-          "strong",
-          CineSnackOrders.nhan[donHang.status],
-        ),
-        CineSnackOrders.taoPhanTu(
-          "span",
-          CineSnack.dinhDangTien(donHang.total),
-        ),
+        CineSnackOrders.taoPhanTu("strong", CineSnackOrders.nhan[donHang.status]),
+        CineSnackOrders.taoPhanTu("span", CineSnack.dinhDangTien(donHang.total)),
         CineSnackOrders.taoPhanTu("small", donHang.code),
-        CineSnackOrders.taoPhanTu(
-          "small",
-          CineSnack.dinhDangSuat(donHang.createdAt),
-        ),
+        CineSnackOrders.taoPhanTu("small", CineSnack.dinhDangSuat(donHang.createdAt)),
       );
       nut.type = "button";
       nut.addEventListener("click", () => chiTiet(donHang.code, true));
@@ -137,17 +115,14 @@ window.CineSnackOrders = (() => {
         loi(suCo);
       }
     });
-  layPhanTu("tai-danh-sach").addEventListener("click", () =>
-    taiDanhSach().catch(loi),
-  );
+  layPhanTu("tai-danh-sach").addEventListener("click", () => taiDanhSach().catch(loi));
   try {
     nguoiDung = await CineSnackApi.taiKhoan();
     if (!nguoiDung) maKhach = new URLSearchParams(location.hash.slice(1)).get("access");
     if (!nguoiDung) {
       layPhanTu("orders-login").hidden = false;
       layPhanTu("orders-login").href =
-        "authentication.html?next=" +
-        encodeURIComponent("orders.html" + location.search);
+        "authentication.html?next=" + encodeURIComponent("orders.html" + location.search);
       layPhanTu("guest-order-note").hidden = false;
     }
     layPhanTu("orders-content").hidden = false;

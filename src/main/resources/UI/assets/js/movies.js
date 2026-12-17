@@ -8,7 +8,8 @@
     lan = 0,
     henGio;
   const boLoc = [...document.querySelectorAll("[data-trang-thai]")];
-  const trangThaiLoc = (nut) => nut.dataset.trangThai === "sap-chieu" ? "SAP_CHIEU" : "DANG_CHIEU";
+  const trangThaiLoc = (nut) =>
+    nut.dataset.trangThai === "sap-chieu" ? "SAP_CHIEU" : "DANG_CHIEU";
   function capNhatBoLoc() {
     for (const nut of boLoc) {
       const dangHoatDong = trangThaiLoc(nut) === trangThai;
@@ -27,24 +28,28 @@
     khung.replaceChildren();
     const h = vanBan("h2", phim.name);
     h.id = "chi-tiet-tieu-de";
-    khung.append(
-      h,
-      vanBan("p", phim.genre + " · " + phim.duration + " phút · " + phim.ageRating),
-    );
+    khung.append(h, vanBan("p", phim.genre + " · " + phim.duration + " phút · " + phim.ageRating));
     if (phim.description) khung.append(vanBan("p", phim.description));
     if (phim.actors) khung.append(vanBan("p", "Diễn viên: " + phim.actors));
     if (phim.director) khung.append(vanBan("p", "Đạo diễn: " + phim.director));
     if (phim.trailerUrl) {
       try {
         const duongDan = new URL(phim.trailerUrl);
-        if (duongDan.protocol === "https:" && duongDan.hostname && !duongDan.username && !duongDan.password) {
+        if (
+          duongDan.protocol === "https:" &&
+          duongDan.hostname &&
+          !duongDan.username &&
+          !duongDan.password
+        ) {
           const trailer = vanBan("a", "Xem trailer (mở tab mới)", "nut phu");
           trailer.href = duongDan.href;
           trailer.target = "_blank";
           trailer.rel = "noopener noreferrer";
           khung.append(trailer);
         }
-      } catch (_boQua) { /* Old or malformed links are omitted. */ }
+      } catch (_boQua) {
+        /* Old or malformed links are omitted. */
+      }
     }
     if (phim.status === "DANG_CHIEU") {
       const lienKet = vanBan("a", "Chọn suất chiếu", "nut");
@@ -81,15 +86,25 @@
         anh.width = 500;
         anh.height = 750;
         anh.loading = "lazy";
-        anh.addEventListener("error", () => {
-          anh.src = "../assets/images/poster-placeholder.svg";
-        }, { once: true });
+        anh.addEventListener(
+          "error",
+          () => {
+            anh.src = "../assets/images/poster-placeholder.svg";
+          },
+          { once: true },
+        );
         nut.append(anh);
         nut.addEventListener("click", () => chiTiet(phim));
         thePhim.append(
           nut,
           vanBan("h3", phim.name),
-          vanBan("p", [phim.ageRating, phim.duration ? phim.duration + " phút" : ""].filter(Boolean).join(" · "), "thoi-luong"),
+          vanBan(
+            "p",
+            [phim.ageRating, phim.duration ? phim.duration + " phút" : ""]
+              .filter(Boolean)
+              .join(" · "),
+            "thoi-luong",
+          ),
         );
         if (phim.status === "DANG_CHIEU") {
           const lienKet = vanBan("a", "Đặt vé", "nut phim-nut");
@@ -107,10 +122,14 @@
       loi.replaceChildren();
       const nutThuLai = vanBan("button", "Thử tải lại", "nut phu");
       nutThuLai.type = "button";
-      nutThuLai.addEventListener("click", () => {
-        tuKhoa("#tim-phim").focus();
-        tai();
-      }, { once: true });
+      nutThuLai.addEventListener(
+        "click",
+        () => {
+          tuKhoa("#tim-phim").focus();
+          tai();
+        },
+        { once: true },
+      );
       tuKhoa("#so-phim").replaceChildren("Không tải được danh sách phim. ", nutThuLai);
     }
   }

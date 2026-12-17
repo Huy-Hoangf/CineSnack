@@ -5,7 +5,7 @@ window.CineSnackPrint = (() => {
     const cacByte = window.crypto.getRandomValues(new Uint8Array(16));
     cacByte[6] = (cacByte[6] & 15) | 64;
     cacByte[8] = (cacByte[8] & 63) | 128;
-    const ma = Array.from(cacByte, so => so.toString(16).padStart(2, "0")).join("");
+    const ma = Array.from(cacByte, (so) => so.toString(16).padStart(2, "0")).join("");
     return `${ma.slice(0, 8)}-${ma.slice(8, 12)}-${ma.slice(12, 16)}-${ma.slice(16, 20)}-${ma.slice(20)}`;
   }
   const suKien = (the, vanBan, lop) => {
@@ -26,7 +26,11 @@ window.CineSnackPrint = (() => {
     hinhSvg.setAttribute("role", "img");
     hinhSvg.setAttribute("aria-label", "Mã vạch " + ma);
     JsBarcode(hinhSvg, ma, {
-      format: "CODE128", width: 2, height: 65, displayValue: false, margin: 14,
+      format: "CODE128",
+      width: 2,
+      height: 65,
+      displayValue: false,
+      margin: 14,
     });
     return hinhSvg;
   }
@@ -74,8 +78,14 @@ window.CineSnackPrint = (() => {
       suKien("p", "Đã thanh toán"),
     );
     if (hoaDon.type !== "VE") {
-      thePhim.append(taoMaVach(hoaDon.code), suKien("p", hoaDon.code, "print-code"),
-        suKien("small", "Xuất trình mã vạch tại quầy để nhận bỏng nước. Mỗi hóa đơn chỉ nhận một lần."));
+      thePhim.append(
+        taoMaVach(hoaDon.code),
+        suKien("p", hoaDon.code, "print-code"),
+        suKien(
+          "small",
+          "Xuất trình mã vạch tại quầy để nhận bỏng nước. Mỗi hóa đơn chỉ nhận một lần.",
+        ),
+      );
     }
     return thePhim;
   }
@@ -87,8 +97,7 @@ window.CineSnackPrint = (() => {
     const khung = document.createElement("iframe");
     khung.id = "cinema-print-frame";
     khung.title = tieuDe;
-    khung.style.cssText =
-      "position:fixed;left:-10000px;top:0;width:800px;height:1000px;border:0";
+    khung.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:1000px;border:0";
     document.body.append(khung);
     const taiLieu = khung.contentDocument;
     taiLieu.documentElement.lang = "vi";
@@ -127,28 +136,45 @@ window.CineSnackPrint = (() => {
     return inThe([theVe(ve)], "Vé ghế " + ve.seatCode);
   }
   function nutInVe(ve, thucHien) {
-    const nut = suKien("button", ve.some(ve => ve.printed) ? "In lại vé từng ghế" : "In vé từng ghế", "nut phu");
+    const nut = suKien(
+      "button",
+      ve.some((ve) => ve.printed) ? "In lại vé từng ghế" : "In vé từng ghế",
+      "nut phu",
+    );
     let yeuCau;
     nut.type = "button";
-    nut.addEventListener("click", () => thucHien(nut, async () => {
-      const coTheIn = ve.filter(ve => ve.status === "DA_THANH_TOAN");
-      if (!coTheIn.length) throw new Error("Không còn vé đủ điều kiện in.");
-      if (!yeuCau) {
-        const lyDo = coTheIn.some(ve => ve.printed)
-          ? window.prompt("Lý do in lại (mỗi mã vé chỉ được soát một lần):") : null;
-        if (coTheIn.some(ve => ve.printed) && !lyDo?.trim()) return;
-        yeuCau = { codes: coTheIn.map(ve => ve.code), reason: lyDo?.trim() || null, requestId: taoMaYeuCau() };
-      }
-      // Validate barcode generation before recording the print request.
-      coTheIn.forEach(theVe);
-      const ketQua = await CineSnackApi.goi("/api/staff/tickets/issue-batch", {
-        method: "POST", body: yeuCau,
-      });
-      coTheIn.forEach(ve => { ve.printed = true; });
-      yeuCau = null;
-      nut.textContent = "In lại vé từng ghế";
-      await inThe(ketQua.map(ketQua => theVe(ketQua.ticket)), "CineSnack · Vé từng ghế");
-    }));
+    nut.addEventListener("click", () =>
+      thucHien(nut, async () => {
+        const coTheIn = ve.filter((ve) => ve.status === "DA_THANH_TOAN");
+        if (!coTheIn.length) throw new Error("Không còn vé đủ điều kiện in.");
+        if (!yeuCau) {
+          const lyDo = coTheIn.some((ve) => ve.printed)
+            ? window.prompt("Lý do in lại (mỗi mã vé chỉ được soát một lần):")
+            : null;
+          if (coTheIn.some((ve) => ve.printed) && !lyDo?.trim()) return;
+          yeuCau = {
+            codes: coTheIn.map((ve) => ve.code),
+            reason: lyDo?.trim() || null,
+            requestId: taoMaYeuCau(),
+          };
+        }
+        // Validate barcode generation before recording the print request.
+        coTheIn.forEach(theVe);
+        const ketQua = await CineSnackApi.goi("/api/staff/tickets/issue-batch", {
+          method: "POST",
+          body: yeuCau,
+        });
+        coTheIn.forEach((ve) => {
+          ve.printed = true;
+        });
+        yeuCau = null;
+        nut.textContent = "In lại vé từng ghế";
+        await inThe(
+          ketQua.map((ketQua) => theVe(ketQua.ticket)),
+          "CineSnack · Vé từng ghế",
+        );
+      }),
+    );
     return nut;
   }
   function nutInHoaDon(hoaDon) {
@@ -158,10 +184,13 @@ window.CineSnackPrint = (() => {
       "nut phu",
     );
     nut.type = "button";
-    nut.addEventListener("click", () =>
-      inThe([theHoaDon(hoaDon)], "CineSnack · " + hoaDon.code),
-    );
+    nut.addEventListener("click", () => inThe([theHoaDon(hoaDon)], "CineSnack · " + hoaDon.code));
     return nut;
   }
-  return { printIssued: inVeDaPhat, invoiceButton: nutInHoaDon, ticketsButton: nutInVe, taoMaYeuCau };
+  return {
+    printIssued: inVeDaPhat,
+    invoiceButton: nutInHoaDon,
+    ticketsButton: nutInVe,
+    taoMaYeuCau,
+  };
 })();

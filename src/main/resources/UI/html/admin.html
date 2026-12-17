@@ -14,10 +14,7 @@
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
     <link rel="stylesheet" href="../assets/css/ticket-print.css?v=2" />
-    <script
-      src="../assets/vendor/JsBarcode.code128-3.11.6.min.js"
-      defer
-    ></script>
+    <script src="../assets/vendor/JsBarcode.code128-3.11.6.min.js" defer></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
     <script src="../assets/js/ticket-code.js?v=2" defer></script>
     <script src="../assets/js/ticket-print.js?v=3" defer></script>
@@ -46,7 +43,9 @@
     <script src="../assets/js/admin/admin-discounts.js" defer></script>
     <script src="../assets/js/admin/admin-staff.js" defer></script>
     <script src="../assets/js/admin/quan-ly-hoan-tien.js" defer></script>
-    <script src="../assets/js/admin.js?v=16" defer></script>
+    <script src="../assets/js/admin/nhat-ky-quan-tri.js" defer></script>
+    <script src="../assets/js/admin/quan-ly-hang-thanh-vien.js" defer></script>
+    <script src="../assets/js/admin.js?v=18" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css?v=2" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
     <link rel="stylesheet" href="../assets/css/report.css?v=3" />
@@ -55,42 +54,40 @@
   <body class="ung-dung-trang quan-tri-trang ops">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="workspace-header">
-      <a
-        class="thuong-hieu"
-        href="admin.html"
-        aria-label="CineSnack — Không gian làm việc"
+      <a class="thuong-hieu" href="admin.html" aria-label="CineSnack — Không gian làm việc"
         ><svg viewBox="0 0 40 40" aria-hidden="true">
-            <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
-            <path d="m17 14 11 6-11 6z" fill="white" />
-            <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" />
-          </svg><span>Cine<span class="thuong-hieu-nhan">Snack</span><small>Quản trị hệ thống</small></span></a
+          <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
+          <path d="m17 14 11 6-11 6z" fill="white" />
+          <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" /></svg
+        ><span
+          >Cine<span class="thuong-hieu-nhan">Snack</span><small>Quản trị hệ thống</small></span
+        ></a
       >
       <div class="workspace-account">
         <div>
-          <strong id="admin-role">Không gian làm việc</strong
-          ><small id="admin-email"></small>
+          <strong id="admin-role">Không gian làm việc</strong><small id="admin-email"></small>
         </div>
-        <button type="button" id="admin-logout" class="account-button" hidden>
-          Đăng xuất
-        </button>
+        <button type="button" id="admin-logout" class="account-button" hidden>Đăng xuất</button>
       </div>
     </header>
     <main id="noi-dung" class="workspace" tabindex="-1">
       <p id="admin-loi" class="loi" role="alert" tabindex="-1"></p>
       <p id="admin-status" class="workspace-notice" role="status" hidden></p>
-      <a
-        id="admin-login"
-        class="nut"
-        href="authentication.html?next=admin.html"
-        hidden
+      <a id="admin-login" class="nut" href="authentication.html?next=admin.html" hidden
         >Đăng nhập nhân viên / quản trị</a
       >
       <noscript><p>Bật JavaScript để sử dụng không gian làm việc.</p></noscript>
       <div id="admin-workspace" class="workspace-grid" hidden>
         <aside class="workspace-sidebar">
           <p class="workspace-caption">CINESNACK · VẬN HÀNH</p>
-          <button id="ops-menu" type="button" aria-expanded="false" aria-controls="ops-navigation">Chức năng</button>
-          <nav id="ops-navigation" class="quan-tri-dieu-huong" aria-label="Không gian làm việc"></nav>
+          <button id="ops-menu" type="button" aria-expanded="false" aria-controls="ops-navigation">
+            Chức năng
+          </button>
+          <nav
+            id="ops-navigation"
+            class="quan-tri-dieu-huong"
+            aria-label="Không gian làm việc"
+          ></nav>
         </aside>
         <div class="workspace-content">
           <div class="workspace-heading">
@@ -106,11 +103,21 @@
             <form id="giao-scan-form" class="workspace-form workspace-card">
               <h2>Giao theo mã hóa đơn</h2>
               <label for="giao-scan-code">Mã hóa đơn bắp nước</label>
-              <input id="giao-scan-code" name="code" required maxlength="100"
-                pattern="[A-Za-z0-9]{1,100}" autocomplete="off" spellcheck="false"
-                aria-describedby="giao-scan-hint" placeholder="Quét mã vạch hoặc nhập mã" />
+              <input
+                id="giao-scan-code"
+                name="code"
+                required
+                maxlength="100"
+                pattern="[A-Za-z0-9]{1,100}"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="giao-scan-hint"
+                placeholder="Quét mã vạch hoặc nhập mã"
+              />
               <button type="submit" class="nut">Xác nhận đã giao</button>
-              <p id="giao-scan-hint" class="workspace-hint">Chỉ quét hoặc xác nhận khi đã giao đủ món của hóa đơn cho khách.</p>
+              <p id="giao-scan-hint" class="workspace-hint">
+                Chỉ quét hoặc xác nhận khi đã giao đủ món của hóa đơn cho khách.
+              </p>
               <p id="giao-scan-result" role="status" aria-live="polite"></p>
             </form>
             <div class="pickup-counter">
@@ -120,7 +127,9 @@
                     <h2 id="pickup-queue-title">Đơn chờ nhận</h2>
                     <p id="pickup-count" role="status"></p>
                   </div>
-                  <button id="giao-refresh" type="button" class="account-button">Tải lại hàng chờ</button>
+                  <button id="giao-refresh" type="button" class="account-button">
+                    Tải lại hàng chờ
+                  </button>
                 </header>
                 <div id="giao-list"></div>
               </section>
@@ -137,12 +146,19 @@
           </section>
           <section id="muc-bap" class="quan-tri-muc" hidden>
             <p class="workspace-hint">
-              Thay đổi món và giá chỉ áp dụng cho đơn mới. Món đã có trong đơn
-              hoặc combo cần ngừng bán thay vì xóa.
+              Thay đổi món và giá chỉ áp dụng cho đơn mới. Món đã có trong đơn hoặc combo cần ngừng
+              bán thay vì xóa.
             </p>
             <div class="ops-add">
-              <button type="button" class="nut" data-form-toggle aria-controls="snack-create"
-                aria-expanded="false">Thêm món</button>
+              <button
+                type="button"
+                class="nut"
+                data-form-toggle
+                aria-controls="snack-create"
+                aria-expanded="false"
+              >
+                Thêm món
+              </button>
               <form id="snack-create" class="workspace-form workspace-card" hidden>
                 <label
                   >Danh mục
@@ -181,58 +197,118 @@
           </section>
           <section id="muc-giamgia" class="quan-tri-muc" hidden>
             <div class="ops-add">
-              <button type="button" class="nut" data-form-toggle aria-controls="discount-create"
-                aria-expanded="false">Tạo mã giảm giá</button>
+              <button
+                type="button"
+                class="nut"
+                data-form-toggle
+                aria-controls="discount-create"
+                aria-expanded="false"
+              >
+                Tạo mã giảm giá
+              </button>
               <form id="discount-create" class="workspace-form workspace-card" hidden>
                 <div class="workspace-form-row">
-                  <label>Mã giảm giá<input name="code" required maxlength="32" pattern="[A-Za-z0-9_\-]+"
-                    title="Tối đa 32 ký tự gồm chữ không dấu, số, gạch ngang hoặc gạch dưới."
-                    autocomplete="off" spellcheck="false" /></label>
-                  <label>Loại giảm giá<select name="type">
-                    <option value="PHAN_TRAM">Theo phần trăm</option>
-                    <option value="SO_TIEN">Theo số tiền</option>
-                  </select></label>
+                  <label
+                    >Mã giảm giá<input
+                      name="code"
+                      required
+                      maxlength="32"
+                      pattern="[A-Za-z0-9_\-]+"
+                      title="Tối đa 32 ký tự gồm chữ không dấu, số, gạch ngang hoặc gạch dưới."
+                      autocomplete="off"
+                      spellcheck="false"
+                  /></label>
+                  <label
+                    >Loại giảm giá<select name="type">
+                      <option value="PHAN_TRAM">Theo phần trăm</option>
+                      <option value="SO_TIEN">Theo số tiền</option>
+                    </select></label
+                  >
                 </div>
                 <div class="workspace-form-row">
-                  <label><span id="discount-value-label">Mức giảm (%)</span>
-                    <input name="value" type="number" min="0.01" max="100" step="0.01" required /></label>
-                  <label>Giới hạn lượt dùng
-                    <input name="usageLimit" type="number" min="1" step="1" required /></label>
+                  <label
+                    ><span id="discount-value-label">Mức giảm (%)</span>
+                    <input name="value" type="number" min="0.01" max="100" step="0.01" required
+                  /></label>
+                  <label
+                    >Giới hạn lượt dùng
+                    <input name="usageLimit" type="number" min="1" step="1" required
+                  /></label>
                 </div>
                 <div class="workspace-form-row">
-                  <label>Bắt đầu (giờ Việt Nam)<input name="startsAt" type="datetime-local" required /></label>
-                  <label>Kết thúc (giờ Việt Nam)<input name="endsAt" type="datetime-local" required /></label>
+                  <label
+                    >Bắt đầu (giờ Việt Nam)<input name="startsAt" type="datetime-local" required
+                  /></label>
+                  <label
+                    >Kết thúc (giờ Việt Nam)<input name="endsAt" type="datetime-local" required
+                  /></label>
                 </div>
                 <div class="workspace-form-row">
                   <label>Tên chương trình<input name="tenChuongTrinh" maxlength="120" /></label>
-                  <label>Hạng tối thiểu<select name="hangToiThieu">
-                    <option value="">Tất cả khách</option>
-                    <option value="CLASSIC">Classic</option><option value="SILVER">Silver</option>
-                    <option value="GOLD">Gold</option><option value="DIAMOND">Diamond</option>
-                  </select></label>
+                  <label
+                    >Hạng tối thiểu<select name="hangToiThieu">
+                      <option value="">Tất cả khách</option>
+                      <option value="CLASSIC">Classic</option>
+                      <option value="SILVER">Silver</option>
+                      <option value="GOLD">Gold</option>
+                      <option value="DIAMOND">Diamond</option>
+                    </select></label
+                  >
                 </div>
                 <div class="workspace-form-row">
-                  <label>Đơn tối thiểu<input name="minimum" type="number" min="0" step="1" value="0" required /></label>
-                  <label>Giảm tối đa (chỉ phần trăm)<input name="cap" type="number" min="1" step="1" /></label>
-                  <label>Giới hạn mỗi thành viên<input name="gioiHanMoiNguoi" type="number" min="1" step="1" /></label>
+                  <label
+                    >Đơn tối thiểu<input
+                      name="minimum"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value="0"
+                      required
+                  /></label>
+                  <label
+                    >Giảm tối đa (chỉ phần trăm)<input name="cap" type="number" min="1" step="1"
+                  /></label>
+                  <label
+                    >Giới hạn mỗi thành viên<input
+                      name="gioiHanMoiNguoi"
+                      type="number"
+                      min="1"
+                      step="1"
+                  /></label>
                 </div>
-                <label><input name="guiThongBao" type="checkbox" /> Thông báo cho thành viên trong thời gian áp dụng</label>
+                <label
+                  ><input name="guiThongBao" type="checkbox" /> Thông báo cho thành viên trong thời
+                  gian áp dụng</label
+                >
                 <button class="nut" type="submit">Tạo mã</button>
               </form>
             </div>
             <div id="discount-list" class="workspace-card" aria-label="Danh sách mã giảm giá"></div>
           </section>
           <section id="muc-baocao" class="quan-tri-muc" hidden>
-            <section id="upcoming-revenue" class="workspace-card" aria-labelledby="upcoming-revenue-title">
+            <section
+              id="upcoming-revenue"
+              class="workspace-card"
+              aria-labelledby="upcoming-revenue-title"
+            >
               <h2 id="upcoming-revenue-title">Doanh thu 7 ngày tới</h2>
-              <p class="workspace-hint">Tiền đã thu cho các suất từ ngày mai, tính theo ngày chiếu.</p>
+              <p class="workspace-hint">
+                Tiền đã thu cho các suất từ ngày mai, tính theo ngày chiếu.
+              </p>
               <p id="upcoming-revenue-status" role="status"></p>
               <div id="upcoming-revenue-result" hidden>
                 <details>
                   <summary>Xem doanh thu từng ngày chiếu</summary>
-                  <table class="report-upcoming-table" aria-label="Doanh thu đã thu theo ngày chiếu">
+                  <table
+                    class="report-upcoming-table"
+                    aria-label="Doanh thu đã thu theo ngày chiếu"
+                  >
                     <thead>
-                      <tr><th scope="col">STT</th><th scope="col">Ngày chiếu</th><th scope="col">Đã thu</th></tr>
+                      <tr>
+                        <th scope="col">STT</th>
+                        <th scope="col">Ngày chiếu</th>
+                        <th scope="col">Đã thu</th>
+                      </tr>
                     </thead>
                     <tbody></tbody>
                   </table>
@@ -245,30 +321,38 @@
               <button type="submit" class="nut">Xem báo cáo</button>
               <div class="report-presets" role="group" aria-label="Khoảng báo cáo">
                 <button type="button" class="account-button" data-report-days="1">Hôm nay</button>
-                <button type="button" class="account-button" data-report-days="7">7 ngày qua</button>
+                <button type="button" class="account-button" data-report-days="7">
+                  7 ngày qua
+                </button>
                 <button type="button" class="account-button" data-report-days="30">30 ngày</button>
               </div>
             </form>
             <p id="report-status" role="status"></p>
             <div id="baocao-result"></div>
-              <section class="workspace-card" aria-label="Lấp đầy và phim bán chạy">
-                <h2>Lấp đầy và phim bán chạy</h2>
-                <p>Không tính suất đã hủy. Sức chứa lịch sử chưa có snapshot được ghi là chưa xác định. Tiền vé sau giảm được phân bổ từ số tiền đã thu theo tỷ trọng giá gốc.</p>
-                <p id="van-hanh-status" role="status"></p>
-                <div id="van-hanh-result"></div>
-              </section>
+            <section class="workspace-card" aria-label="Lấp đầy và phim bán chạy">
+              <h2>Lấp đầy và phim bán chạy</h2>
+              <p>
+                Không tính suất đã hủy. Sức chứa lịch sử chưa có snapshot được ghi là chưa xác định.
+                Tiền vé sau giảm được phân bổ từ số tiền đã thu theo tỷ trọng giá gốc.
+              </p>
+              <p id="van-hanh-status" role="status"></p>
+              <div id="van-hanh-result"></div>
+            </section>
           </section>
           <section id="muc-nhanvien" class="quan-tri-muc" hidden>
             <div class="ops-add">
-              <button type="button" class="nut" data-form-toggle aria-controls="nhanvien-form"
-                aria-expanded="false">Thêm tài khoản</button>
+              <button
+                type="button"
+                class="nut"
+                data-form-toggle
+                aria-controls="nhanvien-form"
+                aria-expanded="false"
+              >
+                Thêm tài khoản
+              </button>
               <form id="nhanvien-form" class="workspace-form workspace-card" hidden>
-                <label
-                  >Họ tên<input name="name" maxlength="100" required
-                /></label>
-                <label
-                  >Email<input name="email" type="email" maxlength="150" required
-                /></label>
+                <label>Họ tên<input name="name" maxlength="100" required /></label>
+                <label>Email<input name="email" type="email" maxlength="150" required /></label>
                 <label
                   >Mật khẩu ban đầu<input
                     name="password"
@@ -312,9 +396,7 @@
                     maxlength="100"
                     type="search"
                     placeholder="Tìm mã đơn hoặc email toàn rạp"
-                  /><button class="account-button" type="submit">
-                    Tìm kiếm
-                  </button>
+                  /><button class="account-button" type="submit">Tìm kiếm</button>
                 </form>
                 <label id="don-trang-thai-label" class="doc-rieng" for="don-trang-thai"
                   >Trạng thái đơn</label
@@ -324,26 +406,14 @@
                   <option value="DA_THANH_TOAN">Đã thanh toán</option>
                   <option value="HUY">Đã hủy</option>
                 </select>
-                <button id="admin-refresh" type="button" class="account-button">
-                  Cập nhật
-                </button>
+                <button id="admin-refresh" type="button" class="account-button">Cập nhật</button>
               </div>
               <div class="loc-nhanh" role="group" aria-label="Lọc đơn hàng">
-                <button type="button" data-loc-don="" aria-pressed="true">
-                  Tất cả
-                </button>
-                <button
-                  type="button"
-                  data-loc-don="CHO_THANH_TOAN"
-                  aria-pressed="false"
-                >
+                <button type="button" data-loc-don="" aria-pressed="true">Tất cả</button>
+                <button type="button" data-loc-don="CHO_THANH_TOAN" aria-pressed="false">
                   Chờ thanh toán
                 </button>
-                <button
-                  type="button"
-                  data-loc-don="DA_THANH_TOAN"
-                  aria-pressed="false"
-                >
+                <button type="button" data-loc-don="DA_THANH_TOAN" aria-pressed="false">
                   Đã thanh toán / Hóa đơn
                 </button>
               </div>
@@ -358,7 +428,8 @@
                 <table class="workspace-table">
                   <thead>
                     <tr>
-                      <th scope="col">STT</th><th>Đơn & khách đặt</th>
+                      <th scope="col">STT</th>
+                      <th>Đơn & khách đặt</th>
                       <th>Tạo lúc</th>
                       <th>Tổng tiền</th>
                       <th>Trạng thái</th>
@@ -369,11 +440,8 @@
                 </table>
               </div>
               <div class="phan-trang">
-                <button id="admin-truoc" type="button" class="account-button">
-                  Trang trước</button
-                ><button id="admin-sau" type="button" class="account-button">
-                  Trang sau
-                </button>
+                <button id="admin-truoc" type="button" class="account-button">Trang trước</button
+                ><button id="admin-sau" type="button" class="account-button">Trang sau</button>
               </div>
             </section>
           </section>
@@ -381,43 +449,123 @@
             <h2>Hoàn tiền và đối chiếu dịch vụ bị hủy</h2>
             <form id="hoan-tien-loc" class="workspace-form">
               <label>Mã đơn<input id="hoan-tien-tim" maxlength="100" /></label>
-              <label>Trạng thái<select id="hoan-tien-trang-thai"><option value="">Tất cả</option><option value="CHO_XU_LY">Chờ xử lý</option><option value="DA_HOAN_TIEN">Đã hoàn tiền</option><option value="KHONG_CAN_HOAN">Không cần hoàn</option></select></label>
-              <button type="submit" class="nut">Lọc yêu cầu hoàn</button><button id="hoan-tien-tai" type="button" class="account-button">Tải lại yêu cầu hoàn</button>
+              <label
+                >Trạng thái<select id="hoan-tien-trang-thai">
+                  <option value="">Tất cả</option>
+                  <option value="CHO_XU_LY">Chờ xử lý</option>
+                  <option value="DA_HOAN_TIEN">Đã hoàn tiền</option>
+                  <option value="KHONG_CAN_HOAN">Không cần hoàn</option>
+                </select></label
+              >
+              <button type="submit" class="nut">Lọc yêu cầu hoàn</button
+              ><button id="hoan-tien-tai" type="button" class="account-button">
+                Tải lại yêu cầu hoàn
+              </button>
             </form>
             <p id="hoan-tien-thong-bao" role="status" aria-live="polite"></p>
-            <div class="bang-cuon" role="region" aria-label="Yêu cầu hoàn tiền" tabindex="0"><table class="workspace-table"><thead><tr><th>Mã</th><th>Đơn</th><th>Lý do</th><th>Phạm vi</th><th>Cần hoàn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="hoan-tien-danh-sach"></tbody></table></div>
-            <button id="hoan-tien-truoc" type="button" class="account-button">Trang trước</button><button id="hoan-tien-sau" type="button" class="account-button">Trang sau</button>
+            <div class="bang-cuon" role="region" aria-label="Yêu cầu hoàn tiền" tabindex="0">
+              <table class="workspace-table">
+                <thead>
+                  <tr>
+                    <th>Mã</th>
+                    <th>Đơn</th>
+                    <th>Lý do</th>
+                    <th>Phạm vi</th>
+                    <th>Cần hoàn</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="hoan-tien-danh-sach"></tbody>
+              </table>
+            </div>
+            <button id="hoan-tien-truoc" type="button" class="account-button">Trang trước</button
+            ><button id="hoan-tien-sau" type="button" class="account-button">Trang sau</button>
+          </section>
+          <section id="muc-thanhvien" class="quan-tri-muc" hidden data-admin-only>
+            <h2>Cấu hình hạng thành viên</h2>
+            <p>Ưu đãi của đơn đã mua được bảo toàn. Thay đổi được ghi trong nhật ký quản trị.</p>
+            <button id="hang-thanh-vien-tai-lai" class="account-button" type="button">Tải lại</button>
+            <p id="hang-thanh-vien-trang-thai" role="status"></p>
+            <div id="hang-thanh-vien-danh-sach"></div>
+          </section>
+          <section id="muc-nhatky" class="quan-tri-muc" hidden data-admin-only>
+            <h2>Nhật ký quản trị</h2>
+            <form id="nhat-ky-loc" class="workspace-form workspace-card">
+              <label>Tìm đối tượng hoặc nội dung<input name="q" maxlength="100" /></label>
+              <label>Mã hành động<input name="action" maxlength="60" pattern="[A-Z_]*" placeholder="Ví dụ: XAC_NHAN_HOAN_TIEN" /></label>
+              <button class="nut" type="submit">Tìm nhật ký</button>
+            </form>
+            <p id="nhat-ky-trang-thai" role="status"></p>
+            <div class="bang-cuon"><table class="workspace-table" aria-label="Nhật ký quản trị">
+              <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Nội dung</th></tr></thead>
+              <tbody id="nhat-ky-danh-sach"></tbody>
+            </table></div>
+            <div class="workspace-inline"><button id="nhat-ky-truoc" type="button">Trang trước</button><span id="nhat-ky-trang"></span><button id="nhat-ky-sau" type="button">Trang sau</button></div>
           </section>
           <section id="muc-doisoat" class="quan-tri-muc" hidden data-admin-only>
             <h2>Đối soát SePay</h2>
             <form id="doi-soat-loc" class="workspace-form">
               <label>Mã đơn / giao dịch<input id="doi-soat-tim" maxlength="100" /></label>
-              <label>Trạng thái<select id="doi-soat-trang-thai"><option value="">Tất cả</option><option value="CHO_XU_LY">Chờ xử lý</option><option value="DA_XU_LY">Đã xử lý</option><option value="DA_HOAN_TIEN">Đã hoàn tiền</option></select></label>
-              <label>Lý do<select id="doi-soat-ly-do"><option value="">Tất cả</option><option>KHONG_TIM_THAY_DON</option><option>DON_DA_THANH_TOAN</option><option>HET_HAN</option><option>DON_KHONG_CHO_THANH_TOAN</option><option>SAI_SO_TIEN</option><option value="CHI_TIET_KHONG_KHOP">Chi tiết không khớp</option><option value="SAI_TAI_KHOAN">Sai tài khoản nhận</option><option value="SAI_NOI_DUNG">Sai nội dung chuyển khoản</option></select></label>
-              <button type="submit" class="nut">Lọc</button><button type="button" id="doi-soat-tai" class="account-button">Tải lại</button>
+              <label
+                >Trạng thái<select id="doi-soat-trang-thai">
+                  <option value="">Tất cả</option>
+                  <option value="CHO_XU_LY">Chờ xử lý</option>
+                  <option value="DA_XU_LY">Đã xử lý</option>
+                  <option value="DA_HOAN_TIEN">Đã hoàn tiền</option>
+                </select></label
+              >
+              <label
+                >Lý do<select id="doi-soat-ly-do">
+                  <option value="">Tất cả</option>
+                  <option>KHONG_TIM_THAY_DON</option>
+                  <option>DON_DA_THANH_TOAN</option>
+                  <option>HET_HAN</option>
+                  <option>DON_KHONG_CHO_THANH_TOAN</option>
+                  <option>SAI_SO_TIEN</option>
+                  <option value="CHI_TIET_KHONG_KHOP">Chi tiết không khớp</option>
+                  <option value="SAI_TAI_KHOAN">Sai tài khoản nhận</option>
+                  <option value="SAI_NOI_DUNG">Sai nội dung chuyển khoản</option>
+                </select></label
+              >
+              <button type="submit" class="nut">Lọc</button
+              ><button type="button" id="doi-soat-tai" class="account-button">Tải lại</button>
             </form>
             <p id="doi-soat-thong-bao" role="status" aria-live="polite"></p>
-            <div class="bang-cuon" role="region" aria-label="Danh sách đối soát" tabindex="0"><table class="workspace-table"><thead><tr><th>Giao dịch</th><th>Đơn</th><th>Đã nhận</th><th>Tiền đơn</th><th>Chênh lệch</th><th>Nhận lúc</th><th>Lý do</th><th>Trạng thái</th><th>Lịch sử xử lý</th><th>Thao tác</th></tr></thead><tbody id="doi-soat-danh-sach"></tbody></table></div>
-            <button id="doi-soat-truoc" type="button" class="account-button">Trang trước</button><button id="doi-soat-sau" type="button" class="account-button">Trang sau</button>
+            <div class="bang-cuon" role="region" aria-label="Danh sách đối soát" tabindex="0">
+              <table class="workspace-table">
+                <thead>
+                  <tr>
+                    <th>Giao dịch</th>
+                    <th>Đơn</th>
+                    <th>Đã nhận</th>
+                    <th>Tiền đơn</th>
+                    <th>Chênh lệch</th>
+                    <th>Nhận lúc</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái</th>
+                    <th>Lịch sử xử lý</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="doi-soat-danh-sach"></tbody>
+              </table>
+            </div>
+            <button id="doi-soat-truoc" type="button" class="account-button">Trang trước</button
+            ><button id="doi-soat-sau" type="button" class="account-button">Trang sau</button>
           </section>
           <section id="muc-phim" class="quan-tri-muc" hidden>
             <div class="workspace-toolbar">
               <p id="dem-phim" class="workspace-hint"></p>
-              <button type="button" class="nut" id="them-phim">
-                + Thêm phim
-              </button>
+              <button type="button" class="nut" id="them-phim">+ Thêm phim</button>
             </div>
             <section class="workspace-card">
-              <div
-                class="bang-cuon"
-                tabindex="0"
-                role="region"
-                aria-label="Danh mục phim"
-              >
+              <div class="bang-cuon" tabindex="0" role="region" aria-label="Danh mục phim">
                 <table class="workspace-table">
                   <thead>
                     <tr>
-                      <th scope="col">STT</th><th>Phim</th>
+                      <th scope="col">STT</th>
+                      <th>Phim</th>
                       <th>Thời lượng</th>
                       <th>Phân loại</th>
                       <th>Trạng thái</th>
@@ -428,38 +576,29 @@
                 </table>
               </div>
               <div class="phan-trang">
-                <button id="phim-truoc" class="account-button" type="button">
-                  Trang trước</button
-                ><button id="phim-sau" class="account-button" type="button">
-                  Trang sau
-                </button>
+                <button id="phim-truoc" class="account-button" type="button">Trang trước</button
+                ><button id="phim-sau" class="account-button" type="button">Trang sau</button>
               </div>
             </section>
             <p class="workspace-hint">
-              Phim có lịch chiếu được chuyển sang ngừng chiếu khi xóa. Phim có
-              đơn đang giữ chỗ sẽ được bảo vệ.
+              Phim có lịch chiếu được chuyển sang ngừng chiếu khi xóa. Phim có đơn đang giữ chỗ sẽ
+              được bảo vệ.
             </p>
           </section>
           <section id="muc-suat" class="quan-tri-muc" hidden>
             <header class="workspace-toolbar schedule-heading">
               <h2>Lịch theo phòng</h2>
-              <button type="button" class="nut" id="them-suat">
-                + Thêm suất chiếu
-              </button>
+              <button type="button" class="nut" id="them-suat">+ Thêm suất chiếu</button>
             </header>
             <p id="suat-so" class="workspace-hint"></p>
             <div id="showtime-timeline"></div>
             <section class="workspace-card" id="suat-list-panel">
-              <div
-                class="bang-cuon"
-                tabindex="0"
-                role="region"
-                aria-label="Lịch chiếu"
-              >
+              <div class="bang-cuon" tabindex="0" role="region" aria-label="Lịch chiếu">
                 <table class="workspace-table">
                   <thead>
                     <tr>
-                      <th scope="col">STT</th><th>Phim / phòng</th>
+                      <th scope="col">STT</th>
+                      <th>Phim / phòng</th>
                       <th>Bắt đầu / kết thúc</th>
                       <th>Giá thường / VIP</th>
                       <th>Trạng thái</th>
@@ -470,53 +609,40 @@
                 </table>
               </div>
               <div class="phan-trang">
-                <button id="suat-truoc" class="account-button" type="button">
-                  Trang trước</button
-                ><button id="suat-sau" class="account-button" type="button">
-                  Trang sau
-                </button>
+                <button id="suat-truoc" class="account-button" type="button">Trang trước</button
+                ><button id="suat-sau" class="account-button" type="button">Trang sau</button>
               </div>
             </section>
             <p class="workspace-hint">
-              Sơ đồ ghế cố định theo phòng, không có chức năng chỉnh sửa. Suất
-              đã có vé được bảo vệ khi thay đổi.
+              Sơ đồ ghế cố định theo phòng, không có chức năng chỉnh sửa. Suất đã có vé được bảo vệ
+              khi thay đổi.
             </p>
           </section>
         </div>
       </div>
-      <dialog
-        id="don-hop"
-        class="workspace-dialog"
-        aria-labelledby="don-chi-tiet-tieu-de"
-      >
+      <dialog id="don-hop" class="workspace-dialog" aria-labelledby="don-chi-tiet-tieu-de">
         <form method="dialog" class="workspace-dialog-close">
-          <button class="account-button" aria-label="Đóng chi tiết đơn">
-            ×
-          </button>
+          <button class="account-button" aria-label="Đóng chi tiết đơn">×</button>
         </form>
         <p class="workspace-caption">ĐƠN HÀNG</p>
         <h2 id="don-chi-tiet-tieu-de">Chi tiết đơn</h2>
         <div id="don-chi-tiet"></div>
       </dialog>
-      <dialog
-        id="phim-hop"
-        class="workspace-dialog"
-        aria-labelledby="phim-form-title"
-      >
+      <dialog id="phim-hop" class="workspace-dialog" aria-labelledby="phim-form-title">
         <form method="dialog" class="workspace-dialog-close">
           <button class="account-button" aria-label="Đóng form phim">×</button>
         </form>
         <h2 id="phim-form-title">Thêm phim</h2>
         <form id="phim-form" class="workspace-form">
           <input type="hidden" name="id" />
-          <p class="workspace-hint">Phim đã có vé chỉ sửa được mô tả, diễn viên, poster, đạo diễn và trailer. Có thể bổ sung định dạng còn thiếu nếu phù hợp với lịch chiếu.</p>
+          <p class="workspace-hint">
+            Phim đã có vé chỉ sửa được mô tả, diễn viên, poster, đạo diễn và trailer. Có thể bổ sung
+            định dạng còn thiếu nếu phù hợp với lịch chiếu.
+          </p>
           <fieldset class="ops-fields">
             <legend>Thông tin phim</legend>
-            <label
-              >Tên phim<input name="name" required maxlength="200" /></label
-            ><label
-              >Thể loại<input name="genre" required maxlength="100"
-            /></label>
+            <label>Tên phim<input name="name" required maxlength="200" /></label
+            ><label>Thể loại<input name="genre" required maxlength="100" /></label>
             <div class="workspace-form-row">
               <label
                 >Thời lượng (phút)<input
@@ -536,11 +662,13 @@
                 </select></label
               >
             </div>
-            <label>Định dạng chiếu<select name="format" required>
-              <option value="">Chưa chọn định dạng</option>
-              <option value="2D">2D</option>
-              <option value="3D">3D</option>
-            </select></label>
+            <label
+              >Định dạng chiếu<select name="format" required>
+                <option value="">Chưa chọn định dạng</option>
+                <option value="2D">2D</option>
+                <option value="3D">3D</option>
+              </select></label
+            >
             <label
               >Trạng thái<select name="status">
                 <option value="SAP_CHIEU">Sắp chiếu</option>
@@ -552,11 +680,7 @@
           <fieldset class="ops-fields">
             <legend>Nội dung</legend>
             <label
-              >Mô tả (nội dung)<textarea
-                name="description"
-                maxlength="2000"
-                rows="5"
-              ></textarea>
+              >Mô tả (nội dung)<textarea name="description" maxlength="2000" rows="5"></textarea>
             </label>
             <label>Diễn viên<input name="actors" maxlength="500" /></label>
             <label>Đạo diễn<input name="director" maxlength="200" /></label>
@@ -572,55 +696,77 @@
                 accept="image/jpeg,image/png"
                 aria-describedby="poster-hint"
               />
-              <p id="poster-hint" class="workspace-hint">
-                Chọn ảnh JPG hoặc PNG, tối đa 5 MB.
-              </p>
+              <p id="poster-hint" class="workspace-hint">Chọn ảnh JPG hoặc PNG, tối đa 5 MB.</p>
               <div id="poster-preview" hidden></div>
             </div>
-            <label>Liên kết trailer (HTTPS)<input name="trailerUrl" type="url" maxlength="500" placeholder="https://…" /></label>
+            <label
+              >Liên kết trailer (HTTPS)<input
+                name="trailerUrl"
+                type="url"
+                maxlength="500"
+                placeholder="https://…"
+            /></label>
           </fieldset>
           <p id="phim-form-error" class="loi" role="alert"></p>
           <button type="submit" class="nut">Lưu phim</button>
         </form>
       </dialog>
-      <dialog
-        id="suat-hop"
-        class="workspace-dialog"
-        aria-labelledby="suat-form-title"
-      >
+      <dialog id="suat-hop" class="workspace-dialog" aria-labelledby="suat-form-title">
         <form method="dialog" class="workspace-dialog-close">
-          <button class="account-button" aria-label="Đóng form suất chiếu">
-            ×
-          </button>
+          <button class="account-button" aria-label="Đóng form suất chiếu">×</button>
         </form>
         <h2 id="suat-form-title">Sửa suất chiếu</h2>
         <form id="suat-form" class="workspace-form">
           <input type="hidden" name="id" /><label
             >Phim<select name="movieId" required></select></label
-          ><label
-            >Phòng (sơ đồ ghế cố định)<select name="roomId" required></select
-          ></label>
-          <label>Giờ bắt đầu<input name="startsAt" type="datetime-local" step="1" required /></label>
+          ><label>Phòng (sơ đồ ghế cố định)<select name="roomId" required></select></label>
+          <label
+            >Giờ bắt đầu<input name="startsAt" type="datetime-local" step="1" required
+          /></label>
           <fieldset class="workspace-form">
             <legend>Giá và trạng thái suất hiện tại</legend>
-            <label>Chế độ giá<select name="pricingMode">
-              <option value="MANUAL">Nhập tay cho suất này</option>
-              <option value="POLICY">Lấy bảng giá của phòng</option>
-            </select></label>
+            <label
+              >Chế độ giá<select name="pricingMode">
+                <option value="MANUAL">Nhập tay cho suất này</option>
+                <option value="POLICY">Lấy bảng giá của phòng</option>
+              </select></label
+            >
             <div class="workspace-form-row">
-              <label>Giá ghế thường (VND)<input name="price" type="number" min="0" max="9999999999" step="1" required /></label>
-              <label>Phụ thu VIP mỗi ghế (VND)<input name="vipSurcharge" type="number" min="0" max="9999999999" step="1" value="0" required /></label>
+              <label
+                >Giá ghế thường (VND)<input
+                  name="price"
+                  type="number"
+                  min="0"
+                  max="9999999999"
+                  step="1"
+                  required
+              /></label>
+              <label
+                >Phụ thu VIP mỗi ghế (VND)<input
+                  name="vipSurcharge"
+                  type="number"
+                  min="0"
+                  max="9999999999"
+                  step="1"
+                  value="0"
+                  required
+              /></label>
             </div>
-            <label>Trạng thái<select name="status">
-              <option value="SAP_CHIEU">Sắp chiếu</option>
-              <option value="DANG_CHIEU">Đang chiếu</option>
-              <option value="DA_CHIEU">Đã chiếu</option>
-              <option value="HUY">Hủy</option>
-            </select></label>
-            <p class="workspace-hint">Lưu theo bảng giá phòng sẽ lấy mức giá hiện tại. Vé đã bán giữ giá lúc mua.</p>
+            <label
+              >Trạng thái<select name="status">
+                <option value="SAP_CHIEU">Sắp chiếu</option>
+                <option value="DANG_CHIEU">Đang chiếu</option>
+                <option value="DA_CHIEU">Đã chiếu</option>
+                <option value="HUY">Hủy</option>
+              </select></label
+            >
+            <p class="workspace-hint">
+              Lưu theo bảng giá phòng sẽ lấy mức giá hiện tại. Vé đã bán giữ giá lúc mua.
+            </p>
           </fieldset>
           <p class="workspace-hint">
-            Giờ kết thúc tự tính theo thời lượng phim. Các suất trong cùng phòng cách nhau ít nhất 15 phút để dọn phòng. Thời gian theo Việt Nam.
+            Giờ kết thúc tự tính theo thời lượng phim. Các suất trong cùng phòng cách nhau ít nhất
+            15 phút để dọn phòng. Thời gian theo Việt Nam.
           </p>
           <p id="suat-form-error" class="loi" role="alert"></p>
           <button type="submit" class="nut">Lưu suất chiếu</button>
@@ -629,9 +775,17 @@
       <dialog id="nhieu-suat-hop" class="workspace-dialog" aria-labelledby="nhieu-suat-tieu-de">
         <h2 id="nhieu-suat-tieu-de">Thêm suất chiếu</h2>
         <form id="nhieu-suat-form" class="workspace-form">
-          <label>Phim <select id="nhieu-suat-phim" required></select></label>
-          <p class="workspace-hint">Chọn phòng và ngày để xem giờ còn trống. Lịch gợi ý từ 09:00, tính theo thời lượng phim và 15 phút dọn phòng.</p>
-          <p class="workspace-hint">Mỗi suất ở trạng thái Sắp chiếu và lấy giá theo bảng giá phòng vào ngày chiếu.</p>
+          <label
+            >Phim
+            <select id="nhieu-suat-phim" required></select
+          ></label>
+          <p class="workspace-hint">
+            Chọn phòng và ngày để xem giờ còn trống. Lịch gợi ý từ 09:00, tính theo thời lượng phim
+            và 15 phút dọn phòng.
+          </p>
+          <p class="workspace-hint">
+            Mỗi suất ở trạng thái Sắp chiếu và lấy giá theo bảng giá phòng vào ngày chiếu.
+          </p>
           <div id="nhieu-suat-danh-sach" class="workspace-form"></div>
           <p id="nhieu-suat-loi" class="loi" role="alert"></p>
           <div class="order-actions">
@@ -644,44 +798,65 @@
           <fieldset class="workspace-form">
             <legend></legend>
             <div class="workspace-form-row">
-              <label>Phòng <select data-truong="phong" required></select></label>
+              <label
+                >Phòng
+                <select data-truong="phong" required></select
+              ></label>
               <label>Ngày chiếu <input type="date" data-truong="ngay" required /></label>
             </div>
-            <label>Giờ còn trống <select data-truong="gio" required></select></label>
+            <label
+              >Giờ còn trống
+              <select data-truong="gio" required></select
+            ></label>
             <p class="workspace-hint" data-truong="trang-thai" role="status"></p>
-            <button type="button" class="account-button" data-truong="tai-gio">Cập nhật giờ trống</button>
+            <button type="button" class="account-button" data-truong="tai-gio">
+              Cập nhật giờ trống
+            </button>
             <button type="button" class="account-button" data-truong="xoa">Xóa dòng</button>
           </fieldset>
         </template>
       </dialog>
       <dialog id="doi-soat-hop" class="workspace-dialog" aria-labelledby="doi-soat-tieu-de">
         <h2 id="doi-soat-tieu-de">Ghi nhận kết quả đối soát</h2>
-        <p>Chỉ xác nhận đã hoàn sau khi đối chiếu giao dịch hoàn ngoài hệ thống. Thao tác này không chuyển tiền và không cấp vé.</p>
+        <p>
+          Chỉ xác nhận đã hoàn sau khi đối chiếu giao dịch hoàn ngoài hệ thống. Thao tác này không
+          chuyển tiền và không cấp vé.
+        </p>
         <form id="doi-soat-xu-ly" class="workspace-form">
           <input name="id" type="hidden" />
-          <label>Kết quả<select name="status"><option value="DA_XU_LY">Đã xử lý, không hoàn</option><option value="DA_HOAN_TIEN">Đã hoàn tiền ngoài hệ thống</option></select></label>
+          <label
+            >Kết quả<select name="status">
+              <option value="DA_XU_LY">Đã xử lý, không hoàn</option>
+              <option value="DA_HOAN_TIEN">Đã hoàn tiền ngoài hệ thống</option>
+            </select></label
+          >
           <label>Ghi chú / lý do<textarea name="note" maxlength="500" required></textarea></label>
-          <label>Số tiền hoàn (VND, nếu hoàn)<input name="amount" type="number" min="1" step="1" /></label>
+          <label
+            >Số tiền hoàn (VND, nếu hoàn)<input name="amount" type="number" min="1" step="1"
+          /></label>
           <label>Mã tham chiếu hoàn (nếu hoàn)<input name="reference" maxlength="100" /></label>
-          <label>Chứng từ hoàn thực tế (PNG, JPEG, PDF; tối đa 5 MB)<input name="evidence" type="file" accept="image/png,image/jpeg,application/pdf" /></label>
-          <label><input name="confirmed" type="checkbox" required /> Tôi đã đối chiếu và xác nhận kết quả thực tế</label>
+          <label
+            >Chứng từ hoàn thực tế (PNG, JPEG, PDF; tối đa 5 MB)<input
+              name="evidence"
+              type="file"
+              accept="image/png,image/jpeg,application/pdf"
+          /></label>
+          <label
+            ><input name="confirmed" type="checkbox" required /> Tôi đã đối chiếu và xác nhận kết
+            quả thực tế</label
+          >
           <p id="doi-soat-xu-ly-loi" class="loi" role="alert"></p>
-          <button type="submit" class="nut">Ghi nhận</button><button id="doi-soat-dong" type="button" class="account-button">Đóng</button>
+          <button type="submit" class="nut">Ghi nhận</button
+          ><button id="doi-soat-dong" type="button" class="account-button">Đóng</button>
         </form>
       </dialog>
-      <dialog
-        id="confirm-hop"
-        class="workspace-dialog"
-        aria-labelledby="confirm-title"
-      >
+      <dialog id="confirm-hop" class="workspace-dialog" aria-labelledby="confirm-title">
         <h2 id="confirm-title">Xác nhận xóa</h2>
         <p id="confirm-message"></p>
         <p id="confirm-error" class="loi" role="alert"></p>
         <div class="order-actions">
           <button id="confirm-delete" class="nut" type="button">Xác nhận</button
-          ><button class="account-button" type="button" id="confirm-cancel">
-            Quay lại
-          </button>
+          ><button class="account-button" type="button" id="confirm-cancel">Quay lại</button>
         </div>
       </dialog>
     </main>

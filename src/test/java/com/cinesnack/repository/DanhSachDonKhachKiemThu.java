@@ -1,0 +1,59 @@
+package com.cinesnack.repository;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cinesnack.booking.repository.KhoDonHang;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+class DanhSachDonKhachKiemThu {
+
+    @Test
+    void chiLietKeDonTrongPhienTheoThuTuGiamDanVaPhanTrangTaiCoSoDuLieu() {
+        var truyVan = new JdbcTemplate(
+            new DriverManagerDataSource("jdbc:h2:mem:guest_order_list;DB_CLOSE_DELAY=-1", "sa", "")
+        );
+        truyVan.execute("DROP ALL OBJECTS");
+        truyVan.execute(
+            "CREATE TABLE DON_HANG(don_hang_id BIGINT PRIMARY KEY, nguoi_dung_id BIGINT, ma_don_hang VARCHAR(30), email_nhan_ve VARCHAR(150), tong_tien DECIMAL(12,2), trang_thai VARCHAR(20), het_han_luc TIMESTAMP, tao_luc TIMESTAMP, ma_giam_gia VARCHAR(32), tien_giam DECIMAL(12,2) DEFAULT 0)"
+        );
+        truyVan.update(
+            "INSERT INTO DON_HANG(don_hang_id,nguoi_dung_id,ma_don_hang,email_nhan_ve,tong_tien,trang_thai,het_han_luc,tao_luc) VALUES(1,NULL,'GUEST1','guest@example.com',10,'HUY',NULL,NULL)"
+        );
+        truyVan.update(
+            "INSERT INTO DON_HANG(don_hang_id,nguoi_dung_id,ma_don_hang,email_nhan_ve,tong_tien,trang_thai,het_han_luc,tao_luc) VALUES(2,NULL,'GUEST2','guest@example.com',20,'HUY',NULL,NULL)"
+        );
+        truyVan.update(
+            "INSERT INTO DON_HANG(don_hang_id,nguoi_dung_id,ma_don_hang,email_nhan_ve,tong_tien,trang_thai,het_han_luc,tao_luc) VALUES(3,7,'USER1','user@example.com',30,'HUY',NULL,NULL)"
+        );
+        truyVan.update(
+            "INSERT INTO DON_HANG(don_hang_id,nguoi_dung_id,ma_don_hang,email_nhan_ve,tong_tien,trang_thai,het_han_luc,tao_luc) VALUES(4,NULL,'OTHER','other@example.com',40,'HUY',NULL,NULL)"
+        );
+
+        var trang = new KhoDonHang(truyVan).layDanhSachKhach(
+            Set.of("GUEST1", "GUEST2", "USER1"),
+            0,
+            1
+        );
+
+        assertEquals(1, trang.size());
+        assertEquals("GUEST2", trang.get(0).ma());
+        assertEquals(
+            "GUEST1",
+            new KhoDonHang(truyVan)
+                .layDanhSachKhach(Set.of("GUEST1", "GUEST2", "USER1"), 1, 1)
+                .get(0)
+                .ma()
+        );
+    }
+
+    @Test
+    void phienKhachRongKhongTraDon() {
+        var truyVan = new JdbcTemplate(
+            new DriverManagerDataSource("jdbc:h2:mem:guest_order_empty;DB_CLOSE_DELAY=-1", "sa", "")
+        );
+        assertTrue(new KhoDonHang(truyVan).layDanhSachKhach(Set.of(), 0, 20).isEmpty());
+    }
+}

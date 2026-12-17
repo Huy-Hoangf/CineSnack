@@ -23,11 +23,7 @@
     <script src="../assets/js/account-header.js" defer></script>
     <script src="../assets/js/authentication.js?v=9" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link
-      rel="stylesheet"
-      href="../assets/css/shared-theme.css?v=6"
-      media="screen"
-    />
+    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=6" media="screen" />
     <link rel="stylesheet" href="../assets/css/checkout-layout.css" media="screen" />
     <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
   </head>
@@ -51,7 +47,13 @@
         <div class="header-tools">
           <details class="mobile-navigation">
             <summary aria-label="Điều hướng">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
@@ -62,15 +64,19 @@
             </nav>
           </details>
           <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
           <div class="account-actions">
-            <a class="account-login" href="authentication.html?mode=login"
-              >Đăng nhập</a
-            >
+            <a class="account-login" href="authentication.html?mode=login">Đăng nhập</a>
             <a class="nut" href="orders.html">Đơn của tôi</a>
           </div>
         </div>
@@ -79,9 +85,7 @@
 
     <main id="noi-dung" class="ung-dung-chinh" tabindex="-1">
       <noscript
-        ><p class="thong-bao bao">
-          Bạn cần bật JavaScript để xem phim và đặt vé.
-        </p></noscript
+        ><p class="thong-bao bao">Bạn cần bật JavaScript để xem phim và đặt vé.</p></noscript
       >
       <section class="trang-mo-dau">
         <div class="bao">
@@ -95,24 +99,18 @@
       </section>
       <ol class="tien-trinh-buoc bao" aria-label="Tiến trình đặt vé">
         <li class="xong"><span aria-hidden="true">✓</span>Chọn ghế</li>
-        <li class="hien-tai" aria-current="step">
-          <span>2</span>Thanh toán
-        </li>
+        <li class="hien-tai" aria-current="step"><span>2</span>Thanh toán</li>
         <li class=""><span>3</span>Hoàn tất</li>
       </ol>
       <div class="bao trong-trang-thai khung" id="trong-thanh-toan" hidden>
         <span class="trong-bieu-tuong" aria-hidden="true">◇</span>
         <h2>Bạn chưa có đơn đặt vé</h2>
-        <p>
-          Đơn chưa được tạo hoặc không còn hợp lệ. Hãy chọn lại phim và ghế.
-        </p>
+        <p>Đơn chưa được tạo hoặc không còn hợp lệ. Hãy chọn lại phim và ghế.</p>
         <a class="nut" href="booking.html">Chọn phim & ghế</a>
       </div>
       <div class="bao dat-ve-bo-cuc" id="thanh-toan-noi-dung" hidden>
         <form class="checkout-form" id="thanh-toan-bieu-mau">
-          <p id="counter-total" class="ops-total" hidden>
-            Tổng tiền cần thu <strong></strong>
-          </p>
+          <p id="counter-total" class="ops-total" hidden>Tổng tiền cần thu <strong></strong></p>
           <section class="khung checkout-contact">
             <h2>Thông tin nhận vé</h2>
             <label class="o-nhan" id="khach-email-label" for="khach-email"
@@ -126,29 +124,14 @@
               autocomplete="email"
               required
             />
-            <p class="goi-y" id="khach-email-help">
-              Email được lưu cùng đơn hàng để tra cứu.
-            </p>
-            <fieldset
-              class="checkout-discount"
-              id="checkout-discount"
-              hidden
-            >
+            <p class="goi-y" id="khach-email-help">Email được lưu cùng đơn hàng để tra cứu.</p>
+            <fieldset class="checkout-discount" id="checkout-discount" hidden>
               <legend>Mã giảm giá</legend>
               <label class="o-nhan" for="discount-code">Nhập mã ưu đãi</label>
               <div class="discount-controls">
-                <input
-                  id="discount-code"
-                  type="text"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button type="button" id="discount-apply" class="nut phu">
-                  Áp dụng
-                </button>
-                <button type="button" id="discount-remove" class="nut phu" hidden>
-                  Gỡ mã
-                </button>
+                <input id="discount-code" type="text" autocomplete="off" spellcheck="false" />
+                <button type="button" id="discount-apply" class="nut phu">Áp dụng</button>
+                <button type="button" id="discount-remove" class="nut phu" hidden>Gỡ mã</button>
               </div>
               <p id="discount-status" role="status"></p>
             </fieldset>
@@ -156,35 +139,27 @@
           <section class="khung checkout-method">
             <h2>Phương thức thanh toán</h2>
             <div class="checkout-method-label">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM19 15h2v6h-6v-2" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM19 15h2v6h-6v-2" />
+              </svg>
               <h3 id="checkout-payment-title">Thanh toán QR qua VietQR</h3>
             </div>
             <p id="checkout-payment-note">
-              Sau khi tạo đơn, quét QR và chuyển đúng số tiền. Nhân viên sẽ đối
-              chiếu và xác nhận thanh toán.
+              Sau khi tạo đơn, quét QR và chuyển đúng số tiền. Nhân viên sẽ đối chiếu và xác nhận
+              thanh toán.
             </p>
             <fieldset id="checkout-staff-method" hidden>
               <legend>Phương thức thanh toán tại quầy</legend>
               <label
-                ><input
-                  type="radio"
-                  name="paymentMethod"
-                  value="cash"
-                  checked
-                />
-                Tiền mặt</label
+                ><input type="radio" name="paymentMethod" value="cash" checked /> Tiền mặt</label
               >
               <label
-                ><input type="radio" name="paymentMethod" value="transfer" />
-                Chuyển khoản</label
+                ><input type="radio" name="paymentMethod" value="transfer" /> Chuyển khoản</label
               >
             </fieldset>
           </section>
           <section class="khung xac-nhan-khung checkout-confirm">
-            <details
-              class="xac-nhan-tom-tat"
-              aria-labelledby="xac-nhan-tieu-de"
-            >
+            <details class="xac-nhan-tom-tat" aria-labelledby="xac-nhan-tieu-de">
               <summary id="xac-nhan-tieu-de">Kiểm tra lựa chọn</summary>
               <dl>
                 <div>
@@ -204,9 +179,7 @@
                   <dd id="xac-nhan-tong"></dd>
                 </div>
               </dl>
-              <a id="xac-nhan-sua" class="chu-lien-ket" href="booking.html"
-                >Chỉnh sửa lựa chọn</a
-              >
+              <a id="xac-nhan-sua" class="chu-lien-ket" href="booking.html">Chỉnh sửa lựa chọn</a>
             </details>
             <label class="nhan-dong-y"
               ><input type="checkbox" id="mau-dong-y" required /><span
@@ -226,12 +199,7 @@
           <aside class="khung don-tom-tat checkout-summary" aria-label="Thông tin đơn hàng">
             <h2>Thông tin đơn hàng</h2>
             <div class="tom-tat-phim">
-              <img
-                id="tom-tat-anh"
-                alt=""
-                width="80"
-                height="120"
-              />
+              <img id="tom-tat-anh" alt="" width="80" height="120" />
               <div>
                 <h2 id="tom-tat-tieu-de">Thông tin lựa chọn</h2>
               </div>
@@ -264,16 +232,13 @@
             </dl>
             <div class="tom-tat-tong">
               <span>Tổng thanh toán</span
-              ><strong id="tom-tat-tong" aria-live="polite" aria-atomic="true"
-                >0 ₫</strong
-              >
+              ><strong id="tom-tat-tong" aria-live="polite" aria-atomic="true">0 ₫</strong>
             </div>
             <a class="chu-lien-ket sua-dat-ve" href="booking.html" id="sua-dat-ve"
               >← Chỉnh sửa ghế & combo</a
             >
             <p class="tom-tat-ghi-chu">
-              Lựa chọn chưa được giữ chỗ. Ghế chỉ được giữ sau khi tạo đơn thành
-              công.
+              Lựa chọn chưa được giữ chỗ. Ghế chỉ được giữ sau khi tạo đơn thành công.
             </p>
             <div class="checkout-submit">
               <button type="submit" class="nut rong">Tiếp tục thanh toán</button>
@@ -288,18 +253,12 @@
     </main>
     <footer class="web-chan">
       <div class="bao chan-trong">
-        <a class="thuong-hieu chan-thuong-hieu" href="index.html"
-          >Cine<span>Snack</span></a
-        >
+        <a class="thuong-hieu chan-thuong-hieu" href="index.html">Cine<span>Snack</span></a>
         <p>Hẹn nhau ở rạp. Vui trọn từng khoảnh khắc.</p>
         <a href="admin.html">Quản trị</a><span>© CineSnack 2026</span>
       </div>
     </footer>
-    <dialog
-      id="checkout-qr-dialog"
-      class="checkout-qr-dialog"
-      aria-labelledby="checkout-qr-title"
-    >
+    <dialog id="checkout-qr-dialog" class="checkout-qr-dialog" aria-labelledby="checkout-qr-title">
       <form method="dialog" class="checkout-qr-close">
         <button type="submit" aria-label="Đóng mã QR" autofocus>×</button>
       </form>
@@ -355,14 +314,10 @@
       <p id="checkout-qr-action-status" role="status"></p>
       <p id="checkout-qr-error" class="loi" role="alert"></p>
       <p id="checkout-qr-note">
-        Chuyển đúng số tiền và nội dung trước khi hết hạn giữ chỗ. Nhân viên sẽ
-        đối chiếu giao dịch.
+        Chuyển đúng số tiền và nội dung trước khi hết hạn giữ chỗ. Nhân viên sẽ đối chiếu giao dịch.
       </p>
       <div class="checkout-qr-actions">
-        <a
-          id="checkout-order-link"
-          class="nut checkout-order-action"
-          href="orders.html"
+        <a id="checkout-order-link" class="nut checkout-order-action" href="orders.html"
           >Xem trạng thái đơn</a
         >
         <a id="checkout-download-qr" class="nut phu" hidden>Tải ảnh QR</a>
@@ -376,13 +331,9 @@
     >
       <p class="welcome-brand">CineSnack</p>
       <h2 id="tieu-de-chao">Hẹn nhau ở rạp!</h2>
-      <p id="mo-ta-chao">
-        Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.
-      </p>
+      <p id="mo-ta-chao">Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.</p>
       <div class="welcome-actions">
-        <a class="nut" href="authentication.html?mode=login" autofocus
-          >Đăng nhập</a
-        >
+        <a class="nut" href="authentication.html?mode=login" autofocus>Đăng nhập</a>
         <a class="account-login" href="orders.html">Đơn của tôi</a>
         <button id="tiep-tuc-khach" class="guest-button" type="button">
           Tiếp tục với tư cách khách (Guest)

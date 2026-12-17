@@ -9,10 +9,7 @@
       const oNhap = document.getElementById(nut.dataset.hienMatKhau);
       const hien = oNhap.type === "password";
       oNhap.type = hien ? "text" : "password";
-      nut.setAttribute(
-        "aria-label",
-        (hien ? "Ẩn " : "Hiện ") + nut.dataset.nhanMatKhau,
-      );
+      nut.setAttribute("aria-label", (hien ? "Ẩn " : "Hiện ") + nut.dataset.nhanMatKhau);
       nut.setAttribute("aria-pressed", String(hien));
     });
   });
@@ -41,9 +38,7 @@
   if (khach && duongDan) {
     if (
       duongDan.origin === location.origin &&
-      /^\/html\/(booking|checkout|orders|movies|index)\.html$/.test(
-        duongDan.pathname,
-      )
+      /^\/html\/(booking|checkout|orders|movies|index)\.html$/.test(duongDan.pathname)
     )
       khach.href = duongDan.pathname + duongDan.search;
   }
@@ -53,19 +48,13 @@
     if (!duongDan) return trangMacDinh;
     const duocPhep =
       (taiKhoan.role === "NHAN_VIEN" &&
-        /^\/html\/(admin|booking|checkout|theater)\.html$/.test(
-          duongDan.pathname,
-        ) &&
+        /^\/html\/(admin|booking|checkout|theater)\.html$/.test(duongDan.pathname) &&
         (duongDan.pathname !== "/html/checkout.html" ||
           duongDan.searchParams.get("mode") === "counter")) ||
       (taiKhoan.role === "QUAN_TRI" &&
-        /^\/html\/(admin|theater|booking|movies)\.html$/.test(
-          duongDan.pathname,
-        )) ||
+        /^\/html\/(admin|theater|booking|movies)\.html$/.test(duongDan.pathname)) ||
       (!nhanVien &&
-        /^\/html\/(booking|checkout|orders|movies|index)\.html$/.test(
-          duongDan.pathname,
-        ));
+        /^\/html\/(booking|checkout|orders|movies|index)\.html$/.test(duongDan.pathname));
     return duongDan.origin === location.origin && duocPhep
       ? duongDan.pathname + duongDan.search
       : trangMacDinh;
@@ -101,10 +90,7 @@
     const matKhau = document.querySelector("#mat-khau");
     if (tieuDe) tieuDe.textContent = dangKy ? "Đăng ký" : "Đăng nhập";
     const ghiChuCheDo = document.querySelector("[data-auth-mode-note]");
-    if (ghiChuCheDo)
-      ghiChuCheDo.textContent = dangKy
-        ? "Đã có tài khoản?"
-        : "Chưa có tài khoản?";
+    if (ghiChuCheDo) ghiChuCheDo.textContent = dangKy ? "Đã có tài khoản?" : "Chưa có tài khoản?";
     if (moTa)
       moTa.textContent = dangKy
         ? "Tạo tài khoản khách hàng CineSnack."
@@ -144,14 +130,12 @@
         thongDiep.textContent = "Đăng ký thành công. Vui lòng đăng nhập.";
         thongDiep.focus();
       } catch (suCo) {
-        thongDiep.textContent =
-          suCo.status === 409 ? "Email đã được sử dụng." : suCo.message;
+        thongDiep.textContent = suCo.status === 409 ? "Email đã được sử dụng." : suCo.message;
         thongDiep.focus();
       } finally {
         nutDangNhap.disabled = false;
         nutDangNhap.removeAttribute("aria-busy");
-        nutDangNhap.textContent =
-          cheDo === "register" ? "Đăng ký" : "Đăng nhập";
+        nutDangNhap.textContent = cheDo === "register" ? "Đăng ký" : "Đăng nhập";
       }
       return;
     }
@@ -170,9 +154,7 @@
       // Dat lai trang thai popup cho phien dang nhap moi
       if (taiKhoan?.role === "KHACH_HANG") {
         try {
-          sessionStorage.removeItem(
-            "cinesnack-thong-bao-da-hien:" + taiKhoan.id,
-          );
+          sessionStorage.removeItem("cinesnack-thong-bao-da-hien:" + taiKhoan.id);
         } catch (loi) {
           console.warn("Không đặt lại được trạng thái thông báo", loi);
         }

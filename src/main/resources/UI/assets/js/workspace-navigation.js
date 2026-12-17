@@ -5,8 +5,16 @@ window.CineSnackWorkspace = (() => {
     { id: "baocao", label: "Tổng quan", role: "QUAN_TRI" },
     { id: "don", label: "Đơn hàng" },
     { id: "doisoat", label: "Đối soát SePay", role: "QUAN_TRI" },
+    { id: "hoantien", label: "Hoàn tiền", role: "QUAN_TRI" },
+    { id: "thanhvien", label: "Hạng thành viên", role: "QUAN_TRI" },
+    { id: "nhatky", label: "Nhật ký quản trị", role: "QUAN_TRI" },
     { id: "xem-lich", label: "Xem lịch & ghế", role: "NHAN_VIEN", href: "booking.html" },
-    { id: "ban-tai-quay", label: "Tạo đơn tại quầy", role: "NHAN_VIEN", href: "booking.html?mode=counter" },
+    {
+      id: "ban-tai-quay",
+      label: "Tạo đơn tại quầy",
+      role: "NHAN_VIEN",
+      href: "booking.html?mode=counter",
+    },
     { id: "ve", label: "Nhận vé / Soát vé", role: "NHAN_VIEN", href: "theater.html#check-in" },
     { id: "giao", label: "Giao bắp nước" },
     { id: "phong", label: "Phòng & ghế", role: "QUAN_TRI", href: "theater.html" },
@@ -17,22 +25,24 @@ window.CineSnackWorkspace = (() => {
     { id: "nhanvien", label: "Nhân sự", role: "QUAN_TRI" },
   ];
   function hienThi(dieuHuong, vaiTro, trongQuanTri = false) {
-    const lienKet = cacMuc.filter((muc) => !muc.role || muc.role === vaiTro).map((muc) => {
-      const laMuc = trongQuanTri && !muc.href;
-      const lienKet = document.createElement(laMuc ? "button" : "a");
-      lienKet.className = "workspace-nav";
-      lienKet.dataset.workspaceItem = muc.id;
-      lienKet.textContent = muc.label;
-      if (laMuc) {
-        lienKet.type = "button";
-        lienKet.dataset.muc = muc.id;
-        lienKet.setAttribute("aria-controls", "muc-" + muc.id);
-        lienKet.setAttribute("aria-pressed", "false");
-      } else {
-        lienKet.href = muc.href || "admin.html?muc=" + muc.id;
-      }
-      return lienKet;
-    });
+    const lienKet = cacMuc
+      .filter((muc) => !muc.role || muc.role === vaiTro)
+      .map((muc) => {
+        const laMuc = trongQuanTri && !muc.href;
+        const lienKet = document.createElement(laMuc ? "button" : "a");
+        lienKet.className = "workspace-nav";
+        lienKet.dataset.workspaceItem = muc.id;
+        lienKet.textContent = muc.label;
+        if (laMuc) {
+          lienKet.type = "button";
+          lienKet.dataset.muc = muc.id;
+          lienKet.setAttribute("aria-controls", "muc-" + muc.id);
+          lienKet.setAttribute("aria-pressed", "false");
+        } else {
+          lienKet.href = muc.href || "admin.html?muc=" + muc.id;
+        }
+        return lienKet;
+      });
     dieuHuong.replaceChildren(...lienKet);
   }
   function gan(vaiTro, hienTai) {
@@ -80,4 +90,3 @@ window.CineSnackWorkspace = (() => {
   }
   return { render: hienThi, attach: gan };
 })();
-

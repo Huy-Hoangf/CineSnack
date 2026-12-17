@@ -45,7 +45,13 @@
         <div class="header-tools">
           <details class="mobile-navigation">
             <summary aria-label="Điều hướng">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
@@ -56,15 +62,19 @@
             </nav>
           </details>
           <a class="chu-tim-phim" href="movies.html#tim-phim" aria-label="Tìm phim">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
           <div class="account-actions">
-            <a class="account-login" href="authentication.html?mode=login"
-              >Đăng nhập</a
-            >
+            <a class="account-login" href="authentication.html?mode=login">Đăng nhập</a>
             <a class="nut" href="orders.html">Đơn của tôi</a>
           </div>
         </div>
@@ -73,15 +83,12 @@
 
     <main id="noi-dung" class="ung-dung-chinh" tabindex="-1">
       <noscript
-        ><p class="thong-bao bao">
-          Bạn cần bật JavaScript để xem phim và đặt vé.
-        </p></noscript
+        ><p class="thong-bao bao">Bạn cần bật JavaScript để xem phim và đặt vé.</p></noscript
       >
       <section class="trang-mo-dau">
         <div class="bao">
           <nav class="duong-dan" aria-label="Đường dẫn">
-            <a href="index.html">Trang chủ</a><span aria-hidden="true">/</span
-            ><span>Đặt vé</span>
+            <a href="index.html">Trang chủ</a><span aria-hidden="true">/</span><span>Đặt vé</span>
           </nav>
           <h1>Đặt vé</h1>
           <p>Chọn phim, suất chiếu và ghế.</p>
@@ -89,12 +96,12 @@
       </section>
       <div id="booking-view-note" class="bao thong-bao" hidden>
         <p>Chế độ xem lịch và ghế. Tài khoản vận hành không đặt vé online.</p>
-        <a id="counter-booking-link" class="nut" href="booking.html?mode=counter" hidden>Bán vé tại quầy</a>
+        <a id="counter-booking-link" class="nut" href="booking.html?mode=counter" hidden
+          >Bán vé tại quầy</a
+        >
       </div>
       <ol class="tien-trinh-buoc bao" aria-label="Tiến trình đặt vé">
-        <li class="hien-tai" aria-current="step">
-          <span>1</span>Chọn ghế
-        </li>
+        <li class="hien-tai" aria-current="step"><span>1</span>Chọn ghế</li>
         <li class=""><span>2</span>Thanh toán</li>
         <li class=""><span>3</span>Hoàn tất</li>
       </ol>
@@ -124,25 +131,15 @@
             <fieldset class="chon-nhom">
               <legend>Ngày chiếu</legend>
               <p class="goi-y">Đặt vé trước giờ chiếu tối đa 7 ngày.</p>
-              <div
-                class="chon-ngay-dieu-huong"
-                id="chon-ngay-dieu-huong"
-                hidden
-              >
-                <button type="button" id="ngay-truoc" class="nut phu">
-                  Tuần trước
-                </button>
+              <div class="chon-ngay-dieu-huong" id="chon-ngay-dieu-huong" hidden>
+                <button type="button" id="ngay-truoc" class="nut phu">Tuần trước</button>
                 <span id="ngay-khoang" role="status"></span>
-                <button type="button" id="ngay-sau" class="nut phu">
-                  Tuần sau
-                </button>
+                <button type="button" id="ngay-sau" class="nut phu">Tuần sau</button>
               </div>
               <div class="chon-ngay" id="chon-ngay"></div>
             </fieldset>
             <fieldset class="chon-nhom">
-              <legend>
-                Suất chiếu <span class="goi-y">· Phòng theo suất chiếu</span>
-              </legend>
+              <legend>Suất chiếu <span class="goi-y">· Phòng theo suất chiếu</span></legend>
               <div class="chon-gio" id="chon-gio"></div>
             </fieldset>
             <p id="booking-room" class="booking-room" hidden></p>
@@ -175,9 +172,7 @@
                   </div>
                 </div>
               </div>
-              <p class="goi-y" id="ghe-goi-y-cuon" hidden>
-                Vuốt hoặc cuộn ngang để xem thêm ghế.
-              </p>
+              <p class="goi-y" id="ghe-goi-y-cuon" hidden>Vuốt hoặc cuộn ngang để xem thêm ghế.</p>
               <div class="ghe-chu-thich">
                 <span><i class="chu-thich-ghe" aria-hidden="true"></i>Thường</span>
                 <span><i class="chu-thich-ghe vip" aria-hidden="true"></i>VIP</span>
@@ -186,7 +181,9 @@
                 <span><i class="chu-thich-ghe da-dat" aria-hidden="true"></i>Không còn trống</span>
               </div>
             </div>
-            <button type="button" class="chu-lien-ket booking-clear" id="ghe-bo-chon" hidden>Bỏ chọn tất cả ghế</button>
+            <button type="button" class="chu-lien-ket booking-clear" id="ghe-bo-chon" hidden>
+              Bỏ chọn tất cả ghế
+            </button>
             <p class="loi" id="ghe-loi" role="alert"></p>
             <button type="button" class="nut phu" id="ghe-thu-lai" hidden>Thử tải ghế lại</button>
           </section>
@@ -225,17 +222,14 @@
           </section>
           <div class="tom-tat-tong">
             <span>Tổng thanh toán</span
-            ><strong id="tom-tat-tong" aria-live="polite" aria-atomic="true"
-              >0 ₫</strong
-            >
+            ><strong id="tom-tat-tong" aria-live="polite" aria-atomic="true">0 ₫</strong>
           </div>
           <button class="nut rong" type="button" id="tiep-dat-ve" disabled>
             Tiếp tục thanh toán <span aria-hidden="true">↗</span>
           </button>
           <p class="goi-y" id="tiep-goi-y">Chọn ít nhất 1 ghế để tiếp tục.</p>
           <p class="tom-tat-ghi-chu">
-            Lựa chọn chưa được giữ chỗ. Ghế chỉ được giữ sau khi tạo đơn thành
-            công.
+            Lựa chọn chưa được giữ chỗ. Ghế chỉ được giữ sau khi tạo đơn thành công.
           </p>
         </aside>
       </div>
@@ -244,16 +238,12 @@
           <span id="di-dong-so-ghe">Chưa chọn ghế</span
           ><strong id="di-dong-tong" aria-live="polite">0 ₫</strong>
         </div>
-        <button type="button" class="nut" id="di-dong-tiep" disabled>
-          Tiếp tục
-        </button>
+        <button type="button" class="nut" id="di-dong-tiep" disabled>Tiếp tục</button>
       </div>
     </main>
     <footer class="web-chan">
       <div class="bao chan-trong">
-        <a class="thuong-hieu chan-thuong-hieu" href="index.html"
-          >Cine<span>Snack</span></a
-        >
+        <a class="thuong-hieu chan-thuong-hieu" href="index.html">Cine<span>Snack</span></a>
         <p>Hẹn nhau ở rạp. Vui trọn từng khoảnh khắc.</p>
         <a href="admin.html">Quản trị</a><span>© CineSnack 2026</span>
       </div>
@@ -266,13 +256,9 @@
     >
       <p class="welcome-brand">CineSnack</p>
       <h2 id="tieu-de-chao">Hẹn nhau ở rạp!</h2>
-      <p id="mo-ta-chao">
-        Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.
-      </p>
+      <p id="mo-ta-chao">Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.</p>
       <div class="welcome-actions">
-        <a class="nut" href="authentication.html?mode=login" autofocus
-          >Đăng nhập</a
-        >
+        <a class="nut" href="authentication.html?mode=login" autofocus>Đăng nhập</a>
         <a class="account-login" href="orders.html">Đơn của tôi</a>
         <button id="tiep-tuc-khach" class="guest-button" type="button">
           Tiếp tục với tư cách khách (Guest)
