@@ -56,20 +56,110 @@ public class KhoDonHang {
 
     public record YeuCauDaTao(DonHang donHang, String dauVanTay) {}
 
-    public YeuCauDaTao timYeuCauDaKhoa(String phamVi, String maYeuCau) {
-        // HOLDLOCK also protects an absent scope/key until the enclosing create transaction commits.
-        // The filtered unique index remains the final guard; never retry a failed money transaction blindly.
-        var ds = truyVan.query(
+    public YeuCauDaTao timYeuCauDaKhoa(
+        String phamVi,
+        String maYeuCau
+    ) {
+        if (!org.springframework.transaction.support
+                .TransactionSynchronizationManager
+                .isActualTransactionActive()) {
+            throw new IllegalStateException(
+                "Kiểm tra mã yêu cầu phải nằm trong transaction."
+            );
+        }
+
+        if (phamVi == null || phamVi.isBlank()
+                || phamVi.length() > 80
+                || maYeuCau == null
+                || !maYeuCau.matches("[A-Za-z0-9_-]{1,64}")) {
+            throw new IllegalArgumentException(
+                "Phạm vi hoặc mã yêu cầu không hợp lệ."
+            );
+        }
+
+        // Đọc thông thường, không giữ khóa phạm vi trên bảng đơn hàng.
+        var donCu = timYeuCauDaTao(phamVi, maYeuCau);
+
+        if (donCu != null) {
+            return donCu;
+        }
+
+        // Tuần tự hóa việc tạo đơn trong cùng phạm vi.
+        // Khóa được giải phóng khi transaction kết thúc.
+        String taiNguyen = "CineSnack:TaoDon:"
+            + phamVi.toUpperCase(java.util.Locale.ROOT);
+
+        Integer ketQua = truyVan.execute(
+            (org.springframework.jdbc.core.ConnectionCallback<Integer>)
+                ketNoi -> {
+                    if (ketNoi.getAutoCommit()) {
+                        throw new IllegalStateException(
+                            "Kết nối tạo đơn chưa có transaction."
+                        );
+                    }
+
+                    try (var lenh = ketNoi.prepareCall(
+                        "{? = call sys.sp_getapplock(?, ?, ?, ?, ?)}"
+                    )) {
+                        lenh.registerOutParameter(
+                            1, java.sql.Types.INTEGER
+                        );
+
+                        lenh.setString(2, taiNguyen);
+                        lenh.setString(3, "Exclusive");
+                        lenh.setString(4, "Transaction");
+                        lenh.setInt(5, 10000);
+                        lenh.setString(6, "public");
+
+                        lenh.execute();
+
+                        return lenh.getInt(1);
+                    }
+                }
+        );
+
+        if (ketQua == null || ketQua < 0) {
+            if (Integer.valueOf(-1).equals(ketQua)) {
+                throw new org.springframework.web.server
+                    .ResponseStatusException(
+                        org.springframework.http.HttpStatus.CONFLICT,
+                        "Yêu cầu tạo đơn đang được xử lý. "
+                            + "Vui lòng thử lại với cùng mã yêu cầu."
+                    );
+            }
+
+            throw new IllegalStateException(
+                "Không lấy được khóa tạo đơn: " + ketQua
+            );
+        }
+
+        // Kiểm tra lại sau khi lấy khóa để tránh tạo đơn trùng.
+        return timYeuCauDaTao(phamVi, maYeuCau);
+    }
+
+    private YeuCauDaTao timYeuCauDaTao(
+        String phamVi,
+        String maYeuCau
+    ) {
+        var danhSach = truyVan.query(
             """
-            SELECT * FROM DON_HANG WITH (UPDLOCK,HOLDLOCK)
-            WHERE pham_vi_yeu_cau=? AND ma_yeu_cau=?
+            SELECT *
+            FROM DON_HANG
+            WHERE pham_vi_yeu_cau = CONVERT(VARCHAR(80), ?)
+              AND ma_yeu_cau = CONVERT(VARCHAR(64), ?)
+              AND ma_yeu_cau IS NOT NULL
             """,
-            (dong, viTri) ->
-                new YeuCauDaTao(docDonHang(dong), dong.getString("dau_van_tay_yeu_cau")),
+            (dong, viTri) -> new YeuCauDaTao(
+                docDonHang(dong),
+                dong.getString("dau_van_tay_yeu_cau")
+            ),
             phamVi,
             maYeuCau
         );
-        return ds.isEmpty() ? null : ds.get(0);
+
+        return danhSach.isEmpty()
+            ? null
+            : danhSach.get(0);
     }
 
     public List<YeuCauDaTao> timYeuCauDonKhachDaCapQuyen(String maYeuCau,Set<String> cacMaDon) {

@@ -65,11 +65,26 @@
     tuKhoa("#so-phim").textContent = "Đang tải…";
     tuKhoa("#phim-truoc").disabled = true;
     tuKhoa("#phim-sau").disabled = true;
+    phanTrang.hidden = true;
     try {
-      const duLieu = await CineSnackApi.goi(
-        `/api/movies?status=${trangThai}&q=${encodeURIComponent(tuKhoa("#tim-phim").value.trim())}&page=${trang}&size=20`,
-      );
+      const trangDangTai = trang;
+      const truyVan = `/api/movies?status=${trangThai}&q=${encodeURIComponent(tuKhoa("#tim-phim").value.trim())}`;
+      const taiTrang = (soTrang) => CineSnackApi.goi(`${truyVan}&page=${soTrang}&size=20`);
+      const duLieu = await taiTrang(trangDangTai);
       if (so !== lan) return;
+      if (duLieu.length === 0 && trangDangTai > 0) {
+        trang = trangDangTai - 1;
+        return tai();
+      }
+      let conTrangSau = duLieu.length === 20;
+      if (conTrangSau) {
+        try {
+          conTrangSau = (await taiTrang(trangDangTai + 1)).length > 0;
+        } catch {
+          // Nếu chưa kiểm tra được trang sau, vẫn cho phép người dùng thử lại.
+        }
+        if (so !== lan) return;
+      }
       ds = duLieu;
       loi.replaceChildren();
       for (const phim of ds) {
@@ -116,7 +131,9 @@
       tuKhoa("#khong-phim").hidden = ds.length > 0;
       tuKhoa("#so-phim").textContent = `Trang ${trang + 1} · ${ds.length} phim`;
       tuKhoa("#phim-truoc").disabled = trang === 0;
-      tuKhoa("#phim-sau").disabled = ds.length < 20;
+      tuKhoa("#phim-sau").disabled = !conTrangSau;
+      nhanTrang.textContent = `Trang ${trang + 1}`;
+      phanTrang.hidden = trang === 0 && !conTrangSau;
     } catch {
       if (so !== lan) return;
       loi.replaceChildren();
@@ -134,7 +151,11 @@
     }
   }
   const phanTrang = document.createElement("div");
-  phanTrang.className = "bao phan-trang";
+  phanTrang.className = "phan-trang phim-phan-trang";
+  phanTrang.hidden = true;
+  phanTrang.setAttribute("role", "group");
+  phanTrang.setAttribute("aria-label", "Phân trang phim");
+  const nhanTrang = vanBan("span", "Trang 1", "phim-nhan-trang");
   for (const [ma, nhan, thayDoi] of [
     ["phim-truoc", "Trang trước", -1],
     ["phim-sau", "Trang sau", 1],
@@ -146,9 +167,10 @@
       trang = Math.max(0, trang + thayDoi);
       tai();
     });
+    if (thayDoi === 1) phanTrang.append(nhanTrang);
     phanTrang.append(nut);
   }
-  tuKhoa("#luoi-phim").parentElement.append(phanTrang);
+  tuKhoa(".danh-muc-muc .mau-luu-y").before(phanTrang);
   for (const nut of boLoc) {
     nut.addEventListener("click", () => {
       trangThai = trangThaiLoc(nut);

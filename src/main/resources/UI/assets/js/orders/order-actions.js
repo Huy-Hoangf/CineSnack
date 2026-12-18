@@ -22,15 +22,16 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
   const thongDiep = taoPhanTu("p", "", "loi");
   thongDiep.setAttribute("role", "alert");
   thongDiep.tabIndex = -1;
-  async function thucHien(nut, ham) {
+  async function thucHien(nut, ham, noiBaoLoi = thongDiep) {
     if (nut.disabled) return;
     nut.disabled = true;
+    noiBaoLoi.textContent = "";
     nut.setAttribute("aria-busy", "true");
     try {
       await ham();
     } catch (suCo) {
-      thongDiep.textContent = suCo.message;
-      thongDiep.focus();
+      noiBaoLoi.textContent = suCo.message;
+      noiBaoLoi.focus();
     } finally {
       nut.disabled =
         dangThuTien ||
@@ -53,7 +54,7 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       layMaQrThanhToan()?.dispose();
       layMaQrThanhToan()?.node.remove();
       goc.querySelector("#trang-thai-don").textContent = nhan.HUY;
-      goc.querySelectorAll(".cash-form").forEach((bieuMau) => (bieuMau.hidden = true));
+      goc.querySelectorAll(".cash-form, .doi-chieu-chuyen-khoan").forEach((bieuMau) => (bieuMau.hidden = true));
       await hienChiTiet(khung, ma, nguoiDung, thayDoi, hopLe, maKhach);
       await thayDoi();
     }),
@@ -137,7 +138,23 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       });
     });
     goc.append(bieuMau);
-    const chuyenKhoan = taoPhanTu("form", undefined, "cash-form");
+    const khungChuyenKhoan = taoPhanTu("details", undefined, "doi-chieu-chuyen-khoan");
+    khungChuyenKhoan.hidden = nguoiDung?.role !== "QUAN_TRI";
+    const tieuDeChuyenKhoan = taoPhanTu("summary", "Xác minh chuyển khoản thủ công");
+    const chuyenKhoan = taoPhanTu("form", undefined, "cash-form doi-chieu-bieu-mau");
+    const baoLoiChuyenKhoan = taoPhanTu("p", "", "loi doi-chieu-loi");
+    baoLoiChuyenKhoan.setAttribute("role", "alert");
+    baoLoiChuyenKhoan.tabIndex = -1;
+    const goiYTaiKhoan = taoPhanTu("p", "Nhập số tài khoản nhận đúng như giao dịch thực tế trên sao kê.", "doi-chieu-goi-y");
+    khungChuyenKhoan.addEventListener("toggle", async () => {
+      if (!khungChuyenKhoan.open || nguoiDung?.role !== "QUAN_TRI") return;
+      try {
+        const qr = await CineSnackApi.goi(`/api/orders/${encodeURIComponent(ma)}/payment-qr`);
+        if (qr?.accountNo) goiYTaiKhoan.textContent = `Tài khoản nhận theo cấu hình: ${qr.bankName || "Ngân hàng"} · ${qr.accountNo}. Hãy đối chiếu với sao kê trước khi nhập.`;
+      } catch {
+        // Không chặn xác minh khi QR không khả dụng; backend vẫn kiểm tra tài khoản.
+      }
+    });
     chuyenKhoan.hidden = nguoiDung?.role !== "QUAN_TRI";
     let maChungTu = null;
     function themTruong(nhanTruong, loai, thuocTinh = {}) {
@@ -164,6 +181,8 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
       "Tôi đã mở chứng từ và đối chiếu tiền thực nhận, tài khoản, mã đơn, mã tham chiếu và thời điểm",
       "checkbox",
     );
+    daXacMinh.nhan.className = "doi-chieu-xac-nhan";
+    daXacMinh.nhan.prepend(daXacMinh.truong);
     tepChungTu.truong.addEventListener("change", () => {
       maChungTu = null;
     });
@@ -188,16 +207,17 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
     const xacNhanChuyenKhoan = taoPhanTu("button", "Xác nhận chuyển khoản", "nut");
     xacNhanChuyenKhoan.type = "submit";
     chuyenKhoan.append(
-      taoPhanTu("h3", "Đối chiếu chuyển khoản"),
+      baoLoiChuyenKhoan,
       taoPhanTu("strong", soTienCanTra, "ops-amount"),
       taoPhanTu(
         "p",
-        "Chỉ xác nhận sau khi kiểm tra đúng số tiền và mã đơn trong tài khoản nhận tiền.",
+        "Chỉ dùng khi SePay chưa xác nhận. Đối chiếu giao dịch và chứng từ ngân hàng trước khi ghi nhận.",
       ),
       nhanChuyenKhoan,
       nhanSoTien,
       taiKhoanNhan.nhan,
       thoiDiem.nhan,
+      goiYTaiKhoan,
       tepChungTu.nhan,
       ghiChu.nhan,
       daXacMinh.nhan,
@@ -236,13 +256,15 @@ window.CineSnackOrderModules.actions = (nguCanh) => {
         layMaQrThanhToan()?.dispose();
         layMaQrThanhToan()?.node.remove();
         donHang.status = "DA_THANH_TOAN";
+        khungChuyenKhoan.hidden = true;
         chuyenKhoan.hidden = true;
         bieuMau.hidden = true;
         await hienChiTiet(khung, ma, nguoiDung, thayDoi, hopLe, maKhach);
         await thayDoi();
-      });
+      }, baoLoiChuyenKhoan);
     });
-    goc.append(chuyenKhoan);
+    khungChuyenKhoan.append(tieuDeChuyenKhoan, chuyenKhoan);
+    goc.append(khungChuyenKhoan);
   }
   function hetHan() {
     daHetHanThanhToan = true;

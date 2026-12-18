@@ -164,3 +164,57 @@
 .invoice .nut[hidden] {
   display: none;
 }
+
+/* Đối chiếu thủ công là phương án dự phòng của Admin, không thay nghiệp vụ. */
+.doi-chieu-chuyen-khoan {
+  margin-top: 16px;
+  border: 1px solid var(--border, #d8cfc2);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  overflow: hidden;
+}
+.doi-chieu-chuyen-khoan[hidden], .doi-chieu-chuyen-khoan .cash-form[hidden] { display: none; }
+.doi-chieu-chuyen-khoan > summary {
+  padding: 14px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--brand, #a33128);
+}
+.cash-form.doi-chieu-bieu-mau {
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  border-radius: 0;
+}
+.doi-chieu-bieu-mau > :not(label),
+.doi-chieu-bieu-mau > label:has(input[type="file"]),
+.doi-chieu-bieu-mau > label:has(input[minlength="10"]),
+.doi-chieu-bieu-mau > .doi-chieu-xac-nhan { grid-column: 1 / -1; }
+.doi-chieu-bieu-mau label { display: grid; gap: 5px; min-width: 0; font-size: 13px; }
+.doi-chieu-bieu-mau input:not([type="checkbox"]) { box-sizing: border-box; min-width: 0; }
+.doi-chieu-bieu-mau .doi-chieu-xac-nhan {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border, #d8cfc2);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  cursor: pointer;
+}
+.doi-chieu-bieu-mau .doi-chieu-xac-nhan input[type="checkbox"] {
+  width: 19px !important;
+  height: 19px !important;
+  min-height: 0 !important;
+  flex: 0 0 19px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--brand, #a33128);
+}
+.doi-chieu-goi-y { font-size: 12px; color: var(--text-muted, #62594e); }
+.doi-chieu-loi:empty { display: none; }
+@media (max-width: 700px) {
+  .cash-form.doi-chieu-bieu-mau { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}

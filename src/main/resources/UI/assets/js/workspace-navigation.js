@@ -8,7 +8,6 @@ window.CineSnackWorkspace = (() => {
     { id: "hoantien", label: "Hoàn tiền", role: "QUAN_TRI" },
     { id: "thanhvien", label: "Hạng thành viên", role: "QUAN_TRI" },
     { id: "nhatky", label: "Nhật ký quản trị", role: "QUAN_TRI" },
-    { id: "xem-lich", label: "Xem lịch & ghế", role: "NHAN_VIEN", href: "booking.html" },
     {
       id: "ban-tai-quay",
       label: "Tạo đơn tại quầy",
