@@ -58,7 +58,8 @@ async function redirectedFrom(role, pathname, search = "") {
 }
 
 test("staff can open booking and checkout, while admin remains outside counter ordering", async () => {
-  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/booking.html"), []);
+  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/booking.html"), ["admin.html"]);
+  assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/booking.html", "?mode=counter"), []);
   assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/checkout.html"), ["admin.html"]);
   assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/checkout.html", "?mode=counter"), []);
   assert.deepEqual(await redirectedFrom("NHAN_VIEN", "/html/orders.html"), ["admin.html"]);
@@ -66,9 +67,9 @@ test("staff can open booking and checkout, while admin remains outside counter o
   assert.deepEqual(await redirectedFrom("QUAN_TRI", "/html/checkout.html"), ["admin.html"]);
 });
 
-test("both operators can return to the schedule after login", async () => {
+test("only admin can return to read-only schedule after login", async () => {
   for (const [role, expected] of [
-    ["NHAN_VIEN", "/html/booking.html"],
+    ["NHAN_VIEN", "admin.html"],
     ["QUAN_TRI", "/html/booking.html"],
   ]) {
     let submit;

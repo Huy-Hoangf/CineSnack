@@ -49,7 +49,7 @@
     const duocPhep =
       (taiKhoan.role === "NHAN_VIEN" &&
         /^\/html\/(admin|booking|checkout|theater)\.html$/.test(duongDan.pathname) &&
-        (duongDan.pathname !== "/html/checkout.html" ||
+        (!/^\/html\/(booking|checkout)\.html$/.test(duongDan.pathname) ||
           duongDan.searchParams.get("mode") === "counter")) ||
       (taiKhoan.role === "QUAN_TRI" &&
         /^\/html\/(admin|theater|booking|movies)\.html$/.test(duongDan.pathname)) ||

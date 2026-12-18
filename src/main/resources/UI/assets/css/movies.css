@@ -264,3 +264,38 @@
     gap: 12px;
   }
 }
+
+/* Thanh tìm kiếm, bộ lọc và phân trang đồng trục với lưới phim. */
+.catalog-page #danh-muc-tieu-de { text-align: center; }
+.catalog-page .danh-muc-cong-cu { align-items: center; }
+.catalog-page .danh-muc-cong-cu .tim-o { width: min(100%, 580px); }
+.catalog-page .chia-nhom { align-self: center; justify-content: center; }
+.catalog-page .ket-qua-so { text-align: center; }
+.catalog-page .phim-phan-trang {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 24px 0 12px;
+}
+.catalog-page .phim-phan-trang[hidden] { display: none; }
+.catalog-page .phim-phan-trang .nut {
+  min-width: 100px;
+  width: auto;
+  min-height: 42px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--brand);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.catalog-page .phim-phan-trang .nut:not(:disabled):hover { background: var(--selected); }
+.catalog-page .phim-phan-trang .nut:disabled {
+  background: var(--page);
+  color: var(--text-muted);
+  opacity: .5;
+  cursor: not-allowed;
+}
+.catalog-page .phim-nhan-trang { font-weight: 600; color: var(--text-muted); }
+.catalog-page .mau-luu-y { text-align: center; }

@@ -76,7 +76,10 @@ thu("Staff không có nút xác nhận chuyển khoản; Admin phải tải ch�
       kt.equal(await nut.isVisible(), false);
       continue;
     }
+    kt.equal(await nut.isVisible(), false);
+    await hop.getByText("Xác minh chuyển khoản thủ công", { exact: true }).click();
     const bieuMau = nut.locator("..");
+    kt.ok(await bieuMau.locator('input[type="checkbox"]').evaluate(el => el.getBoundingClientRect().width <= 24));
     await bieuMau
       .getByLabel("Mã giao dịch đã đối chiếu trên tài khoản ngân hàng")
       .fill("BANK-TEST-001");

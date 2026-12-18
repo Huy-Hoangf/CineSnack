@@ -55,6 +55,10 @@ window.CineSnackAccountHeader = {
         "Đối chiếu tổng tiền và chọn phương thức thanh toán của khách.";
       document.querySelector("#trong-thanh-toan a").href = "booking.html?mode=counter";
     }
+    if (nguoiDung?.role === "NHAN_VIEN" && /\/booking\.html$/.test(location.pathname) && !thanhToanTaiQuay) {
+      location.replace("admin.html");
+      return;
+    }
     const chuyenDenQuanTri =
       vaiTroVanHanh &&
       (/\/orders\.html$/.test(location.pathname) ||
@@ -419,12 +423,11 @@ window.CineSnackAccountHeader = {
                 Number(hang.tongChiTieu).toLocaleString("vi-VN") +
                 " đ · Giảm tối đa " +
                 CineSnack.dinhDangTien(hang.giamToiDa);
-              if (hang.tienDo != null) {
+              if (hang.tienDo != null && document.body.matches(".home-page, .orders-page")) {
                 const tienDo = document.createElement("progress");
                 tienDo.max = 100;
-                tienDo.value = Number(hang.tienDo);
                 tienDo.setAttribute("aria-label", "Tiến độ hạng thành viên");
-                tienDo.style.width = "min(100%, 24rem)";
+                tienDo.value = Math.max(0, Math.min(100, Number(hang.tienDo) || 0));
                 const thongTin = document.createElement("span");
                 thongTin.textContent = hang.maHangTiepTheo
                   ? `Còn ${CineSnack.dinhDangTien(hang.conThieu)} để đạt hạng ${hang.tenHangTiepTheo}`
@@ -437,7 +440,10 @@ window.CineSnackAccountHeader = {
                   document.querySelector("main")?.prepend(khungTienDo);
                 }
                 const tomTat = document.createElement("p");
-                tomTat.textContent = `${hang.tenHang || hang.maHang} · Chi tiêu ${CineSnack.dinhDangTien(hang.tongChiTieu)} · Ưu đãi ${hang.phanTramGiam}% · Giảm tối đa ${CineSnack.dinhDangTien(hang.giamToiDa)}`;
+                const uuDai = Number(hang.phanTramGiam) > 0
+                  ? `Ưu đãi ${hang.phanTramGiam}%${Number(hang.giamToiDa) > 0 ? ` · Tối đa ${CineSnack.dinhDangTien(hang.giamToiDa)}` : ""}`
+                  : "Chưa có ưu đãi";
+                tomTat.textContent = `Hạng ${hang.tenHang || hang.maHang} · Tích lũy ${CineSnack.dinhDangTien(hang.tongChiTieu)} · ${uuDai}`;
                 khungTienDo.replaceChildren(tomTat, tienDo, thongTin);
               }
             })

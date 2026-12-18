@@ -1,54 +1,38 @@
 const kiemThu = require("node:test");
 const kiemTra = require("node:assert/strict");
 const { chuanBi } = require("./helpers.cjs");
-kiemThu(
-  "admin and staff browse schedules and available seats without starting online orders",
-  async (t) => {
-    const ungDungTest = await chuanBi(t);
-    for (const thuDienTu of ["admin@example.test", "nhanvien@example.test"]) {
-      const trang = await ungDungTest.trangMoi();
-      await ungDungTest.dangNhap(trang, thuDienTu, "booking.html?phim=1");
-      await trang.locator("#booking-view-note").waitFor({
-        timeout: 5000,
-      });
-      kiemTra.match(trang.url(), /booking\.html\?phim=1$/);
-      await trang.locator("#chon-gio label").first().click();
-      const ghe = trang.locator('[data-ghe-id="11"]');
-      await ghe.waitFor();
-      kiemTra.equal(await ghe.getAttribute("aria-disabled"), "true");
-      kiemTra.match(await ghe.getAttribute("aria-label"), /còn trống/);
-      await ghe.evaluate((el) => el.click());
-      kiemTra.equal(await ghe.getAttribute("aria-pressed"), "false");
-      kiemTra.equal(await trang.locator("#tiep-dat-ve").isVisible(), false);
-      kiemTra.equal(await trang.locator("#combo").isVisible(), false);
-      kiemTra.equal(
-        await trang.locator("#counter-booking-link").isVisible(),
-        thuDienTu.startsWith("nhanvien"),
-      );
-      if (thuDienTu.startsWith("nhanvien")) {
-        await trang.locator("#counter-booking-link").click();
-        // Select a show on the dedicated counter page before selecting a seat.
-        await trang.locator("#chon-gio label").first().click();
-        await trang.locator('[data-ghe-id="11"]').click();
-        await trang.locator("#tiep-dat-ve").click();
-        await trang.waitForURL("**/checkout.html?mode=counter");
-        await trang
-          .locator("#checkout-payment-title")
-          .filter({
-            hasText: "Tạo đơn tại quầy",
-          })
-          .waitFor();
-        kiemTra.equal(await trang.locator("#khach-email").getAttribute("required"), null);
-        kiemTra.equal(await trang.locator("#checkout-discount").isVisible(), false);
-      } else {
-        await ungDungTest.mo(trang, "booking.html?mode=counter&phim=1");
-        await trang.locator("#booking-view-note").waitFor();
-        kiemTra.equal(await trang.locator("#counter-booking-link").isVisible(), false);
-      }
-    }
-    kiemTra.deepEqual(ungDungTest.loi, []);
-  },
-);
+kiemThu("admin can view seats; staff can only use counter booking", async (t) => {
+  const ungDungTest = await chuanBi(t);
+  const admin = await ungDungTest.trangMoi();
+  await ungDungTest.dangNhap(admin, "admin@example.test", "booking.html?phim=1");
+  await admin.locator("#booking-view-note").waitFor();
+  await admin.locator("#chon-gio label").first().click();
+  const ghe = admin.locator('[data-ghe-id="11"]');
+  await ghe.waitFor();
+  kiemTra.equal(await ghe.getAttribute("aria-disabled"), "true");
+  kiemTra.match(await ghe.getAttribute("aria-label"), /còn trống/);
+  await ghe.evaluate((el) => el.click());
+  kiemTra.equal(await ghe.getAttribute("aria-pressed"), "false");
+  kiemTra.equal(await admin.locator("#tiep-dat-ve").isVisible(), false);
+  kiemTra.equal(await admin.locator("#combo").isVisible(), false);
+  await ungDungTest.mo(admin, "booking.html?mode=counter&phim=1");
+  await admin.locator("#booking-view-note").waitFor();
+  kiemTra.equal(await admin.locator("#counter-booking-link").isVisible(), false);
+  const staff = await ungDungTest.trangMoi();
+  await ungDungTest.dangNhap(staff, "nhanvien@example.test", "booking.html?phim=1");
+  await staff.waitForURL("**/admin.html");
+  await ungDungTest.mo(staff, "booking.html?phim=1");
+  await staff.waitForURL("**/admin.html");
+  await ungDungTest.mo(staff, "booking.html?mode=counter&phim=1");
+  await staff.locator("#chon-gio label").first().click();
+  await staff.locator('[data-ghe-id="11"]').click();
+  await staff.locator("#tiep-dat-ve").click();
+  await staff.waitForURL("**/checkout.html?mode=counter");
+  await staff.locator("#checkout-payment-title").filter({ hasText: "Tạo đơn tại quầy" }).waitFor();
+  kiemTra.equal(await staff.locator("#khach-email").getAttribute("required"), null);
+  kiemTra.equal(await staff.locator("#checkout-discount").isVisible(), false);
+  kiemTra.deepEqual(ungDungTest.loi, []);
+});
 kiemThu("customers and guests can select seats in the online booking flow", async (t) => {
   const ungDungTest = await chuanBi(t);
   for (const thuDienTu of [null, "khach@example.test"]) {

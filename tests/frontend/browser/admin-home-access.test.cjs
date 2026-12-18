@@ -41,7 +41,7 @@ kiemThu(
   },
 );
 kiemThu(
-  "staff cannot open homepage but retains schedule viewing and counter sale links",
+  "staff has no schedule-only menu but retains counter sale links",
   async (t) => {
     const ungDungTest = await chuanBi(t);
     const trang = await ungDungTest.trangMoi();
@@ -49,7 +49,7 @@ kiemThu(
     await trang.locator("#admin-workspace").waitFor();
     kiemTra.equal(
       await trang.locator('.workspace-sidebar a[href="booking.html"]').isVisible(),
-      true,
+      false,
     );
     kiemTra.equal(await trang.locator('a[href="booking.html?mode=counter"]').isVisible(), true);
     kiemTra.equal(await trang.locator(".workspace-back").count(), 0);

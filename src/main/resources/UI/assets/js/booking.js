@@ -14,6 +14,10 @@
   }
   const nhanVien = ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung?.role);
   const cheDoQuay = nguoiDung?.role === "NHAN_VIEN" && thamSo.get("mode") === "counter";
+  if (nguoiDung?.role === "NHAN_VIEN" && !cheDoQuay) {
+    location.replace("admin.html");
+    return;
+  }
   const chiXem = nhanVien && !cheDoQuay;
   if (nhanVien) {
     document.body.classList.add("ops");

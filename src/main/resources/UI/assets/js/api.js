@@ -42,15 +42,42 @@ window.CineSnackApi = (() => {
     document.addEventListener("input", suKien => xoaLoiTruong(suKien.target));
     document.addEventListener("change", suKien => xoaLoiTruong(suKien.target));
   }
+  async function guiYeuCauCoThoiHan(duongDan, tuyChon) {
+    const boHuy = typeof AbortController === "function" ? new AbortController() : null;
+    const henGio =
+      boHuy && typeof setTimeout === "function" ? setTimeout(() => boHuy.abort(), 20000) : null;
+    try {
+      const phanHoi = await fetch(duongDan, { ...tuyChon, signal: boHuy?.signal });
+      if (boHuy?.signal.aborted) throw new Error("Yêu cầu đã hết hạn.");
+      let duLieu = null;
+      if (phanHoi.status !== 204) {
+        try {
+          duLieu = await phanHoi.json();
+        } catch (loi) {
+          if (boHuy?.signal.aborted || loi?.name === "AbortError") throw loi;
+        }
+      }
+      if (boHuy?.signal.aborted) throw new Error("Yêu cầu đã hết hạn.");
+      return { phanHoi, duLieu };
+    } catch (loi) {
+      throw new Error(
+        boHuy?.signal.aborted || loi?.name === "AbortError"
+          ? "Yêu cầu quá thời gian chờ. Nếu đang tạo đơn, hãy kiểm tra Đơn của tôi hoặc thử lại với cùng giỏ hàng."
+          : "Mất kết nối. Nếu đang tạo đơn, hãy kiểm tra Đơn của tôi trước khi đặt lại.",
+      );
+    } finally {
+      if (henGio != null) clearTimeout(henGio);
+    }
+  }
   async function layCsrf() {
-    const phanHoi = await fetch("/api/csrf", {
+    const { phanHoi, duLieu } = await guiYeuCauCoThoiHan("/api/csrf", {
       credentials: "same-origin",
-      headers: {
-        Accept: "application/json",
-      },
+      headers: { Accept: "application/json" },
     });
-    if (!phanHoi.ok) throw new Error("Không thể lấy token phiên. Vui lòng thử lại.");
-    csrf = await phanHoi.json();
+    if (!phanHoi.ok || !duLieu?.headerName || !duLieu?.token) {
+      throw new Error("Không thể lấy token phiên. Vui lòng thử lại.");
+    }
+    csrf = duLieu;
     return csrf;
   }
   async function goi(
@@ -77,35 +104,19 @@ window.CineSnackApi = (() => {
         ? "application/x-www-form-urlencoded"
         : "application/json";
     Object.assign(tieuDe, tieuDeBoSung);
-    let phanHoi;
-    const boHuy = typeof AbortController === "function" ? new AbortController() : null;
-    const henGio =
-      boHuy && typeof setTimeout === "function" ? setTimeout(() => boHuy.abort(), 20000) : null;
-    try {
-      phanHoi = await fetch(duongDan, {
-        method: phuongThuc,
-        headers: tieuDe,
-        credentials: "same-origin",
-        signal: boHuy?.signal,
-        body:
-          noiDung === undefined
-            ? undefined
-            : laFormData
-              ? noiDung
-              : dangBieuMau
-                ? new URLSearchParams(noiDung)
-                : JSON.stringify(noiDung),
-      });
-    } catch (loi) {
-      throw new Error(
-        loi.name === "AbortError"
-          ? "Yêu cầu quá thời gian chờ. Nếu đang tạo đơn, hãy kiểm tra Đơn của tôi hoặc thử lại với cùng giỏ hàng."
-          : "Mất kết nối. Nếu đang tạo đơn, hãy kiểm tra Đơn của tôi trước khi đặt lại.",
-      );
-    } finally {
-      if (henGio != null) clearTimeout(henGio);
-    }
-    const duLieu = phanHoi.status === 204 ? null : await phanHoi.json().catch(() => null);
+    const { phanHoi, duLieu } = await guiYeuCauCoThoiHan(duongDan, {
+      method: phuongThuc,
+      headers: tieuDe,
+      credentials: "same-origin",
+      body:
+        noiDung === undefined
+          ? undefined
+          : laFormData
+            ? noiDung
+            : dangBieuMau
+              ? new URLSearchParams(noiDung)
+              : JSON.stringify(noiDung),
+    });
     if (!phanHoi.ok) {
       if (!["GET", "HEAD", "OPTIONS"].includes(phuongThuc)) hienThiLoiTheoTruong(bieuMauGui, duLieu?.errors);
       const macDinh = {
