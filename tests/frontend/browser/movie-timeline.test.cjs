@@ -112,6 +112,10 @@ kiemThu(
     );
     await trang.locator("#them-suat").click();
     const bieuMau = trang.locator("#nhieu-suat-form");
+    await bieuMau.locator("fieldset").first().waitFor({
+      state: "visible",
+      timeout: 10000,
+    });
     kiemTra.equal(await bieuMau.locator("fieldset").count(), 1);
     await bieuMau
       .getByRole("button", {

@@ -654,6 +654,24 @@ class ApiSecurityKiemThu {
     }
 
     @Test
+    void chiNhanVienDuocTraCuuThanhVienTaiQuay() throws Exception {
+        String noiDung = """
+            {"email":"member@example.test","seatIds":[],"snacks":[],"combos":[{"comboId":1,"quantity":1}]}
+            """;
+        for (String vaiTro : new String[]{"KHACH_HANG", "QUAN_TRI"}) {
+            kiemThuHttp.perform(post("/api/admin/orders/member-preview")
+                .with(user("other").roles(vaiTro)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(noiDung))
+                .andExpect(status().isForbidden());
+        }
+        kiemThuHttp.perform(post("/api/admin/orders/member-preview")
+            .with(user("staff").roles("NHAN_VIEN")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(noiDung))
+            .andExpect(status().isOk());
+        verify(dichVuDonHang).xemTruocThanhVienTaiQuay(any(), eq("staff"));
+    }
+
+    @Test
     void khachDuocXemDanhMucNhungThamSoSaiBiChan() throws Exception {
         kiemThuHttp
             .perform(get("/api/movies"))

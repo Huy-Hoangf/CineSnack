@@ -39,6 +39,13 @@ public class DieuKhienDonTaiQuay {
         return donHang.taoDonTaiQuay(yeuCau, nguoiDung.getName());
     }
 
+    @PostMapping("/member-preview")
+    public DichVuDonHang.BaoGiaThanhVienTaiQuay xemTruocThanhVien(
+        @Valid @RequestBody YeuCauTaoDon yeuCau, Principal nguoiDung
+    ) {
+        return donHang.xemTruocThanhVienTaiQuay(yeuCau, nguoiDung.getName());
+    }
+
     @GetMapping
     public List<DonHang> layDanhSach(
         @RequestParam(name = "q", defaultValue = "") @Size(max = 100) String tuTim,

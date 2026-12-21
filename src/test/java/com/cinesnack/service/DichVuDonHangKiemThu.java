@@ -560,6 +560,35 @@ class DichVuDonHangKiemThu {
         verify(khoDonHang).themBapNuoc(5L, null, 1L, "Combo", 1, BigDecimal.ZERO);
     }
 
+    @Test
+    void thanhVienTaiQuayDuocGiamGiaVaLuuDungChuDon() {
+        var goc = taoYeuCau(List.of(1L));
+        var yeuCau = new YeuCauTaoDon(goc.thuDienTu(), goc.maSuatChieu(),
+            goc.dsMaGhe(), goc.dsBapNuoc(), goc.dsCombo(), null, goc.maYeuCau(), 1L);
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff@example.com")).thenReturn(
+            new NguoiDung(2L, "staff@example.com", "", "NHAN_VIEN", "HOAT_DONG"));
+        when(dichVuNguoiDung.timThanhVienTaiQuay(goc.thuDienTu())).thenReturn(
+            new NguoiDung(1L, goc.thuDienTu(), "", "KHACH_HANG", "HOAT_DONG"));
+        when(khoDonHang.layHangThanhVien(1L)).thenReturn(new KhoDonHang.HangThanhVien(
+            "SILVER", "Bạc", new BigDecimal("1000000"), new BigDecimal("1000000"),
+            new BigDecimal("3"), new BigDecimal("50000")));
+        var xem = dichVu.xemTruocThanhVienTaiQuay(goc, "staff@example.com");
+        assertEquals("1", xem.maThanhVien());
+        assertEquals("Bạc", xem.tenHang());
+        assertEquals(0, new BigDecimal("4170").compareTo(xem.baoGia().tienGiam()));
+        var don = dichVu.taoDonTaiQuay(yeuCau, "staff@example.com");
+        assertEquals(1L, don.maNguoiDung());
+        assertEquals(0, new BigDecimal("134830").compareTo(don.tongTien()));
+        verify(khoDonHang).luuNguonTaoDon(5L, "TAI_QUAY", 2L);
+        verify(khoDonHang).luuUuDai(eq(5L), isNull(), any(BigDecimal.class), eq("SILVER"));
+        assertNotEquals(DichVuDonHang.dauVanTayYeuCau(goc), DichVuDonHang.dauVanTayYeuCau(yeuCau));
+        kiemTraMaTrangThai(400, yeuCau);
+        var sai = new YeuCauTaoDon(goc.thuDienTu(), goc.maSuatChieu(), goc.dsMaGhe(),
+            goc.dsBapNuoc(), goc.dsCombo(), null, "khac", 99L);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> dichVu.taoDonTaiQuay(sai, "staff@example.com")).getStatusCode().value());
+    }
+
     private YeuCauTaoDon taoYeuCau(List<Long> dsGhe) {
         return new YeuCauTaoDon(
             "customer@example.com",

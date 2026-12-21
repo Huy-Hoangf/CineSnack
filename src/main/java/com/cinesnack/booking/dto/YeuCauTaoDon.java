@@ -15,9 +15,18 @@ public record YeuCauTaoDon(
     @JsonProperty("requestId")
     @NotBlank(groups = KhiTaoDon.class, message = "Mã yêu cầu checkout là bắt buộc.")
     @Pattern(regexp = "[A-Za-z0-9_-]{1,64}")
-    String maYeuCau
+    String maYeuCau,
+    @JsonProperty("memberId") @Positive Long maThanhVien
 ) {
     public interface KhiTaoDon {}
+
+    public YeuCauTaoDon(
+        String thuDienTu, Long suatChieu, List<Long> dsGhe,
+        List<LuaChonSanPham> cacBapNuoc, List<LuaChonCombo> cacCombo,
+        String discountCode, String maYeuCau
+    ) {
+        this(thuDienTu, suatChieu, dsGhe, cacBapNuoc, cacCombo, discountCode, maYeuCau, null);
+    }
 
     public YeuCauTaoDon(
         String thuDienTu,

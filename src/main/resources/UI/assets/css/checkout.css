@@ -217,3 +217,13 @@
     gap: 0 12px;
   }
 }
+
+/* Thành viên tại quầy */
+#checkout-member:not([hidden]), #checkout-member-actions:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px;
+}
+#checkout-member select { width: 100%; min-width: 0; }
+#checkout-member-actions .nut { justify-self: start; }
+#trang-thai-thanh-vien { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }

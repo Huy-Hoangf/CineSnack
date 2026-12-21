@@ -13,11 +13,12 @@
     <script src="../assets/js/payment-deadline.js" defer></script>
     <script src="../assets/js/order-payment-qr.js?v=3" defer></script>
     <script src="../assets/js/checkout/checkout-discount.js" defer></script>
-    <script src="../assets/js/checkout/checkout-payment.js" defer></script>
+    <script src="../assets/js/checkout/checkout-payment.js?v=20261218" defer></script>
+    <script src="../assets/js/checkout/checkout-member.js?v=20261218" defer></script>
     <script src="../assets/js/checkout/checkout-qr-dialog.js" defer></script>
-    <script src="../assets/js/checkout.js?v=6" defer></script>
+    <script src="../assets/js/checkout.js?v=20261218" defer></script>
     <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/checkout.css?v=2" />
+    <link rel="stylesheet" href="../assets/css/checkout.css?v=20261218" />
     <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
     <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
     <script src="../assets/js/account-header.js?v=20261217" defer></script>
@@ -113,6 +114,13 @@
           <p id="counter-total" class="ops-total" hidden>Tổng tiền cần thu <strong></strong></p>
           <section class="khung checkout-contact">
             <h2>Thông tin nhận vé</h2>
+            <div id="checkout-member" hidden>
+              <label class="o-nhan" for="loai-khach-tai-quay">Loại khách</label>
+              <select id="loai-khach-tai-quay">
+                <option value="vang-lai">Khách vãng lai</option>
+                <option value="thanh-vien">Thành viên</option>
+              </select>
+            </div>
             <label class="o-nhan" id="khach-email-label" for="khach-email"
               >Email nhận thông tin đơn</label
             >
@@ -125,6 +133,10 @@
               required
             />
             <p class="goi-y" id="khach-email-help">Email được lưu cùng đơn hàng để tra cứu.</p>
+            <div class="checkout-member-actions" id="checkout-member-actions" hidden>
+              <button type="button" class="nut phu" id="tra-cuu-thanh-vien">Tra cứu thành viên</button>
+              <p id="trang-thai-thanh-vien" role="status" aria-live="polite"></p>
+            </div>
             <fieldset class="checkout-discount" id="checkout-discount" hidden>
               <legend>Mã giảm giá</legend>
               <label class="o-nhan" for="discount-code">Nhập mã ưu đãi</label>

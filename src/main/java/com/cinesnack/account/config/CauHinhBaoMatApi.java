@@ -160,7 +160,7 @@ public class CauHinhBaoMatApi {
                     .hasAnyRole("NHAN_VIEN", "QUAN_TRI")
                     .requestMatchers("/api/guest/orders", "/api/guest/orders/**")
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/admin/orders")
+                    .requestMatchers(HttpMethod.POST, "/api/admin/orders", "/api/admin/orders/member-preview")
                     .hasRole("NHAN_VIEN")
                     .requestMatchers("/api/admin/sepay-review", "/api/admin/sepay-review/**")
                     .hasRole("QUAN_TRI")

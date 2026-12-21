@@ -2291,6 +2291,41 @@ class ThanhToanSqlServerTichHop {
         , null, java.util.UUID.randomUUID().toString());
     }
 
+    @Test
+    void thanhVienTaiQuayTichLuySauThuTienVaKhongCongTrung() {
+        String hauTo = UUID.randomUUID().toString();
+        String nhanVien = "quay-" + hauTo + "@example.test";
+        String email = "member-" + hauTo + "@example.test";
+        taoNguoiDung(nhanVien, "NHAN_VIEN");
+        taoNguoiDung(email, "KHACH_HANG");
+        long khach = truyVan.queryForObject(
+            "SELECT nguoi_dung_id FROM NGUOI_DUNG WHERE email=?", Long.class, email);
+        long sanPham = TienIchSql.themVaLayMa(truyVan,
+            "INSERT INTO SAN_PHAM(ten_san_pham,loai_san_pham,gia_ban,trang_thai) OUTPUT INSERTED.san_pham_id VALUES(?,'BAP',100000,'HOAT_DONG')",
+            "Thành viên " + hauTo);
+        var yeuCau = new YeuCauTaoDon(email, null, List.of(),
+            List.of(new YeuCauTaoDon.LuaChonSanPham(sanPham, 1)), List.of(),
+            null, UUID.randomUUID().toString(), khach);
+        var kho = new KhoDonHang(truyVan);
+        var don = dichVuDonHang.taoDonTaiQuay(yeuCau, nhanVien);
+        assertEquals(khach, don.maNguoiDung());
+        assertTrue(kho.laDonTaiQuay(don.maSo()));
+        assertEquals(0, kho.layHangThanhVien(khach).tongChiTieu().signum());
+        assertEquals(don.ma(), dichVuDonHang.taoDonTaiQuay(yeuCau, nhanVien).ma());
+        var thu = dichVuThanhToan.thanhToanTaiQuay(don.ma(), don.tongTien().add(BigDecimal.TEN), nhanVien);
+        var lap = dichVuThanhToan.thanhToanTaiQuay(don.ma(), don.tongTien(), nhanVien);
+        assertEquals(thu.giaoDich().maSo(), lap.giaoDich().maSo());
+        assertEquals(0, don.tongTien().compareTo(kho.layHangThanhVien(khach).tongChiTieu()));
+        assertTrue(dichVuDonHang.layDanhSach(email, 0, 20).stream().anyMatch(d -> d.ma().equals(don.ma())));
+        // Nhập email nhận vé nhưng không chọn thành viên không được tự nhận chủ đơn.
+        var vangLai = new YeuCauTaoDon(email, null, List.of(), yeuCau.dsBapNuoc(),
+            List.of(), null, UUID.randomUUID().toString());
+        var donVangLai = dichVuDonHang.taoDonTaiQuay(vangLai, nhanVien);
+        assertNull(donVangLai.maNguoiDung());
+        dichVuThanhToan.thanhToanTaiQuay(donVangLai.ma(), donVangLai.tongTien(), nhanVien);
+        assertEquals(0, don.tongTien().compareTo(kho.layHangThanhVien(khach).tongChiTieu()));
+    }
+
     private void taoNguoiDung(String thuDienTu, String vaiTro) {
         truyVan.update(
             """

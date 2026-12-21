@@ -24,6 +24,18 @@ public class DichVuNguoiDung {
         return nguoiDung;
     }
 
+    public NguoiDung timThanhVienTaiQuay(String thuDienTu) {
+        if (thuDienTu == null || thuDienTu.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập email thành viên.");
+        }
+        var khach = khoNguoiDung.timTheoThuDienTu(thuDienTu.trim());
+        if (khach == null || !"HOAT_DONG".equals(khach.trangThai()) ||
+            !"KHACH_HANG".equals(khach.vaiTro())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thành viên đang hoạt động.");
+        }
+        return khach;
+    }
+
     public void kiemTraQuyenTruyCapDon(NguoiDung nguoiDung, DonHang donHang) {
         if (donHang == null) throw new ResponseStatusException(
             HttpStatus.NOT_FOUND,

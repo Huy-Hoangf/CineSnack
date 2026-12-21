@@ -32,6 +32,8 @@
   const hienNutThanhToan = (tongTien) => {
     nut.textContent =
       trangThai.user?.role === "NHAN_VIEN" ? "Tạo đơn tại quầy" : "Thanh toán " + tongTien;
+    if (trangThai.user?.role === "NHAN_VIEN")
+      document.querySelector("#counter-total strong").textContent = tongTien;
   };
   const trangThai = {
     user: undefined,
@@ -114,6 +116,9 @@
       document.querySelector("#checkout-payment-note").textContent =
         "Chọn cách khách thanh toán. Nhân viên xác nhận sau khi đã nhận tiền.";
       document.querySelector("#checkout-staff-method").hidden = false;
+      CineSnackCheckout.ganThanhVienTaiQuay({
+        trangThai, gio, nut, oEmail, uuDai,
+      });
     } else if (!trangThai.user) {
       document.querySelector("#checkout-guest-note").hidden = false;
       document.querySelector("#checkout-guest-note").textContent =
