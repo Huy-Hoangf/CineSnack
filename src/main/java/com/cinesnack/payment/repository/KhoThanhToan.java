@@ -42,7 +42,7 @@ public class KhoThanhToan {
             truyVan,
             """
             INSERT INTO THANH_TOAN(don_hang_id, nha_cung_cap, ma_giao_dich, phuong_thuc, so_tien, trang_thai, thanh_toan_luc)
-            OUTPUT INSERTED.thanh_toan_id VALUES (?, 'TAI_QUAY', ?, 'TIEN_MAT', ?, 'THANH_CONG', ?)
+            VALUES (?, 'TAI_QUAY', ?, 'TIEN_MAT', ?, 'THANH_CONG', ?) RETURNING thanh_toan_id
             """,
             maDonHang,
             ma,
@@ -66,7 +66,7 @@ public class KhoThanhToan {
             """
             INSERT INTO THANH_TOAN(don_hang_id,nha_cung_cap,ma_giao_dich,phuong_thuc,so_tien,
                 trang_thai,thanh_toan_luc,nhan_vien_thanh_toan_id,tien_khach_dua,tien_thua)
-            OUTPUT INSERTED.thanh_toan_id VALUES (?,'TAI_QUAY',?,'TIEN_MAT',?,'THANH_CONG',?,?,?,?)
+            VALUES (?,'TAI_QUAY',?,'TIEN_MAT',?,'THANH_CONG',?,?,?,?) RETURNING thanh_toan_id
             """,
             maDonHang,
             ma,
@@ -98,7 +98,7 @@ public class KhoThanhToan {
     ) {
         long maSo = TienIchSql.themVaLayMa(
             truyVan,
-            "INSERT INTO THANH_TOAN(don_hang_id,nha_cung_cap,ma_giao_dich,phuong_thuc,so_tien,trang_thai,thanh_toan_luc) OUTPUT INSERTED.thanh_toan_id VALUES(?,'DOI_SOAT_TAI_QUAY',?,'CHUYEN_KHOAN',?,'THANH_CONG',?)",
+            "INSERT INTO THANH_TOAN(don_hang_id,nha_cung_cap,ma_giao_dich,phuong_thuc,so_tien,trang_thai,thanh_toan_luc) VALUES(?,'DOI_SOAT_TAI_QUAY',?,'CHUYEN_KHOAN',?,'THANH_CONG',?) RETURNING thanh_toan_id",
             maDonHang,
             maGiaoDich,
             soTien,
@@ -118,7 +118,7 @@ public class KhoThanhToan {
     public boolean daNhanSePay(long idSePay) {
         return !truyVan
             .queryForList(
-                "SELECT thanh_toan_id FROM THANH_TOAN WITH (UPDLOCK, HOLDLOCK) WHERE nha_cung_cap='SEPAY' AND ma_giao_dich=?",
+                "SELECT thanh_toan_id FROM THANH_TOAN WHERE nha_cung_cap='SEPAY' AND ma_giao_dich=? FOR UPDATE",
                 Long.class,
                 Long.toString(idSePay)
             )
@@ -128,7 +128,7 @@ public class KhoThanhToan {
     public boolean daDoiSoatSePay(long idSePay) {
         return !truyVan
             .queryForList(
-                "SELECT sepay_id FROM SEPAY_DOI_SOAT WITH (UPDLOCK,HOLDLOCK) WHERE sepay_id=?",
+                "SELECT sepay_id FROM SEPAY_DOI_SOAT WHERE sepay_id=? FOR UPDATE",
                 Long.class,
                 idSePay
             )
@@ -146,16 +146,15 @@ public class KhoThanhToan {
         truyVan.update(
             """
             INSERT INTO SEPAY_DOI_SOAT(sepay_id,ma_don_hang,so_tien_nhan,tong_tien_don,ly_do,nhan_luc)
-            SELECT ?,?,?,?,?,?
-            WHERE NOT EXISTS (SELECT 1 FROM SEPAY_DOI_SOAT WITH (UPDLOCK,HOLDLOCK) WHERE sepay_id=?)
+            VALUES (?,?,?,?,?,?)
+            ON CONFLICT (sepay_id) DO NOTHING
             """,
             maSo,
             ma,
             daNhan,
             expected,
             lyDo,
-            hienTai,
-            maSo
+            hienTai
         );
     }
 
@@ -168,7 +167,7 @@ public class KhoThanhToan {
             """
             SELECT sepay_id,ma_don_hang,so_tien_nhan,tong_tien_don,ly_do,nhan_luc
             FROM SEPAY_DOI_SOAT
-            WHERE CHARINDEX(?,ma_don_hang)>0 OR CHARINDEX(?,CONVERT(VARCHAR(20),sepay_id))>0 OR ?=''
+            WHERE strpos(lower(ma_don_hang),lower(?))>0 OR strpos(sepay_id::text,?)>0 OR ?=''
             ORDER BY nhan_luc DESC, sepay_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             """,
             (dong, viTri) ->
@@ -203,13 +202,13 @@ public class KhoThanhToan {
     public List<String> layMaDonChoGui(int gioiHan) {
         return truyVan.queryForList(
             """
-            SELECT TOP (?) d.ma_don_hang FROM LICH_SU_GUI_HOA_DON h
+            SELECT d.ma_don_hang FROM LICH_SU_GUI_HOA_DON h
             JOIN DON_HANG d ON d.don_hang_id=h.don_hang_id
             WHERE h.trang_thai='PENDING' AND d.trang_thai='DA_THANH_TOAN'
-              AND d.email_nhan_ve IS NOT NULL AND LEN(LTRIM(RTRIM(d.email_nhan_ve)))>0
+              AND d.email_nhan_ve IS NOT NULL AND length(trim(d.email_nhan_ve))>0
               AND NOT EXISTS (SELECT 1 FROM LICH_SU_GUI_HOA_DON moi
                   WHERE moi.don_hang_id=h.don_hang_id AND moi.lan_gui_id>h.lan_gui_id)
-            ORDER BY h.lan_gui_id
+            ORDER BY h.lan_gui_id LIMIT ?
             """,
             String.class,
             gioiHan
@@ -232,12 +231,12 @@ public class KhoThanhToan {
             .queryForList(
                 """
                 UPDATE LICH_SU_GUI_HOA_DON SET trang_thai='SENDING', cap_nhat_luc=?
-                OUTPUT INSERTED.lan_gui_id
                 WHERE lan_gui_id=(
-                    SELECT TOP 1 h.lan_gui_id FROM LICH_SU_GUI_HOA_DON h
+                    SELECT h.lan_gui_id FROM LICH_SU_GUI_HOA_DON h
                     JOIN DON_HANG d ON d.don_hang_id=h.don_hang_id
-                    WHERE d.ma_don_hang=? ORDER BY h.lan_gui_id DESC
+                    WHERE d.ma_don_hang=? ORDER BY h.lan_gui_id DESC LIMIT 1
                 ) AND trang_thai='PENDING'
+                RETURNING lan_gui_id
                 """,
                 Long.class,
                 hienTai,
@@ -283,7 +282,7 @@ public class KhoThanhToan {
             truyVan,
             """
             INSERT INTO LICH_SU_GUI_HOA_DON(don_hang_id,nhan_vien_id,trang_thai,tao_luc,cap_nhat_luc)
-            OUTPUT INSERTED.lan_gui_id VALUES (?,?,'PENDING',?,?)
+            VALUES (?,?,'PENDING',?,?) RETURNING lan_gui_id
             """,
             maDon,
             maNhanVien,
@@ -295,8 +294,8 @@ public class KhoThanhToan {
     public List<LanGuiThu> lichSuGuiHoaDon(long maDon, int gioiHan) {
         return truyVan.query(
             """
-            SELECT TOP (?) lan_gui_id,nhan_vien_id,trang_thai,cap_nhat_luc
-            FROM LICH_SU_GUI_HOA_DON WHERE don_hang_id=? ORDER BY lan_gui_id DESC
+            SELECT lan_gui_id,nhan_vien_id,trang_thai,cap_nhat_luc
+            FROM LICH_SU_GUI_HOA_DON WHERE don_hang_id=? ORDER BY lan_gui_id DESC LIMIT ?
             """,
             (dong, viTri) ->
                 new LanGuiThu(
@@ -305,8 +304,8 @@ public class KhoThanhToan {
                     dong.getString("trang_thai"),
                     TienIchSql.docThoiGian(dong, "cap_nhat_luc").atOffset(ZoneOffset.ofHours(7))
                 ),
-            gioiHan,
-            maDon
+            maDon,
+            gioiHan
         );
     }
 

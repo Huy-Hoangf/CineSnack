@@ -33,7 +33,7 @@ public class KhoDonHang {
 
     public DonHang timVaKhoa(String ma) {
         return timTheoMa(
-            "SELECT * FROM DON_HANG WITH (UPDLOCK, HOLDLOCK) WHERE ma_don_hang = ?",
+            "SELECT * FROM DON_HANG WHERE ma_don_hang = ? FOR UPDATE",
             ma
         );
     }
@@ -89,48 +89,30 @@ public class KhoDonHang {
         String taiNguyen = "CineSnack:TaoDon:"
             + phamVi.toUpperCase(java.util.Locale.ROOT);
 
-        Integer ketQua = truyVan.execute(
-            (org.springframework.jdbc.core.ConnectionCallback<Integer>)
-                ketNoi -> {
-                    if (ketNoi.getAutoCommit()) {
-                        throw new IllegalStateException(
-                            "Kết nối tạo đơn chưa có transaction."
-                        );
-                    }
-
-                    try (var lenh = ketNoi.prepareCall(
-                        "{? = call sys.sp_getapplock(?, ?, ?, ?, ?)}"
-                    )) {
-                        lenh.registerOutParameter(
-                            1, java.sql.Types.INTEGER
-                        );
-
-                        lenh.setString(2, taiNguyen);
-                        lenh.setString(3, "Exclusive");
-                        lenh.setString(4, "Transaction");
-                        lenh.setInt(5, 10000);
-                        lenh.setString(6, "public");
-
-                        lenh.execute();
-
-                        return lenh.getInt(1);
-                    }
+        try {
+            truyVan.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) ketNoi -> {
+                if (ketNoi.getAutoCommit()) {
+                    throw new IllegalStateException("Kết nối tạo đơn chưa có transaction.");
                 }
-        );
-
-        if (ketQua == null || ketQua < 0) {
-            if (Integer.valueOf(-1).equals(ketQua)) {
-                throw new org.springframework.web.server
-                    .ResponseStatusException(
-                        org.springframework.http.HttpStatus.CONFLICT,
-                        "Yêu cầu tạo đơn đang được xử lý. "
-                            + "Vui lòng thử lại với cùng mã yêu cầu."
-                    );
+                try (var lenh = ketNoi.prepareStatement(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))"
+                )) {
+                    lenh.setString(1, taiNguyen);
+                    lenh.setQueryTimeout(10);
+                    lenh.execute();
+                }
+                return null;
+            });
+        } catch (org.springframework.dao.DataAccessException loi) {
+            if (loi.getMostSpecificCause() instanceof java.sql.SQLException sql
+                    && "57014".equals(sql.getSQLState())) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Yêu cầu tạo đơn đang được xử lý. Vui lòng thử lại với cùng mã yêu cầu.",
+                    loi
+                );
             }
-
-            throw new IllegalStateException(
-                "Không lấy được khóa tạo đơn: " + ketQua
-            );
+            throw loi;
         }
 
         // Kiểm tra lại sau khi lấy khóa để tránh tạo đơn trùng.
@@ -145,8 +127,8 @@ public class KhoDonHang {
             """
             SELECT *
             FROM DON_HANG
-            WHERE pham_vi_yeu_cau = CONVERT(VARCHAR(80), ?)
-              AND ma_yeu_cau = CONVERT(VARCHAR(64), ?)
+            WHERE pham_vi_yeu_cau = ?
+              AND ma_yeu_cau = ?
               AND ma_yeu_cau IS NOT NULL
             """,
             (dong, viTri) -> new YeuCauDaTao(
@@ -248,7 +230,7 @@ public class KhoDonHang {
             truyVan,
             """
             INSERT INTO DON_HANG(nguoi_dung_id,ma_don_hang,email_nhan_ve,tong_tien,trang_thai,het_han_luc,tao_luc)
-            OUTPUT INSERTED.don_hang_id VALUES(?,?,?,?,'CHO_THANH_TOAN',?,?)
+            VALUES(?,?,?,?,'CHO_THANH_TOAN',?,?) RETURNING don_hang_id
             """,
             maNguoiDung,
             ma,
@@ -350,7 +332,7 @@ public class KhoDonHang {
     public HangThanhVien layHangThanhVien(long maNguoiDung) {
         var dsHang = truyVan.query(
             """
-            SELECT TOP (1) h.*, c.tong_chi_tieu
+            SELECT h.*, c.tong_chi_tieu
             FROM HANG_THANH_VIEN h
             CROSS JOIN (
                 SELECT COALESCE(SUM(d.tong_tien-COALESCE(h.so_tien,0)),0) AS tong_chi_tieu
@@ -361,7 +343,7 @@ public class KhoDonHang {
                 WHERE d.nguoi_dung_id=? AND d.trang_thai='DA_THANH_TOAN'
             ) c
             WHERE h.chi_tieu_toi_thieu <= c.tong_chi_tieu
-            ORDER BY h.chi_tieu_toi_thieu DESC
+            ORDER BY h.chi_tieu_toi_thieu DESC LIMIT 1
             """,
             (dong, viTri) ->
                 new HangThanhVien(
@@ -378,8 +360,8 @@ public class KhoDonHang {
         var hang = dsHang.get(0);
         var dsHangSau = truyVan.query(
             """
-            SELECT TOP (1) ma_hang,ten_hang,chi_tieu_toi_thieu FROM HANG_THANH_VIEN
-            WHERE chi_tieu_toi_thieu>? ORDER BY chi_tieu_toi_thieu
+            SELECT ma_hang,ten_hang,chi_tieu_toi_thieu FROM HANG_THANH_VIEN
+            WHERE chi_tieu_toi_thieu>? ORDER BY chi_tieu_toi_thieu LIMIT 1
             """,
             (dong, viTri) ->
                 new HangKeTiep(
@@ -548,7 +530,7 @@ public class KhoDonHang {
 
     public List<String> layMaDonHetHan(LocalDateTime luc) {
         return truyVan.queryForList(
-            "SELECT TOP(100) ma_don_hang FROM DON_HANG WHERE trang_thai='CHO_THANH_TOAN' AND het_han_luc<=? ORDER BY het_han_luc,don_hang_id",
+            "SELECT ma_don_hang FROM DON_HANG WHERE trang_thai='CHO_THANH_TOAN' AND het_han_luc<=? ORDER BY het_han_luc,don_hang_id LIMIT 100",
             String.class,
             luc
         );
