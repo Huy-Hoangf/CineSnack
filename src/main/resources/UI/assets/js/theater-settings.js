@@ -76,6 +76,12 @@ window.CineSnackTheaterSettings = (() => {
             tenMucGia.map((ten) => [ten, Number(truong(bangGia, ten).value)]),
           );
           if (
+            Object.values(noiDung).some(
+              (gia) => !Number.isSafeInteger(gia) || gia < 1 || gia > 9999999999,
+            )
+          )
+            throw new Error("Giá vé phải là số nguyên từ 1 đến 9.999.999.999 đồng.");
+          if (
             noiDung.weekdayVip < noiDung.weekdayRegular ||
             noiDung.weekendVip < noiDung.weekendRegular
           )

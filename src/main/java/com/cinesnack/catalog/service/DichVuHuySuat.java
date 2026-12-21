@@ -79,13 +79,17 @@ public class DichVuHuySuat {
         var suat = yeuCauSuat(maSuat);
         if (suat.cancellationRecorded()) return suat;
         var hienTai = LocalDateTime.now(dongHo).withNano(0);
-        if (
-            !suat.batDau().isAfter(hienTai) ||
-            suat.checkedTickets() > 0 ||
-            !"SAP_CHIEU".equals(suat.trangThai())
-        ) throw new ResponseStatusException(
+        if ("HUY".equals(suat.trangThai())) throw new ResponseStatusException(
             HttpStatus.CONFLICT,
-            "Chỉ hủy suất chưa bắt đầu và chưa có vé đã soát; trường hợp khác cần xử lý ngoại lệ thủ công."
+            "Suất đã hủy nhưng thiếu lịch sử hủy. Cần kiểm tra thủ công."
+        );
+        if (!suat.batDau().isAfter(hienTai)) throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Không thể hủy suất đã bắt đầu."
+        );
+        if (suat.checkedTickets() > 0) throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Không thể hủy suất đã có vé được soát."
         );
         if (kho.coDonChuaTraHonHop(maSuat)) throw new ResponseStatusException(
             HttpStatus.CONFLICT,

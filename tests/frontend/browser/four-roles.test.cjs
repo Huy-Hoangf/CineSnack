@@ -314,7 +314,11 @@ kiemThu(
     });
     await quanTri.locator('[data-edit-show="102"]').click();
     const show = quanTri.locator("#suat-form");
-    await show.locator('[name="status"]').selectOption("HUY");
+    kiemTra.equal(await show.locator('select[name="status"]').count(), 0);
+    await show.locator('[name="pricingMode"]').selectOption("MANUAL");
+    await show.locator('[name="price"]').fill("0");
+    kiemTra.equal(await show.evaluate((form) => form.checkValidity()), false);
+    await show.locator('[name="price"]').fill("85000");
     await show.locator('button[type="submit"]').click();
     await quanTri.locator('[data-delete-show="102"]').click();
     await quanTri.locator("#confirm-delete").click();

@@ -29,6 +29,18 @@ public class DichVuQuanLyBapNuoc {
         this.thanhPhan = thanhPhan;
     }
 
+    private void kiemTraGiaBan(BigDecimal gia) {
+        if (
+            gia == null ||
+            gia.signum() <= 0 ||
+            gia.stripTrailingZeros().scale() > 0 ||
+            gia.compareTo(new BigDecimal("9999999999")) > 0
+        ) throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Giá bán phải là số nguyên từ 1 đến 9.999.999.999 đồng."
+        );
+    }
+
     public List<MatHangQuanTri> danhSach() {
         return khoDuLieu.danhSach();
     }
@@ -41,6 +53,7 @@ public class DichVuQuanLyBapNuoc {
         BigDecimal gia,
         String trangThai
     ) {
+        kiemTraGiaBan(gia);
         if (!laSanPham && "HOAT_DONG".equals(trangThai)) throw new ResponseStatusException(
             HttpStatus.CONFLICT,
             "Hãy tạo combo ở trạng thái ngừng bán, thêm thành phần rồi kích hoạt."
@@ -63,6 +76,7 @@ public class DichVuQuanLyBapNuoc {
         BigDecimal gia,
         String trangThai
     ) {
+        kiemTraGiaBan(gia);
         if (!laSanPham && thanhPhan != null) {
             if (!thanhPhan.khoaCombo(maSo)) throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND,

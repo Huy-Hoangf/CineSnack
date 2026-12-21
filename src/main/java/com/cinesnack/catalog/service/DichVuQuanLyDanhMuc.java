@@ -5,6 +5,7 @@ import com.cinesnack.catalog.dto.DanhMuc;
 import com.cinesnack.catalog.dto.DanhMucQuanTri;
 import com.cinesnack.catalog.repository.KhoQuanLyPhim;
 import com.cinesnack.catalog.repository.KhoQuanLySuatChieu;
+import java.math.BigDecimal;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -277,6 +278,10 @@ public class DichVuQuanLyDanhMuc {
         String thuDienTu
     ) {
         kiemTraQuyenQuanTri(thuDienTu);
+        if (!"SAP_CHIEU".equals(yeuCau.trangThai())) throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Trạng thái được tính theo giờ chiếu. Để hủy, hãy dùng chức năng hủy suất."
+        );
         DanhMuc.Phim phim = yeuCauPhim(yeuCau.maPhim());
         if ("NGUNG_CHIEU".equals(phim.trangThai())) throw loiXungDot("Phim đã ngừng chiếu.");
         // Khóa phòng trước suất, cùng chiều với đặt ghế và chỉnh sửa sơ đồ phòng.
@@ -285,6 +290,9 @@ public class DichVuQuanLyDanhMuc {
         DanhMuc.SuatChieu cu = null;
         if (maSo != null) {
             cu = yeuCauSuatChieu(maSo);
+            if (!"SAP_CHIEU".equals(cu.trangThai())) throw loiXungDot(
+                "Chỉ được sửa suất sắp chiếu chưa bị hủy."
+            );
             if (khoSuatChieu.suatChieuCoLichSuHuy(maSo)) throw loiXungDot(
                 "Suất chiếu đã ghi nhận hủy; giữ nguyên lịch sử, không thể sửa hoặc mở bán lại."
             );
@@ -292,9 +300,7 @@ public class DichVuQuanLyDanhMuc {
                 "Suất chiếu đã có lịch sử vé; không thể sửa."
             );
         }
-        if (
-            "SAP_CHIEU".equals(yeuCau.trangThai()) && !khoSuatChieu.coGheHoatDong(yeuCau.maPhong())
-        ) {
+        if (!khoSuatChieu.coGheHoatDong(yeuCau.maPhong())) {
             throw loiXungDot(
                 "Phòng chưa có ghế hoạt động. Hãy thiết lập ghế trước khi mở bán suất chiếu."
             );
@@ -312,16 +318,11 @@ public class DichVuQuanLyDanhMuc {
         LocalDateTime ketThuc = rescheduled
             ? batDau.plusMinutes(phim.soPhut())
             : cu.ketThuc().toLocalDateTime();
-        if (
-            (cu == null || !batDau.equals(cu.batDau().toLocalDateTime())) &&
-            !batDau.isAfter(LocalDateTime.now(dongHo))
-        ) throw new ResponseStatusException(
+        if (!batDau.isAfter(LocalDateTime.now(dongHo))) throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
-            "Giờ bắt đầu mới phải ở tương lai."
+            "Giờ bắt đầu phải ở tương lai."
         );
-        boolean reactivated =
-            cu != null && "HUY".equals(cu.trangThai()) && !"HUY".equals(yeuCau.trangThai());
-        if (rescheduled || reactivated) {
+        if (rescheduled) {
             if (phim.dinhDang() == null) throw loiXungDot(
                 "Hãy cập nhật định dạng 2D hoặc 3D cho phim trước khi xếp lịch."
             );
@@ -333,7 +334,6 @@ public class DichVuQuanLyDanhMuc {
                     "."
             );
             if (
-                !"HUY".equals(yeuCau.trangThai()) &&
                 khoSuatChieu.trungLichChieu(
                     yeuCau.maPhong(),
                     batDau.minusMinutes(SO_PHUT_DON_PHONG),
@@ -356,6 +356,19 @@ public class DichVuQuanLyDanhMuc {
                 "POLICY"
             );
         }
+        BigDecimal gia = yeuCau.gia();
+        BigDecimal phuThu = yeuCau.phuThuVip();
+        if (
+            gia == null ||
+            gia.signum() <= 0 ||
+            phuThu.signum() < 0 ||
+            gia.stripTrailingZeros().scale() > 0 ||
+            phuThu.stripTrailingZeros().scale() > 0 ||
+            gia.add(phuThu).compareTo(new BigDecimal("9999999999")) > 0
+        ) throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Giá vé phải là số nguyên từ 1 đến 9.999.999.999 đồng, kể cả phụ thu VIP."
+        );
         if (maSo == null) maSo = khoSuatChieu.themSuatChieu(yeuCau, batDau, ketThuc);
         else khoSuatChieu.capNhatSuatChieu(maSo, yeuCau, batDau, ketThuc);
         if (nhatKy != null) nhatKy.ghi(

@@ -34,4 +34,13 @@ class GiaUuDaiThanhVienKiemThu {
             ).signum()
         );
     }
+
+    @Test
+    void tranGiamLeDongKhongTaoTongThanhToanLe() {
+        var tong = new BigDecimal("59000");
+        var giam = DichVuTinhGiaDonHang.tinhGiamThanhVien(
+            tong, BigDecimal.TEN, new BigDecimal("1000.50")
+        );
+        assertEquals(58000L, tong.subtract(giam).longValueExact());
+    }
 }

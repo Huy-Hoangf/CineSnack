@@ -13,25 +13,25 @@ public final class ChinhSachRap {
     public record BangGiaPhong(
         @com.fasterxml.jackson.annotation.JsonProperty("weekdayRegular")
         @NotNull
-        @DecimalMin("0")
+        @DecimalMin(value = "1", message = "Giá vé phải lớn hơn 0 đồng.")
         @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal giaThuongTrongTuan,
         @com.fasterxml.jackson.annotation.JsonProperty("weekdayVip")
         @NotNull
-        @DecimalMin("0")
+        @DecimalMin(value = "1", message = "Giá vé phải lớn hơn 0 đồng.")
         @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal giaVipTrongTuan,
         @com.fasterxml.jackson.annotation.JsonProperty("weekendRegular")
         @NotNull
-        @DecimalMin("0")
+        @DecimalMin(value = "1", message = "Giá vé phải lớn hơn 0 đồng.")
         @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal giaThuongCuoiTuan,
         @com.fasterxml.jackson.annotation.JsonProperty("weekendVip")
         @NotNull
-        @DecimalMin("0")
+        @DecimalMin(value = "1", message = "Giá vé phải lớn hơn 0 đồng.")
         @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal giaVipCuoiTuan

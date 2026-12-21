@@ -60,7 +60,7 @@ window.CineSnackTheater.rooms = (nguCanh) => {
         hanhDong(
           "Xóa phòng",
           async () => {
-            if (!confirm(`Xóa phòng “${phong.name}”?`)) return;
+            if (!confirm(`Xóa phòng “${phong.name}”? Phòng có lịch sử sẽ được lưu trữ để có thể khôi phục.`)) return;
 
             await api(`/${phong.id}`, { method: "DELETE" });
 
@@ -72,7 +72,7 @@ window.CineSnackTheater.rooms = (nguCanh) => {
             CineSnackTheaterSettings.clearRoom();
             await taiPhong();
 
-            layPhanTu("theater-status").textContent = "Đã xóa phòng chiếu.";
+            layPhanTu("theater-status").textContent = "Đã xóa phòng khỏi danh sách. Phòng có lịch sử được lưu trữ.";
           },
           "account-button ops-danger",
         ),

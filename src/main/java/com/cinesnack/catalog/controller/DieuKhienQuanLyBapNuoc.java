@@ -34,7 +34,8 @@ public class DieuKhienQuanLyBapNuoc {
         String loaiSanPham,
         @com.fasterxml.jackson.annotation.JsonProperty("price")
         @NotNull
-        @DecimalMin("0.00")
+        @DecimalMin(value = "1", message = "Giá bán phải lớn hơn 0 đồng.")
+        @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal gia,
         @com.fasterxml.jackson.annotation.JsonProperty("status")
@@ -53,7 +54,8 @@ public class DieuKhienQuanLyBapNuoc {
         String loaiSanPham,
         @com.fasterxml.jackson.annotation.JsonProperty("price")
         @NotNull
-        @DecimalMin("0.00")
+        @DecimalMin(value = "1", message = "Giá bán phải lớn hơn 0 đồng.")
+        @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal gia,
         @com.fasterxml.jackson.annotation.JsonProperty("status")

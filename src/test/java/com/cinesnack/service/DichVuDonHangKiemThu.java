@@ -525,12 +525,9 @@ class DichVuDonHangKiemThu {
     }
 
     @Test
-    void donTaiQuayKhongDongVanDuocPhep() {
+    void tuChoiDonTaiQuayKhongDongHoacLeDongTruocKhiGhiDon() {
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff@example.com")).thenReturn(
             new NguoiDung(2L, "staff@example.com", "hash", "NHAN_VIEN", "HOAT_DONG")
-        );
-        when(danhMucDatVe.timCombo(1L)).thenReturn(
-            new KhoDanhMucDatVe.MonAn(1, "Combo", BigDecimal.ZERO, "HOAT_DONG")
         );
         var yeuCau = new YeuCauTaoDon(
             null,
@@ -539,15 +536,19 @@ class DichVuDonHangKiemThu {
             List.of(),
             List.of(new YeuCauTaoDon.LuaChonCombo(1L, 1))
         , null, java.util.UUID.randomUUID().toString());
-        assertEquals(0, dichVu.taoDonTaiQuay(yeuCau, "staff@example.com").tongTien().signum());
-        verify(khoDonHang).taoDonHang(
-            isNull(),
-            anyString(),
-            isNull(),
-            eq(BigDecimal.ZERO),
-            any(),
-            any()
+        when(danhMucDatVe.timCombo(1L)).thenReturn(
+            new KhoDanhMucDatVe.MonAn(1, "Combo", BigDecimal.ZERO, "HOAT_DONG"),
+            new KhoDanhMucDatVe.MonAn(1, "Combo", new BigDecimal("19500.50"), "HOAT_DONG")
         );
+        for (int i = 0; i < 2; i++) {
+            var loi = assertThrows(ResponseStatusException.class, () ->
+                dichVu.taoDonTaiQuay(yeuCau, "staff@example.com")
+            );
+            assertEquals(400, loi.getStatusCode().value());
+            assertEquals(i == 0 ? "Tổng thanh toán phải lớn hơn 0 đồng." :
+                "Tổng thanh toán phải là số nguyên đồng.", loi.getReason());
+        }
+        verify(khoDonHang, never()).taoDonHang(any(), any(), any(), any(), any(), any());
     }
 
     @Test

@@ -157,30 +157,28 @@ class DichVuQuanLyDanhMucKiemThu {
     }
 
     @Test
-    void suatCoSanTrongPhongKhongCoGheHoatDongVanHuyDuoc() {
-        when(khoSuatChieu.coGheHoatDong(2)).thenReturn(false);
-        when(khoSuatChieu.khoaSuatChieu(3)).thenReturn(
-            new DanhMuc.SuatChieu(
-                3,
-                1,
-                "Phim",
-                2,
-                "Phòng",
-                yeuCau.batDau(),
-                yeuCau.batDau().plusHours(2),
-                yeuCau.gia(),
-                "SAP_CHIEU"
-            )
+    void khongTheDoiTrangThaiQuaFormSuaSuat() {
+        for (var trangThai : List.of("DA_CHIEU", "DANG_CHIEU", "HUY")) {
+            var sua = new DanhMucQuanTri.YeuCauSuatChieu(
+                1L, 2L, yeuCau.batDau(), yeuCau.gia(), trangThai
+            );
+            assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> dichVu.luuSuatChieu(3L, sua, "admin")).getStatusCode().value());
+        }
+        verify(khoSuatChieu, never()).capNhatSuatChieu(anyLong(), any(), any(), any());
+    }
+
+    @Test
+    void khongMoBanGiaKhongTuBangGiaCu() {
+        when(chinhSach.giaChoSuatChieu(2L, yeuCau.batDau())).thenReturn(
+            new com.cinesnack.catalog.dto.ChinhSachRap.GiaSuatChieu(BigDecimal.ZERO, BigDecimal.TEN)
         );
-        var cancel = new DanhMucQuanTri.YeuCauSuatChieu(
-            1L,
-            2L,
-            yeuCau.batDau(),
-            yeuCau.gia(),
-            "HUY"
+        var theoBangGia = new DanhMucQuanTri.YeuCauSuatChieu(
+            1L, 2L, yeuCau.batDau(), null, null, "SAP_CHIEU", "POLICY"
         );
-        dichVu.luuSuatChieu(3L, cancel, "admin");
-        verify(khoSuatChieu).capNhatSuatChieu(eq(3L), eq(cancel), any(), any());
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+            () -> dichVu.luuSuatChieu(null, theoBangGia, "admin")).getStatusCode().value());
+        verify(khoSuatChieu, never()).themSuatChieu(any(), any(), any());
     }
 
     @Test
@@ -332,7 +330,7 @@ class DichVuQuanLyDanhMucKiemThu {
     }
 
     @Test
-    void khoiPhucSuatDaHuyCanKhoangDonPhong() {
+    void khongMoLaiSuatDaHuyDuChuaCoLichSuHuy() {
         when(khoSuatChieu.khoaSuatChieu(3)).thenReturn(
             new DanhMuc.SuatChieu(
                 3,
@@ -346,14 +344,6 @@ class DichVuQuanLyDanhMucKiemThu {
                 "HUY"
             )
         );
-        when(
-            khoSuatChieu.trungLichChieu(
-                2,
-                LocalDateTime.parse("2026-10-15T09:45:00"),
-                LocalDateTime.parse("2026-10-15T12:15:00"),
-                3
-            )
-        ).thenReturn(true);
         assertEquals(
             409,
             assertThrows(ResponseStatusException.class, () ->

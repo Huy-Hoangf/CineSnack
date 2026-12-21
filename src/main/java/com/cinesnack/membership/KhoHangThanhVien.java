@@ -13,7 +13,7 @@ public class KhoHangThanhVien {
         @NotBlank @Size(max=50) String tenHang,
         @NotNull @DecimalMin("0") @Digits(integer=17,fraction=2) BigDecimal chiTieuToiThieu,
         @NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer=3,fraction=2) BigDecimal phanTramGiam,
-        @NotNull @DecimalMin("0") @Digits(integer=10,fraction=2) BigDecimal giamToiDa) {}
+        @NotNull @DecimalMin("0") @DecimalMax("9999999999") BigDecimal giamToiDa) {}
     private final JdbcTemplate truyVan;
     public KhoHangThanhVien(JdbcTemplate truyVan) { this.truyVan=truyVan; }
     public List<Hang> danhSach() { return doc(false); }

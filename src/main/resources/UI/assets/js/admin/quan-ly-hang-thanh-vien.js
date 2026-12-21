@@ -13,7 +13,7 @@ window.CineSnackAdmin.hangThanhVien=({layPhanTu,taoPhanTu,isAdmin:laQuanTri})=>{
     bieuMau.append(taoPhanTu("h3",hang.maHang));
     for(const [ten,nhan]of[["tenHang","Tên hạng"],["chiTieuToiThieu","Chi tiêu tối thiểu"],["phanTramGiam","Phần trăm giảm"],["giamToiDa","Mức giảm tối đa"]]){
      const boc=taoPhanTu("label",nhan),oNhap=taoPhanTu("input");oNhap.name=ten;oNhap.required=true;oNhap.value=hang[ten];
-     if(ten==="tenHang"){oNhap.maxLength=50;}else{oNhap.type="number";oNhap.min="0";oNhap.step="0.01";oNhap.max=ten==="phanTramGiam"?"100":ten==="giamToiDa"?"9999999999.99":"99999999999999999.99";}
+     if(ten==="tenHang"){oNhap.maxLength=50;}else{oNhap.type="number";oNhap.min="0";oNhap.step=ten==="giamToiDa"?"1":"0.01";oNhap.max=ten==="phanTramGiam"?"100":ten==="giamToiDa"?"9999999999":"99999999999999999.99";}
      boc.append(oNhap);bieuMau.append(boc);
     }
     const nut=taoPhanTu("button","Lưu cấu hình hạng","nut");nut.type="submit";

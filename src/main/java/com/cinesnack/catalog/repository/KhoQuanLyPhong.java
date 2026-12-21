@@ -100,13 +100,18 @@ public class KhoQuanLyPhong {
     }
 
     public boolean coSuatChieuSapToi(long phong, LocalDateTime hienTai) {
-        return (
+        return Boolean.TRUE.equals(
             truyVan.queryForObject(
-                "SELECT COUNT(*) FROM SUAT_CHIEU WHERE phong_id=? AND ket_thuc>? AND trang_thai IN ('SAP_CHIEU','DANG_CHIEU')",
-                Integer.class,
+                """
+                SELECT CAST(CASE WHEN EXISTS (
+                    SELECT 1 FROM SUAT_CHIEU
+                    WHERE phong_id=? AND ket_thuc>? AND trang_thai<>'HUY'
+                ) THEN 1 ELSE 0 END AS BIT)
+                """,
+                Boolean.class,
                 phong,
                 hienTai
-            ) > 0
+            )
         );
     }
 

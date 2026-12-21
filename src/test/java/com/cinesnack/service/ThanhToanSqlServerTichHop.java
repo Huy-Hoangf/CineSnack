@@ -2240,6 +2240,30 @@ class ThanhToanSqlServerTichHop {
         assertNull(kho.batDauGuiHoaDon(don.ma(), hienTai.plusMinutes(7)));
     }
 
+    @Test
+    void phongConSuatSaiTrangThaiVanDuocBaoVeVaLuuTruSauKhiHuy() {
+        var gio = taoGioGheKiemThu();
+        String admin = "archive-" + UUID.randomUUID() + "@example.test";
+        taoNguoiDung(admin, "QUAN_TRI");
+        long phong = truyVan.queryForObject(
+            "SELECT phong_id FROM SUAT_CHIEU WHERE suat_chieu_id=?", Long.class, gio.maSuatChieu()
+        );
+        truyVan.update("UPDATE SUAT_CHIEU SET trang_thai='DA_CHIEU' WHERE suat_chieu_id=?", gio.maSuatChieu());
+        assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> quanLyPhong.xoaPhong(phong, admin)).getStatusCode().value());
+
+        huySuat.huy(gio.maSuatChieu(), "Hủy suất thử", true, admin);
+        quanLyPhong.xoaPhong(phong, admin);
+        String sql = "SELECT trang_thai FROM PHONG_CHIEU WHERE phong_id=?";
+        assertEquals("DA_XOA", truyVan.queryForObject(sql, String.class, phong));
+        quanLyPhong.khoiPhucPhong(phong, admin);
+        assertEquals("NGUNG_HOAT_DONG", truyVan.queryForObject(sql, String.class, phong));
+        assertEquals("HUY", truyVan.queryForObject(
+            "SELECT trang_thai FROM SUAT_CHIEU WHERE phong_id=?", String.class, phong
+        ));
+        assertEquals(1, quanLyPhong.dsGhe(phong, admin).size());
+    }
+
     private YeuCauTaoDon taoGioGheKiemThu() {
         String hauTo = UUID.randomUUID().toString();
         String quanTri = "race-" + hauTo + "@example.test";

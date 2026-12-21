@@ -108,10 +108,23 @@ class KiemTraDuLieuDanhMucKiemThu {
                         2L,
                         OffsetDateTime.parse("2026-10-15T10:00:00+07:00"),
                         new BigDecimal("80000"),
-                        "DA_CHIEU"
+                        "SAP_CHIEU"
                     )
                 )
                 .isEmpty()
         );
+    }
+
+    @Test
+    void tuChoiTrangThaiThuCongVaGiaBangKhong() {
+        var gio = OffsetDateTime.parse("2026-10-15T10:00:00+07:00");
+        for (var trangThai : new String[] {"DA_CHIEU", "DANG_CHIEU", "HUY"}) {
+            var sua = new DanhMucQuanTri.YeuCauSuatChieu(1L, 2L, gio, BigDecimal.TEN, trangThai);
+            assertFalse(boKiemTra.validate(sua).isEmpty(), trangThai);
+        }
+        var mienPhi = new DanhMucQuanTri.YeuCauSuatChieu(1L, 2L, gio, BigDecimal.ZERO, "SAP_CHIEU");
+        assertFalse(boKiemTra.validate(mienPhi).isEmpty());
+        var theoBangGia = new DanhMucQuanTri.YeuCauSuatChieu(1L, 2L, gio, null, null, "SAP_CHIEU", "POLICY");
+        assertTrue(boKiemTra.validate(theoBangGia).isEmpty());
     }
 }

@@ -24,7 +24,7 @@ class QuanLyHangThanhVienKiemThu {
         var bac=new KhoHangThanhVien.Hang("SILVER","Bạc",new BigDecimal("1000000"),BigDecimal.TEN,new BigDecimal("50000"));
         var vang=new KhoHangThanhVien.Hang("GOLD","Vàng",new BigDecimal("3000000"),BigDecimal.TEN,new BigDecimal("50000"));
         when(kho.khoaDanhSach()).thenReturn(List.of(coBan,bac,vang));
-        var moi=new KhoHangThanhVien.CauHinh("Bạc mới",new BigDecimal("1500000"),new BigDecimal("12"),new BigDecimal("60000"));
+        var moi=new KhoHangThanhVien.CauHinh("Bạc mới",new BigDecimal("1500000"),new BigDecimal("12"),new BigDecimal("60000.00"));
         assertThrows(ResponseStatusException.class,()->dichVu.capNhat("SILVER",moi,"staff"));
         verifyNoInteractions(kho,nhatKy);
         dichVu.capNhat("SILVER",moi,"admin");
@@ -32,6 +32,11 @@ class QuanLyHangThanhVienKiemThu {
         thuTu.verify(kho).khoaDanhSach();thuTu.verify(kho).capNhat("SILVER",moi);
         thuTu.verify(nhatKy).ghi(eq(1L),any(),eq("DOI_HANG_THANH_VIEN"),eq("HANG_THANH_VIEN"),eq("SILVER"),contains("1500000"));
         assertThrows(ResponseStatusException.class,()->dichVu.capNhat("SILVER",new KhoHangThanhVien.CauHinh("Bạc",new BigDecimal("4000000"),BigDecimal.TEN,BigDecimal.TEN),"admin"));
+        var gioiHanLe = new KhoHangThanhVien.CauHinh(
+            "Bạc", new BigDecimal("1500000"), BigDecimal.TEN, new BigDecimal("1000.50")
+        );
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+            () -> dichVu.capNhat("SILVER", gioiHanLe, "admin")).getStatusCode().value());
         verify(kho,times(1)).capNhat(anyString(),any());
     }
 }

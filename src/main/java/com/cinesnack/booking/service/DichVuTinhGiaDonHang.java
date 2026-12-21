@@ -103,9 +103,10 @@ public class DichVuTinhGiaDonHang {
         return tongTien
             .multiply(phanTram)
             .movePointLeft(2)
-            .setScale(0, java.math.RoundingMode.DOWN)
             .min(giamToiDa)
-            .min(tongTien.subtract(BigDecimal.ONE).max(BigDecimal.ZERO));
+            .min(tongTien.subtract(BigDecimal.ONE).max(BigDecimal.ZERO))
+            .max(BigDecimal.ZERO)
+            .setScale(0, java.math.RoundingMode.DOWN);
     }
 
     GioHangDaTinhGia tinhGiaGioHang(YeuCauTaoDon yeuCau) {

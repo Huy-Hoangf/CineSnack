@@ -117,7 +117,7 @@ public final class DanhMucQuanTri {
         @com.fasterxml.jackson.annotation.JsonProperty("roomId") @NotNull @Positive Long maPhong,
         @com.fasterxml.jackson.annotation.JsonProperty("startsAt") @NotNull OffsetDateTime batDau,
         @com.fasterxml.jackson.annotation.JsonProperty("price")
-        @DecimalMin("0")
+        @DecimalMin(value = "1", message = "Giá vé phải lớn hơn 0 đồng.")
         @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
         BigDecimal gia,
@@ -128,7 +128,10 @@ public final class DanhMucQuanTri {
         BigDecimal phuThuVip,
         @com.fasterxml.jackson.annotation.JsonProperty("status")
         @NotNull
-        @Pattern(regexp = "SAP_CHIEU|DANG_CHIEU|DA_CHIEU|HUY")
+        @Pattern(
+            regexp = "SAP_CHIEU",
+            message = "Trạng thái được tính theo giờ chiếu. Để hủy, hãy dùng chức năng hủy suất."
+        )
         String trangThai,
         @com.fasterxml.jackson.annotation.JsonProperty("pricingMode")
         @Pattern(regexp = "MANUAL|POLICY")
