@@ -24,7 +24,7 @@ public class KhoThanhPhanCombo {
 
     public boolean khoaCombo(long ma) {
         return !truyVan
-            .queryForList("SELECT combo_id FROM COMBO WITH (UPDLOCK,HOLDLOCK) WHERE combo_id=?", ma)
+            .queryForList("SELECT combo_id FROM COMBO WHERE combo_id=? FOR UPDATE", ma)
             .isEmpty();
     }
 
@@ -42,7 +42,7 @@ public class KhoThanhPhanCombo {
     public boolean khoaSanPhamHoatDong(long ma) {
         return !truyVan
             .queryForList(
-                "SELECT san_pham_id FROM SAN_PHAM WITH (HOLDLOCK) WHERE san_pham_id=? AND trang_thai='HOAT_DONG'",
+                "SELECT san_pham_id FROM SAN_PHAM WHERE san_pham_id=? AND trang_thai='HOAT_DONG' FOR UPDATE",
                 ma
             )
             .isEmpty();

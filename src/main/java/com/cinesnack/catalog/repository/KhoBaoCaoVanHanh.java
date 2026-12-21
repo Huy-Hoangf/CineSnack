@@ -38,7 +38,7 @@ public class KhoBaoCaoVanHanh {
             FROM SUAT_CHIEU s JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
             LEFT JOIN (SELECT v.suat_chieu_id,
                 SUM(CASE WHEN v.trang_thai IN ('DA_THANH_TOAN','DA_SOAT') AND d.trang_thai='DA_THANH_TOAN' THEN 1 ELSE 0 END) da_ban,
-                SUM(CASE WHEN v.trang_thai='CHO_THANH_TOAN' AND d.trang_thai='CHO_THANH_TOAN' AND d.het_han_luc>DATEADD(HOUR,7,SYSUTCDATETIME()) THEN 1 ELSE 0 END) dang_giu
+                SUM(CASE WHEN v.trang_thai='CHO_THANH_TOAN' AND d.trang_thai='CHO_THANH_TOAN' AND d.het_han_luc>localtimestamp THEN 1 ELSE 0 END) dang_giu
                 FROM VE v JOIN DON_HANG d ON d.don_hang_id=v.don_hang_id GROUP BY v.suat_chieu_id) v ON v.suat_chieu_id=s.suat_chieu_id
             WHERE s.trang_thai<>'HUY' AND s.bat_dau>=? AND s.bat_dau<? ORDER BY s.bat_dau,s.suat_chieu_id
             """,

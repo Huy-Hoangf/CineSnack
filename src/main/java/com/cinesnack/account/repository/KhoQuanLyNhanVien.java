@@ -38,7 +38,7 @@ public class KhoQuanLyNhanVien {
         return truyVan.query(
             """
             SELECT nguoi_dung_id,ho_ten,email,vai_tro,trang_thai FROM NGUOI_DUNG
-            WHERE vai_tro IN ('NHAN_VIEN','QUAN_TRI') AND (CHARINDEX(?,ho_ten)>0 OR CHARINDEX(?,email)>0 OR ?='')
+            WHERE vai_tro IN ('NHAN_VIEN','QUAN_TRI') AND (position(lower(?) in lower(ho_ten))>0 OR position(lower(?) in lower(email))>0 OR ?='')
             ORDER BY nguoi_dung_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             """,
             (dong, viTri) -> docNhanVien(dong),
@@ -77,7 +77,7 @@ public class KhoQuanLyNhanVien {
         var ds = truyVan.query(
             "SELECT " +
                 cot +
-                " FROM NGUOI_DUNG WITH (UPDLOCK,HOLDLOCK) WHERE nguoi_dung_id=? AND vai_tro='NHAN_VIEN'",
+                " FROM NGUOI_DUNG WHERE nguoi_dung_id=? AND vai_tro='NHAN_VIEN' FOR UPDATE",
             (dong, viTri) -> dong.getString(1),
             maNhanVien
         );
@@ -117,8 +117,8 @@ public class KhoQuanLyNhanVien {
     public List<NhatKy> lichSu(long maNhanVien) {
         return truyVan.query(
             """
-            SELECT TOP (20) nhat_ky_id,quan_tri_id,hanh_dong,gia_tri_cu,gia_tri_moi,thuc_hien_luc
-            FROM LICH_SU_NHAN_VIEN WHERE nhan_vien_id=? ORDER BY nhat_ky_id DESC
+            SELECT nhat_ky_id,quan_tri_id,hanh_dong,gia_tri_cu,gia_tri_moi,thuc_hien_luc
+            FROM LICH_SU_NHAN_VIEN WHERE nhan_vien_id=? ORDER BY nhat_ky_id DESC FETCH FIRST 20 ROWS ONLY
             """,
             (dong, viTri) ->
                 new NhatKy(

@@ -197,12 +197,12 @@ public class KhoUuDai {
 
     public void tamDungMaGiamGia(String ma) {
         if (
-            truyVan.update("UPDATE MA_GIAM_GIA SET dang_hoat_dong=0 WHERE ma=?", ma) == 0
+            truyVan.update("UPDATE MA_GIAM_GIA SET dang_hoat_dong=false WHERE ma=?", ma) == 0
         ) throw loiDuLieu("Không tìm thấy mã giảm giá.");
     }
 
     private static final String SELECT = """
-    SELECT m.*, (SELECT COUNT_BIG(*) FROM DON_HANG d WHERE d.ma_giam_gia=m.ma
+    SELECT m.*, (SELECT COUNT(*) FROM DON_HANG d WHERE d.ma_giam_gia=m.ma
       AND (d.trang_thai='DA_THANH_TOAN' OR (d.trang_thai='CHO_THANH_TOAN' AND d.het_han_luc>?))) used_count
     FROM MA_GIAM_GIA m
     """;
@@ -248,7 +248,7 @@ public class KhoUuDai {
     ) {
         if (khoaLuot) {
             truyVan.queryForList(
-                "SELECT ma FROM MA_GIAM_GIA WITH (UPDLOCK,HOLDLOCK) WHERE ma=?",
+                "SELECT ma FROM MA_GIAM_GIA WHERE ma=? FOR UPDATE",
                 String.class,
                 ma
             );
@@ -270,7 +270,7 @@ public class KhoUuDai {
             if (maNguoiDung == null) throw loiDuLieu("Vui lòng đăng nhập để sử dụng mã này.");
             Long daDung = truyVan.queryForObject(
                 """
-                SELECT COUNT_BIG(*) FROM DON_HANG WHERE ma_giam_gia=? AND nguoi_dung_id=?
+                SELECT COUNT(*) FROM DON_HANG WHERE ma_giam_gia=? AND nguoi_dung_id=?
                   AND (trang_thai='DA_THANH_TOAN' OR (trang_thai='CHO_THANH_TOAN' AND het_han_luc>?))
                 """,
                 Long.class,

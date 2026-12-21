@@ -49,8 +49,11 @@ class ThuTuKhoaDanhMucDatVeKiemThu {
             any(Object[].class)
         );
         assertTrue(cauLenh.getAllValues().get(0).contains("SELECT phim_id FROM SUAT_CHIEU"));
-        assertTrue(cauLenh.getAllValues().get(1).contains("FROM PHIM WITH (HOLDLOCK)"));
-        assertTrue(cauLenh.getAllValues().get(4).contains("SUAT_CHIEU WITH (UPDLOCK, HOLDLOCK)"));
-        assertTrue(cauLenh.getAllValues().get(3).contains("PHONG_CHIEU WITH (HOLDLOCK)"));
+        assertTrue(cauLenh.getAllValues().get(1).contains("FROM PHIM "));
+        assertTrue(cauLenh.getAllValues().get(1).strip().endsWith("FOR SHARE"));
+        assertTrue(cauLenh.getAllValues().get(4).contains("FROM SUAT_CHIEU "));
+        assertTrue(cauLenh.getAllValues().get(4).strip().endsWith("FOR UPDATE"));
+        assertTrue(cauLenh.getAllValues().get(3).contains("FROM PHONG_CHIEU "));
+        assertTrue(cauLenh.getAllValues().get(3).strip().endsWith("FOR SHARE"));
     }
 }

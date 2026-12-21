@@ -65,7 +65,7 @@ public class KhoQuanLyPhong {
 
     public Phong khoaPhong(long maSo) {
         var cacDong = truyVan.query(
-            "SELECT * FROM PHONG_CHIEU WITH (XLOCK,HOLDLOCK) WHERE phong_id=? AND trang_thai<>'DA_XOA'",
+            "SELECT * FROM PHONG_CHIEU WHERE phong_id=? AND trang_thai<>'DA_XOA' FOR UPDATE",
             (r, i) ->
                 new Phong(
                     r.getLong("phong_id"),
@@ -82,7 +82,7 @@ public class KhoQuanLyPhong {
     public long themPhong(YeuCauPhong yeuCau) {
         return TienIchSql.themVaLayMa(
             truyVan,
-            "INSERT INTO PHONG_CHIEU(ten_phong,loai_phong,trang_thai) OUTPUT INSERTED.phong_id VALUES(?,?,?)",
+            "INSERT INTO PHONG_CHIEU(ten_phong,loai_phong,trang_thai) VALUES(?,?,?) RETURNING phong_id",
             yeuCau.ten().trim(),
             yeuCau.loai().trim(),
             yeuCau.trangThai()

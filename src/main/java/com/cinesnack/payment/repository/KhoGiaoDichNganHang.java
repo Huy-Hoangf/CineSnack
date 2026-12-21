@@ -46,8 +46,8 @@ public class KhoGiaoDichNganHang {
     public GiaoDich timVaKhoa(String ma) {
         var ds = truyVan.query(
             """
-            SELECT g.*,t.don_hang_id FROM GIAO_DICH_NGAN_HANG g WITH (UPDLOCK,HOLDLOCK)
-            JOIN THANH_TOAN t ON t.thanh_toan_id=g.thanh_toan_id WHERE g.ma_tham_chieu=?
+            SELECT g.*,t.don_hang_id FROM GIAO_DICH_NGAN_HANG g
+            JOIN THANH_TOAN t ON t.thanh_toan_id=g.thanh_toan_id WHERE g.ma_tham_chieu=? FOR UPDATE OF g
             """,
             (dong, viTri) ->
                 new GiaoDich(
@@ -109,7 +109,7 @@ public class KhoGiaoDichNganHang {
 
     public BangChungSePay timSePayVaKhoa(long ma) {
         var ds = truyVan.query(
-            "SELECT * FROM SEPAY_GIAO_DICH WITH (UPDLOCK,HOLDLOCK) WHERE sepay_id=?",
+            "SELECT * FROM SEPAY_GIAO_DICH WHERE sepay_id=? FOR UPDATE",
             (dong, viTri) ->
                 new BangChungSePay(
                     dong.getLong("sepay_id"),

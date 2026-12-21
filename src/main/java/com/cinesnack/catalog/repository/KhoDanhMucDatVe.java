@@ -63,7 +63,7 @@ public class KhoDanhMucDatVe {
 
         long maPhim = cacMaPhim.get(0);
         var cacPhimHoatDong = truyVan.query(
-            "SELECT phim_id FROM PHIM WITH (HOLDLOCK) WHERE phim_id = ? AND trang_thai = 'DANG_CHIEU'",
+            "SELECT phim_id FROM PHIM WHERE phim_id = ? AND trang_thai = 'DANG_CHIEU' FOR SHARE",
             (dong, viTri) -> dong.getLong("phim_id"),
             maPhim
         );
@@ -79,7 +79,7 @@ public class KhoDanhMucDatVe {
         long maPhong = cacMaPhong.get(0);
         // Giữ khóa phòng đến khi đặt vé xong, cùng thứ tự với thao tác sửa sơ đồ.
         var cacPhong = truyVan.query(
-            "SELECT phong_id FROM PHONG_CHIEU WITH (HOLDLOCK) WHERE phong_id=? AND trang_thai='HOAT_DONG'",
+            "SELECT phong_id FROM PHONG_CHIEU WHERE phong_id=? AND trang_thai='HOAT_DONG' FOR SHARE",
             (dong, viTri) -> dong.getLong("phong_id"),
             maPhong
         );
@@ -87,8 +87,7 @@ public class KhoDanhMucDatVe {
         var dsSuatChieu = truyVan.query(
             """
             SELECT suat_chieu_id, phong_id, gia_co_ban, phu_thu_vip, bat_dau, ket_thuc, trang_thai
-            FROM SUAT_CHIEU WITH (UPDLOCK, HOLDLOCK)
-            WHERE suat_chieu_id = ? AND phim_id = ? AND phong_id = ?
+            FROM SUAT_CHIEU WHERE suat_chieu_id = ? AND phim_id = ? AND phong_id = ? FOR UPDATE
             """,
             (dong, viTri) ->
                 new SuatChieu(
@@ -137,10 +136,10 @@ public class KhoDanhMucDatVe {
     public MonAn timCombo(long maSo) {
         return timMatHang(
             """
-            SELECT combo_id AS id,ten_combo AS ten,gia_ban,trang_thai FROM COMBO WITH (HOLDLOCK) WHERE combo_id=?
+            SELECT combo_id AS id,ten_combo AS ten,gia_ban,trang_thai FROM COMBO WHERE combo_id=?
             AND EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c WHERE c.combo_id=COMBO.combo_id)
             AND NOT EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c JOIN SAN_PHAM p ON p.san_pham_id=c.san_pham_id
-                WHERE c.combo_id=COMBO.combo_id AND p.trang_thai<>'HOAT_DONG')
+                WHERE c.combo_id=COMBO.combo_id AND p.trang_thai<>'HOAT_DONG') FOR SHARE
             """,
             maSo
         );

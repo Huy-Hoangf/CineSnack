@@ -41,9 +41,11 @@ public class KhoBapNuocTrongDon {
         if (maCombo != null) truyVan.update(
             """
             UPDATE CHI_TIET_HOA_DON_BONG_NUOC SET thanh_phan_luc_mua=(
-                SELECT p.san_pham_id AS productId,p.ten_san_pham AS name,c.so_luong AS quantity
+                SELECT COALESCE(json_agg(json_build_object(
+                    'productId', p.san_pham_id, 'name', p.ten_san_pham, 'quantity', c.so_luong
+                ) ORDER BY p.san_pham_id)::text, '[]')
                 FROM COMBO_SAN_PHAM c JOIN SAN_PHAM p ON p.san_pham_id=c.san_pham_id
-                WHERE c.combo_id=? ORDER BY p.san_pham_id FOR JSON PATH)
+                WHERE c.combo_id=?)
             WHERE don_hang_id=? AND combo_id=? AND thanh_phan_luc_mua IS NULL
             """,
             maCombo,
@@ -73,11 +75,10 @@ public class KhoBapNuocTrongDon {
     public int giaoBapNuoc(String maDon, long chiTietId, long nhanVienId, LocalDateTime luc) {
         return truyVan.update(
             """
-            UPDATE c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?
-            FROM CHI_TIET_HOA_DON_BONG_NUOC c
-            JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id
-            JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-            WHERE d.ma_don_hang=? AND c.chi_tiet_id=? AND c.trang_thai_phuc_vu='CHO_NHAN'
+            UPDATE CHI_TIET_HOA_DON_BONG_NUOC c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?
+            FROM DON_HANG d JOIN HOA_DON_BONG_NUOC h ON h.don_hang_id=d.don_hang_id
+            WHERE d.don_hang_id=c.don_hang_id AND h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
+              AND d.ma_don_hang=? AND c.chi_tiet_id=? AND c.trang_thai_phuc_vu='CHO_NHAN'
               AND d.trang_thai='DA_THANH_TOAN' AND h.trang_thai='DA_THANH_TOAN'
             """,
             luc,
@@ -90,18 +91,17 @@ public class KhoBapNuocTrongDon {
     public int giaoTheoHoaDon(String ma, long maNhanVien, LocalDateTime hienTai) {
         truyVan.queryForList(
             """
-            SELECT don_hang_id FROM DON_HANG WITH (UPDLOCK,HOLDLOCK)
-            WHERE don_hang_id=(SELECT don_hang_id FROM HOA_DON_BONG_NUOC WHERE ma_hoa_don=?)
+            SELECT don_hang_id FROM DON_HANG
+            WHERE don_hang_id=(SELECT don_hang_id FROM HOA_DON_BONG_NUOC WHERE ma_hoa_don=?) FOR UPDATE
             """,
             ma
         );
         return truyVan.update(
             """
-            UPDATE c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?
-            FROM CHI_TIET_HOA_DON_BONG_NUOC c
-            JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
-            JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id AND d.don_hang_id=h.don_hang_id
-            WHERE h.ma_hoa_don=? AND c.trang_thai_phuc_vu='CHO_NHAN'
+            UPDATE CHI_TIET_HOA_DON_BONG_NUOC c SET trang_thai_phuc_vu='DA_NHAN',nhan_luc=?,nhan_vien_giao_id=?
+            FROM DON_HANG d JOIN HOA_DON_BONG_NUOC h ON h.don_hang_id=d.don_hang_id
+            WHERE d.don_hang_id=c.don_hang_id AND h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
+              AND h.ma_hoa_don=? AND c.trang_thai_phuc_vu='CHO_NHAN'
               AND h.trang_thai='DA_THANH_TOAN' AND d.trang_thai='DA_THANH_TOAN'
             """,
             hienTai,
@@ -113,13 +113,13 @@ public class KhoBapNuocTrongDon {
     public List<MonChoNhan> choNhanBapNuoc() {
         return truyVan.query(
             """
-            SELECT TOP(100) d.ma_don_hang,d.email_nhan_ve,c.chi_tiet_id,c.ten_luc_mua,c.so_luong
+            SELECT d.ma_don_hang,d.email_nhan_ve,c.chi_tiet_id,c.ten_luc_mua,c.so_luong
             FROM CHI_TIET_HOA_DON_BONG_NUOC c
             JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id
             JOIN HOA_DON_BONG_NUOC h ON h.hoa_don_bong_nuoc_id=c.hoa_don_bong_nuoc_id
             WHERE c.trang_thai_phuc_vu='CHO_NHAN' AND d.trang_thai='DA_THANH_TOAN'
               AND h.trang_thai='DA_THANH_TOAN'
-            ORDER BY d.tao_luc,c.chi_tiet_id
+            ORDER BY d.tao_luc,c.chi_tiet_id FETCH FIRST 100 ROWS ONLY
             """,
             (r, i) ->
                 new MonChoNhan(

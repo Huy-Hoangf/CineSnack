@@ -19,7 +19,7 @@ public class KhoHangThanhVien {
     public List<Hang> danhSach() { return doc(false); }
     public List<Hang> khoaDanhSach() { return doc(true); }
     private List<Hang> doc(boolean khoa) {
-        return truyVan.query("SELECT * FROM HANG_THANH_VIEN "+(khoa?"WITH (UPDLOCK,HOLDLOCK) ":"")+"ORDER BY chi_tieu_toi_thieu,ma_hang",
+        return truyVan.query("SELECT * FROM HANG_THANH_VIEN ORDER BY chi_tieu_toi_thieu,ma_hang" + (khoa ? " FOR UPDATE" : ""),
             (dong,viTri)->new Hang(dong.getString("ma_hang"),dong.getString("ten_hang"),dong.getBigDecimal("chi_tieu_toi_thieu"),dong.getBigDecimal("phan_tram_giam"),dong.getBigDecimal("giam_toi_da")));
     }
     public void capNhat(String maHang,CauHinh cauHinh) {

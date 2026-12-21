@@ -41,8 +41,7 @@ public class KhoChungTuGiaoDich {
     public ChungTu tim(String ma, boolean khoa) {
         var danhSach = truyVan.query(
             "SELECT * FROM CHUNG_TU_GIAO_DICH " +
-                (khoa ? "WITH (UPDLOCK,HOLDLOCK) " : "") +
-                "WHERE chung_tu_id=?",
+                "WHERE chung_tu_id=?" + (khoa ? " FOR UPDATE" : ""),
             (dong, viTri) ->
                 new ChungTu(
                     dong.getString("chung_tu_id"),

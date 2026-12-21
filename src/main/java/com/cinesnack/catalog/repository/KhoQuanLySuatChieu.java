@@ -48,7 +48,7 @@ public class KhoQuanLySuatChieu {
         return truyVan
             .query(
                 TRUY_VAN_SUAT_CHIEU +
-                    "WHERE s.bat_dau<? AND s.ket_thuc>? AND (? IS NULL OR s.phong_id=?) " +
+                    "WHERE s.bat_dau<? AND s.ket_thuc>? AND (CAST(? AS bigint) IS NULL OR s.phong_id=?) " +
                     "ORDER BY s.phong_id,s.bat_dau,s.suat_chieu_id",
                 (r, i) -> docSuatChieu(r),
                 ketThuc,
@@ -72,7 +72,7 @@ public class KhoQuanLySuatChieu {
 
     public DanhMuc.SuatChieu khoaSuatChieu(long maSo) {
         var cacDong = truyVan.query(
-            "SELECT suat_chieu_id FROM SUAT_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE suat_chieu_id=?",
+            "SELECT suat_chieu_id FROM SUAT_CHIEU WHERE suat_chieu_id=? FOR UPDATE",
             (r, i) -> r.getLong(1),
             maSo
         );
@@ -82,7 +82,7 @@ public class KhoQuanLySuatChieu {
     // Serialize schedule writes per room; the DB overlap trigger is a second guard.
     public String khoaLoaiPhongHoatDong(long maSo) {
         var cacDong = truyVan.query(
-            "SELECT UPPER(LTRIM(RTRIM(loai_phong))) FROM PHONG_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE phong_id=? AND trang_thai='HOAT_DONG'",
+            "SELECT UPPER(LTRIM(RTRIM(loai_phong))) FROM PHONG_CHIEU WHERE phong_id=? AND trang_thai='HOAT_DONG' FOR UPDATE",
             (r, i) -> r.getString(1),
             maSo
         );
@@ -121,10 +121,9 @@ public class KhoQuanLySuatChieu {
         LocalDateTime batDau,
         LocalDateTime ketThuc
     ) {
-        // INSERT OUTPUT INTO is required because SUAT_CHIEU has an enabled trigger.
         return TienIchSql.themVaLayMa(
             truyVan,
-            "SET NOCOUNT ON; DECLARE @ids TABLE(id BIGINT); INSERT INTO SUAT_CHIEU(phim_id,phong_id,bat_dau,ket_thuc,gia_co_ban,phu_thu_vip,trang_thai,che_do_gia,suc_chua_luc_tao) OUTPUT INSERTED.suat_chieu_id INTO @ids VALUES(?,?,?,?,?,?,?,?,(SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG')); SELECT id FROM @ids; SET NOCOUNT OFF;",
+            "INSERT INTO SUAT_CHIEU(phim_id,phong_id,bat_dau,ket_thuc,gia_co_ban,phu_thu_vip,trang_thai,che_do_gia,suc_chua_luc_tao) VALUES(?,?,?,?,?,?,?,?,(SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG')) RETURNING suat_chieu_id",
             s.maPhim(),
             s.maPhong(),
             batDau,

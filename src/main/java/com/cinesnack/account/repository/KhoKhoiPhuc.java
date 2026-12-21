@@ -33,14 +33,17 @@ public class KhoKhoiPhuc {
         String maDon,
         LocalDateTime luc
     ) {
+        // Khóa cả khi chưa có yêu cầu nào trong cửa sổ 15 phút.
+        truyVan.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?, 1))", ipHash);
+        truyVan.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?, 2))", emailHash);
         int theoIp = truyVan.queryForObject(
-            "SELECT COUNT(*) FROM YEU_CAU_KHOI_PHUC WITH (UPDLOCK,HOLDLOCK) WHERE ip_hash=? AND tao_luc>=?",
+            "SELECT COUNT(*) FROM YEU_CAU_KHOI_PHUC WHERE ip_hash=? AND tao_luc>=?",
             Integer.class,
             ipHash,
             luc.minusMinutes(15)
         );
         int theoEmail = truyVan.queryForObject(
-            "SELECT COUNT(*) FROM YEU_CAU_KHOI_PHUC WITH (UPDLOCK,HOLDLOCK) WHERE email_hash=? AND tao_luc>=?",
+            "SELECT COUNT(*) FROM YEU_CAU_KHOI_PHUC WHERE email_hash=? AND tao_luc>=?",
             Integer.class,
             emailHash,
             luc.minusMinutes(15)
@@ -86,7 +89,7 @@ public class KhoKhoiPhuc {
             luc.minusMinutes(5)
         );
         return truyVan.queryForList(
-            "SELECT TOP(5) yeu_cau_id FROM YEU_CAU_KHOI_PHUC WHERE trang_thai_thu='PENDING' ORDER BY tao_luc,yeu_cau_id",
+            "SELECT yeu_cau_id FROM YEU_CAU_KHOI_PHUC WHERE trang_thai_thu='PENDING' ORDER BY tao_luc,yeu_cau_id FETCH FIRST 5 ROWS ONLY",
             String.class
         );
     }
@@ -123,10 +126,9 @@ public class KhoKhoiPhuc {
     private YeuCau tim(String cot, String giaTri, boolean khoa) {
         var ds = truyVan.query(
             "SELECT * FROM YEU_CAU_KHOI_PHUC " +
-                (khoa ? "WITH (UPDLOCK,HOLDLOCK) " : "") +
                 "WHERE " +
                 cot +
-                "=?",
+                "=?" + (khoa ? " FOR UPDATE" : ""),
             (d, i) ->
                 new YeuCau(
                     d.getString("yeu_cau_id"),
@@ -156,7 +158,7 @@ public class KhoKhoiPhuc {
 
     public void khoaNguoiDung(long ma) {
         truyVan.queryForList(
-            "SELECT nguoi_dung_id FROM NGUOI_DUNG WITH (UPDLOCK,HOLDLOCK) WHERE nguoi_dung_id=?",
+            "SELECT nguoi_dung_id FROM NGUOI_DUNG WHERE nguoi_dung_id=? FOR UPDATE",
             ma
         );
     }

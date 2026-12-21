@@ -52,7 +52,7 @@ public class KhoHuySuat {
     public boolean khoaSuat(long maSuat) {
         return !truyVan
             .queryForList(
-                "SELECT suat_chieu_id FROM SUAT_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE suat_chieu_id=?",
+                "SELECT suat_chieu_id FROM SUAT_CHIEU WHERE suat_chieu_id=? FOR UPDATE",
                 Long.class,
                 maSuat
             )
@@ -63,15 +63,15 @@ public class KhoHuySuat {
         // Serialize against atomic check-in before rechecking DA_SOAT. A plain
         // count followed by UPDATE could otherwise miss a scanner in this gap.
         truyVan.queryForList(
-            "SELECT ve_id FROM VE WITH (UPDLOCK,HOLDLOCK) WHERE suat_chieu_id=? ORDER BY ve_id",
+            "SELECT ve_id FROM VE WHERE suat_chieu_id=? ORDER BY ve_id FOR UPDATE",
             Long.class,
             maSuat
         );
         truyVan.queryForList(
             """
-            SELECT c.chi_tiet_id FROM CHI_TIET_HOA_DON_BONG_NUOC c WITH (UPDLOCK,HOLDLOCK)
+            SELECT c.chi_tiet_id FROM CHI_TIET_HOA_DON_BONG_NUOC c
             WHERE EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=c.don_hang_id AND v.suat_chieu_id=?)
-            ORDER BY c.chi_tiet_id
+            ORDER BY c.chi_tiet_id FOR UPDATE
             """,
             Long.class,
             maSuat
@@ -200,7 +200,7 @@ public class KhoHuySuat {
             SELECT ?,d.don_hang_id,d.tong_tien,
               CASE WHEN EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id<>? AND v.trang_thai<>'HUY')
                 OR EXISTS(SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC c WHERE c.don_hang_id=d.don_hang_id AND c.trang_thai_phuc_vu='DA_NHAN')
-              THEN 1 ELSE 0 END,'CHO_XU_LY',h.quan_tri_id,h.huy_luc,h.ly_do
+              THEN true ELSE false END,'CHO_XU_LY',h.quan_tri_id,h.huy_luc,h.ly_do
             FROM DON_HANG d CROSS JOIN HUY_SUAT_CHIEU h WHERE d.trang_thai='DA_THANH_TOAN' AND h.suat_chieu_id=?
               AND EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id=? AND v.trang_thai='DA_THANH_TOAN')
             """,
@@ -214,9 +214,9 @@ public class KhoHuySuat {
     public void voHieuHoaVeVaDonChuaTra(long maSuat) {
         truyVan.update(
             """
-            UPDATE c SET trang_thai_phuc_vu='HUY',suat_huy_id=? FROM CHI_TIET_HOA_DON_BONG_NUOC c
-            JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id
-            WHERE c.trang_thai_phuc_vu IN ('CHO_THANH_TOAN','CHO_NHAN')
+            UPDATE CHI_TIET_HOA_DON_BONG_NUOC c SET trang_thai_phuc_vu='HUY',suat_huy_id=?
+            FROM DON_HANG d
+            WHERE d.don_hang_id=c.don_hang_id AND c.trang_thai_phuc_vu IN ('CHO_THANH_TOAN','CHO_NHAN')
               AND EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id=?)
               AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id<>? AND v.trang_thai<>'HUY')
               AND NOT EXISTS(SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC c2 WHERE c2.don_hang_id=d.don_hang_id AND c2.trang_thai_phuc_vu='DA_NHAN')

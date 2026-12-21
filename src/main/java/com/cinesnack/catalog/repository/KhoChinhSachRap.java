@@ -16,7 +16,7 @@ public class KhoChinhSachRap {
     public boolean khoaPhong(long maPhong) {
         return !truyVan
             .query(
-                "SELECT phong_id FROM PHONG_CHIEU WITH (UPDLOCK,HOLDLOCK) WHERE phong_id=? AND trang_thai<>'DA_XOA'",
+                "SELECT phong_id FROM PHONG_CHIEU WHERE phong_id=? AND trang_thai<>'DA_XOA' FOR UPDATE",
                 (r, i) -> r.getLong(1),
                 maPhong
             )

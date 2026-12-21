@@ -88,7 +88,7 @@ public class KhoHoanTien {
         return truyVan.query(
             """
             SELECT y.*,d.ma_don_hang FROM YEU_CAU_HOAN_TIEN y JOIN DON_HANG d ON d.don_hang_id=y.don_hang_id
-            WHERE (?='' OR CHARINDEX(?,d.ma_don_hang)>0) AND (?='' OR y.trang_thai=?)
+            WHERE (?='' OR position(lower(?) in lower(d.ma_don_hang))>0) AND (?='' OR y.trang_thai=?)
             ORDER BY y.yeu_cau_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             """,
             (dong, viTri) -> doc(dong),
@@ -104,8 +104,7 @@ public class KhoHoanTien {
     public YeuCau tim(long ma, boolean khoa) {
         var ds = truyVan.query(
             "SELECT y.*,d.ma_don_hang FROM YEU_CAU_HOAN_TIEN y " +
-                (khoa ? "WITH (UPDLOCK,HOLDLOCK) " : "") +
-                "JOIN DON_HANG d ON d.don_hang_id=y.don_hang_id WHERE y.yeu_cau_id=?",
+                "JOIN DON_HANG d ON d.don_hang_id=y.don_hang_id WHERE y.yeu_cau_id=?" + (khoa ? " FOR UPDATE OF y" : ""),
             (dong, viTri) -> doc(dong),
             ma
         );
@@ -115,8 +114,8 @@ public class KhoHoanTien {
     public List<DichVu> khoaDichVu(long maDon) {
         var ve = truyVan.query(
             """
-            SELECT ve_id,don_gia,trang_thai,suat_chieu_id,soat_ve_luc FROM VE WITH (UPDLOCK,HOLDLOCK)
-            WHERE don_hang_id=? ORDER BY ve_id
+            SELECT ve_id,don_gia,trang_thai,suat_chieu_id,soat_ve_luc FROM VE
+            WHERE don_hang_id=? ORDER BY ve_id FOR UPDATE
             """,
             (dong, viTri) ->
                 new DichVu(
@@ -134,7 +133,7 @@ public class KhoHoanTien {
         var bap = truyVan.query(
             """
             SELECT chi_tiet_id,so_luong,don_gia,trang_thai_phuc_vu,nhan_luc,suat_huy_id
-            FROM CHI_TIET_HOA_DON_BONG_NUOC WITH (UPDLOCK,HOLDLOCK) WHERE don_hang_id=? ORDER BY chi_tiet_id
+            FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE don_hang_id=? ORDER BY chi_tiet_id FOR UPDATE
             """,
             (dong, viTri) ->
                 new DichVu(

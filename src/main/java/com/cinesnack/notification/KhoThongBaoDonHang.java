@@ -41,7 +41,7 @@ public class KhoThongBaoDonHang {
         truyVan.update(
             """
             INSERT INTO THONG_BAO_DON_HANG(don_hang_id,ma_su_kien,loai,tieu_de,noi_dung,tao_luc,cap_nhat_luc)
-            SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM THONG_BAO_DON_HANG WITH(UPDLOCK,HOLDLOCK) WHERE ma_su_kien=?)
+            VALUES (?,?,?,?,?,?,?) ON CONFLICT (ma_su_kien) DO NOTHING
             """,
             maDon,
             suKien,
@@ -49,8 +49,7 @@ public class KhoThongBaoDonHang {
             tieuDe,
             noiDung,
             luc,
-            luc,
-            suKien
+            luc
         );
     }
 
@@ -78,15 +77,15 @@ public class KhoThongBaoDonHang {
         );
         truyVan.update(
             """
-            UPDATE t SET trang_thai_thu='FAILED',cap_nhat_luc=? FROM THONG_BAO_DON_HANG t JOIN DON_HANG d ON d.don_hang_id=t.don_hang_id
-            WHERE t.trang_thai_thu='PENDING' AND (d.email_nhan_ve IS NULL OR LEN(LTRIM(RTRIM(d.email_nhan_ve)))=0)
+            UPDATE THONG_BAO_DON_HANG t SET trang_thai_thu='FAILED',cap_nhat_luc=? FROM DON_HANG d
+            WHERE d.don_hang_id=t.don_hang_id AND t.trang_thai_thu='PENDING' AND (d.email_nhan_ve IS NULL OR length(trim(d.email_nhan_ve))=0)
             """,
             hienTai
         );
         return truyVan.query(
             """
-            SELECT TOP (5) t.thong_bao_id,d.email_nhan_ve,t.tieu_de,t.noi_dung FROM THONG_BAO_DON_HANG t
-            JOIN DON_HANG d ON d.don_hang_id=t.don_hang_id WHERE t.trang_thai_thu='PENDING' ORDER BY t.thong_bao_id
+            SELECT t.thong_bao_id,d.email_nhan_ve,t.tieu_de,t.noi_dung FROM THONG_BAO_DON_HANG t
+            JOIN DON_HANG d ON d.don_hang_id=t.don_hang_id WHERE t.trang_thai_thu='PENDING' ORDER BY t.thong_bao_id FETCH FIRST 5 ROWS ONLY
             """,
             (dong, viTri) ->
                 new ThuCanGui(

@@ -19,8 +19,8 @@ public class KhoSoatVe {
     public void khoaDonCuaVe(String maVe) {
         truyVan.queryForList(
             """
-            SELECT don_hang_id FROM DON_HANG WITH (UPDLOCK,HOLDLOCK)
-            WHERE don_hang_id=(SELECT don_hang_id FROM VE WHERE UPPER(ma_ve)=UPPER(?))
+            SELECT don_hang_id FROM DON_HANG
+            WHERE don_hang_id=(SELECT don_hang_id FROM VE WHERE UPPER(ma_ve)=UPPER(?)) FOR UPDATE
             """,
             maVe
         );
@@ -101,8 +101,8 @@ public class KhoSoatVe {
         khoaDonCuaVe(maVe);
         var cacVe = truyVan.queryForList(
             """
-            SELECT ve_id,in_ve_luc FROM VE WITH (UPDLOCK,HOLDLOCK)
-            WHERE UPPER(ma_ve)=UPPER(?)
+            SELECT ve_id,in_ve_luc FROM VE
+            WHERE UPPER(ma_ve)=UPPER(?) FOR UPDATE
             """,
             maVe
         );

@@ -76,10 +76,10 @@ public class KhoDanhMuc {
     public List<DanhMuc.SuatChieu> laySuat(Long maPhim, LocalDateTime luc) {
         return truyVan.query(
             """
-            SELECT TOP(300) s.*,p.ten_phim,r.ten_phong FROM SUAT_CHIEU s
+            SELECT s.*,p.ten_phim,r.ten_phong FROM SUAT_CHIEU s
             JOIN PHIM p ON p.phim_id=s.phim_id JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
             WHERE s.trang_thai<>'HUY' AND s.bat_dau>? AND s.bat_dau<=? AND r.trang_thai='HOAT_DONG'
-              AND p.trang_thai='DANG_CHIEU' AND (? IS NULL OR s.phim_id=?) ORDER BY s.bat_dau,s.suat_chieu_id
+              AND p.trang_thai='DANG_CHIEU' AND (CAST(? AS bigint) IS NULL OR s.phim_id=?) ORDER BY s.bat_dau,s.suat_chieu_id FETCH FIRST 300 ROWS ONLY
             """,
             (d, i) ->
                 new DanhMuc.SuatChieu(
@@ -148,7 +148,7 @@ public class KhoDanhMuc {
 
     public DanhMuc.BapNuoc layBapNuoc() {
         var sanPham = truyVan.query(
-            "SELECT TOP(200) san_pham_id,ten_san_pham,gia_ban FROM SAN_PHAM WHERE trang_thai='HOAT_DONG' ORDER BY san_pham_id",
+            "SELECT san_pham_id,ten_san_pham,gia_ban FROM SAN_PHAM WHERE trang_thai='HOAT_DONG' ORDER BY san_pham_id FETCH FIRST 200 ROWS ONLY",
             (d, i) ->
                 new DanhMuc.MonAn(
                     d.getLong("san_pham_id"),
@@ -158,10 +158,10 @@ public class KhoDanhMuc {
         );
         var combo = truyVan.query(
             """
-            SELECT TOP(200) combo_id,ten_combo,gia_ban FROM COMBO WHERE trang_thai='HOAT_DONG'
+            SELECT combo_id,ten_combo,gia_ban FROM COMBO WHERE trang_thai='HOAT_DONG'
             AND EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c WHERE c.combo_id=COMBO.combo_id)
             AND NOT EXISTS(SELECT 1 FROM COMBO_SAN_PHAM c JOIN SAN_PHAM p ON p.san_pham_id=c.san_pham_id
-                WHERE c.combo_id=COMBO.combo_id AND p.trang_thai<>'HOAT_DONG') ORDER BY combo_id
+                WHERE c.combo_id=COMBO.combo_id AND p.trang_thai<>'HOAT_DONG') ORDER BY combo_id FETCH FIRST 200 ROWS ONLY
             """,
             (d, i) ->
                 new DanhMuc.MonAn(

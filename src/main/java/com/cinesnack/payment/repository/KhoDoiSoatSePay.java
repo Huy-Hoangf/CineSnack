@@ -53,7 +53,7 @@ public class KhoDoiSoatSePay {
 
     public java.util.Map<String, Object> layVaKhoa(long ma) {
         var ds = truyVan.queryForList(
-            "SELECT * FROM SEPAY_DOI_SOAT WITH (UPDLOCK,HOLDLOCK) WHERE sepay_id=?",
+            "SELECT * FROM SEPAY_DOI_SOAT WHERE sepay_id=? FOR UPDATE",
             ma
         );
         if (ds.isEmpty()) throw new ResponseStatusException(
@@ -96,7 +96,7 @@ public class KhoDoiSoatSePay {
         var lienKet = truyVan.queryForList(
             """
             SELECT d.don_hang_id,d.ma_don_hang,d.trang_thai,t.thanh_toan_id,t.nha_cung_cap,t.ma_giao_dich,t.so_tien,
-                g.ma_tham_chieu,g.chung_tu_id,g.nguoi_xac_minh_id,CONVERT(VARCHAR(19),g.xac_minh_luc,120) xac_minh_luc
+                g.ma_tham_chieu,g.chung_tu_id,g.nguoi_xac_minh_id,to_char(g.xac_minh_luc,'YYYY-MM-DD HH24:MI:SS') xac_minh_luc
             FROM DON_HANG d LEFT JOIN THANH_TOAN t ON t.don_hang_id=d.don_hang_id AND t.trang_thai='THANH_CONG'
             LEFT JOIN GIAO_DICH_NGAN_HANG g ON g.thanh_toan_id=t.thanh_toan_id WHERE d.ma_don_hang=?
             """,
@@ -105,7 +105,7 @@ public class KhoDoiSoatSePay {
         var bangChung = truyVan.queryForList(
             """
             SELECT sepay_id,ma_tham_chieu,tai_khoan_nhan,so_tien,noi_dung,bam_noi_dung,thanh_toan_id,
-                CONVERT(VARCHAR(19),giao_dich_luc,120) giao_dich_luc,CONVERT(VARCHAR(19),nhan_luc,120) nhan_luc
+                to_char(giao_dich_luc,'YYYY-MM-DD HH24:MI:SS') giao_dich_luc,to_char(nhan_luc,'YYYY-MM-DD HH24:MI:SS') nhan_luc
             FROM SEPAY_GIAO_DICH WHERE sepay_id=?
             """,
             ma
@@ -119,7 +119,7 @@ public class KhoDoiSoatSePay {
         );
         var nhatKy = truyVan.queryForList(
             """
-            SELECT nguoi_thuc_hien_id,CONVERT(VARCHAR(19),thuc_hien_luc,120) thuc_hien_luc,hanh_dong,noi_dung
+            SELECT nguoi_thuc_hien_id,to_char(thuc_hien_luc,'YYYY-MM-DD HH24:MI:SS') thuc_hien_luc,hanh_dong,noi_dung
             FROM NHAT_KY_QUAN_TRI WHERE loai_doi_tuong='SEPAY_DOI_SOAT' AND ma_doi_tuong=? ORDER BY nhat_ky_id
             """,
             Long.toString(ma)
@@ -143,7 +143,7 @@ public class KhoDoiSoatSePay {
         return truyVan.query(
             """
             SELECT * FROM SEPAY_DOI_SOAT
-            WHERE (CHARINDEX(?,ma_don_hang)>0 OR CHARINDEX(?,CONVERT(VARCHAR(20),sepay_id))>0 OR ?='')
+            WHERE (position(lower(?) in lower(ma_don_hang))>0 OR position(? in CAST(sepay_id AS varchar(20)))>0 OR ?='')
               AND (?='' OR trang_thai_xu_ly=?) AND (?='' OR ly_do=?)
             ORDER BY nhan_luc DESC,sepay_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             """,
@@ -181,7 +181,7 @@ public class KhoDoiSoatSePay {
 
     public void xuLy(long maSo, KetQua ketQua, long nguoiXuLy, LocalDateTime luc) {
         var ds = truyVan.queryForList(
-            "SELECT * FROM SEPAY_DOI_SOAT WITH (UPDLOCK,HOLDLOCK) WHERE sepay_id=?",
+            "SELECT * FROM SEPAY_DOI_SOAT WHERE sepay_id=? FOR UPDATE",
             maSo
         );
         if (ds.isEmpty()) throw new ResponseStatusException(

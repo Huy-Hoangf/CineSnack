@@ -39,7 +39,7 @@ public class KhoQuanLyPhim {
 
     public DanhMuc.Phim khoaPhim(long maSo) {
         var cacDong = truyVan.query(
-            "SELECT * FROM PHIM WITH (XLOCK,HOLDLOCK) WHERE phim_id=?",
+            "SELECT * FROM PHIM WHERE phim_id=? FOR UPDATE",
             (r, i) -> docPhim(r),
             maSo
         );
@@ -49,7 +49,7 @@ public class KhoQuanLyPhim {
     public long themPhim(DanhMucQuanTri.YeuCauPhim m) {
         return TienIchSql.themVaLayMa(
             truyVan,
-            "INSERT INTO PHIM(ten_phim,the_loai,mo_ta,dien_vien,thoi_luong_phut,phan_loai_do_tuoi,poster_url,trang_thai,dao_dien,trailer_url,dinh_dang) OUTPUT INSERTED.phim_id VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO PHIM(ten_phim,the_loai,mo_ta,dien_vien,thoi_luong_phut,phan_loai_do_tuoi,poster_url,trang_thai,dao_dien,trailer_url,dinh_dang) VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING phim_id",
             m.ten().trim(),
             m.theLoai().trim(),
             m.moTa() == null ? null : m.moTa().trim(),
