@@ -97,6 +97,7 @@ public class DichVuDonHang {
 
     @Transactional
     public DonHang taoDonHang(YeuCauTaoDon yeuCau, String thuDienTu) {
+        kiemTraKhongChonThanhVienOnline(yeuCau);
         NguoiDung nguoiDung = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
         if (!"KHACH_HANG".equals(nguoiDung.vaiTro())) {
             throw new ResponseStatusException(
@@ -126,6 +127,7 @@ public class DichVuDonHang {
 
     @Transactional
     public DonHang taoDonKhach(YeuCauTaoDon yeuCau,String maPhamViPhien,Set<String> cacDonDaXacMinh) {
+        kiemTraKhongChonThanhVienOnline(yeuCau);
         if (maPhamViPhien == null || maPhamViPhien.isBlank()) throw loiDuLieu(
             "Phiên khách không hợp lệ."
         );
@@ -152,13 +154,7 @@ public class DichVuDonHang {
 
     @Transactional
     public DonHang taoDonTaiQuay(YeuCauTaoDon yeuCau, String thuDienTuNhanVien) {
-        var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTuNhanVien);
-        if (!"NHAN_VIEN".equals(nhanVien.vaiTro())) {
-            throw new ResponseStatusException(
-                HttpStatus.FORBIDDEN,
-                "Chỉ nhân viên được tạo đơn tại quầy"
-            );
-        }
+        var nhanVien = kiemTraNhanVienTaiQuay(thuDienTuNhanVien);
         String thuDienTu = yeuCau.thuDienTu();
         return taoDonCoMaYeuCau(
             yeuCau,
@@ -168,6 +164,36 @@ public class DichVuDonHang {
             "QUAY:" + nhanVien.maSo(),
             nhanVien.maSo()
         );
+    }
+
+    private NguoiDung kiemTraNhanVienTaiQuay(String thuDienTu) {
+        var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+        if (!"NHAN_VIEN".equals(nhanVien.vaiTro())) throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN, "Chỉ nhân viên được thao tác bán hàng tại quầy");
+        return nhanVien;
+    }
+
+    private void kiemTraKhongChonThanhVienOnline(YeuCauTaoDon yeuCau) {
+        if (yeuCau.maThanhVien() != null) throw loiDuLieu("Không được chọn tài khoản khác khi mua online.");
+    }
+
+    public record BaoGiaThanhVienTaiQuay(
+        @JsonProperty("memberId") String maThanhVien,
+        @JsonProperty("email") String thuDienTu,
+        String tenHang, BaoGia baoGia
+    ) {}
+
+    @Transactional
+    public BaoGiaThanhVienTaiQuay xemTruocThanhVienTaiQuay(YeuCauTaoDon yeuCau, String emailNhanVien) {
+        kiemTraNhanVienTaiQuay(emailNhanVien);
+        if (yeuCau.maGiamGia() != null) throw loiDuLieu("Mã giảm giá chỉ áp dụng cho đơn online.");
+        var khach = dichVuNguoiDung.timThanhVienTaiQuay(yeuCau.thuDienTu());
+        if (yeuCau.maThanhVien() != null && !yeuCau.maThanhVien().equals(khach.maSo()))
+            throw loiXungDot("Thông tin thành viên đã thay đổi. Vui lòng tra cứu lại.");
+        var hang = khoDonHang.layHangThanhVien(khach.maSo());
+        var baoGia = dichVuTinhGia.xemTruocUuDai(yeuCau, khach.maSo());
+        return new BaoGiaThanhVienTaiQuay(Long.toString(khach.maSo()), khach.thuDienTu(),
+            Objects.equals(hang.maHang(), baoGia.hangThanhVien()) ? hang.tenHang() : baoGia.hangThanhVien(), baoGia);
     }
 
     private DonHang taoDonCoMaYeuCau(
@@ -186,6 +212,13 @@ public class DichVuDonHang {
                 "Mã yêu cầu đã dùng cho giỏ khác. Hãy xác nhận tạo giỏ mới."
             );
             return daTao.donHang();
+        }
+        if (!laDonOnline && yeuCau.maThanhVien() != null) {
+            var khach = dichVuNguoiDung.timThanhVienTaiQuay(emailNhanVe);
+            if (!yeuCau.maThanhVien().equals(khach.maSo())) throw loiXungDot(
+                "Thông tin thành viên đã thay đổi. Vui lòng tra cứu lại.");
+            maNguoiDung = khach.maSo();
+            emailNhanVe = khach.thuDienTu();
         }
         var donHang = taoDonHang(yeuCau, maNguoiDung, emailNhanVe, laDonOnline, nhanVienTaoId);
         khoDonHang.luuMaYeuCau(donHang.maSo(), phamVi, yeuCau.maYeuCau(), dauVanTay);
@@ -223,6 +256,8 @@ public class DichVuDonHang {
                 .toString(),
             Objects.toString(yeuCau.maGiamGia(), "").toUpperCase(Locale.ROOT)
         );
+        // Giữ dấu vân tay cũ cho yêu cầu không chọn thành viên; ID đã chọn là một phần của yêu cầu mới.
+        if (yeuCau.maThanhVien() != null) noiDung += "|THANH_VIEN:" + yeuCau.maThanhVien();
         return bamSha256(noiDung);
     }
 
@@ -366,6 +401,7 @@ public class DichVuDonHang {
 
     @Transactional
     public BaoGia xemTruocUuDai(YeuCauTaoDon yeuCau, String thuDienTu) {
+        kiemTraKhongChonThanhVienOnline(yeuCau);
         Long maNguoiDung = null;
         if (thuDienTu != null) {
             NguoiDung nguoiDung = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);

@@ -17,6 +17,8 @@ CineSnackCheckout.taoThanhToan = ({
   function taoNoiDungDon(maGiamGia) {
     const noiDungDon = CineSnack.taoYeuCau(gio, oEmail.value.trim());
     if (maGiamGia) noiDungDon.discountCode = maGiamGia;
+    if (trangThai.user?.role === "NHAN_VIEN" && trangThai.maThanhVien)
+      noiDungDon.memberId = trangThai.maThanhVien;
     return noiDungDon;
   }
   const khoaYeuCau = "cinesnack-checkout-request";
@@ -67,6 +69,10 @@ CineSnackCheckout.taoThanhToan = ({
           (trangThai.user ? "" : "&guest=1");
         return;
       }
+      if (trangThai.thanhVienBatBuoc && !trangThai.maThanhVien) {
+        loi.textContent = "Vui lòng tra cứu xác nhận thành viên hoặc chọn khách vãng lai.";
+        return;
+      }
       if (!CineSnack.gioHopLe(gio)) {
         loi.textContent = "Suất chiếu đã bắt đầu hoặc giỏ không hợp lệ. Vui lòng chọn lại.";
         return;
@@ -79,6 +85,7 @@ CineSnackCheckout.taoThanhToan = ({
       trangThai.gui = true;
       khungUuDai.disabled = true;
       oEmail.readOnly = true;
+      trangThai.khoaThanhVien?.(true);
       nut.disabled = true;
       nut.setAttribute("aria-busy", "true");
       loi.textContent = "Đang tạo đơn…";
@@ -115,6 +122,7 @@ CineSnackCheckout.taoThanhToan = ({
         const tongDaChot = CineSnack.dinhDangTien(donHang.total);
         document.querySelector("#tom-tat-tong").textContent = tongDaChot;
         document.querySelector("#xac-nhan-tong").textContent = tongDaChot;
+        if (nhanVien) document.querySelector("#counter-total strong").textContent = tongDaChot;
         document.querySelector("#subtotal-row").hidden = !(Number(donHang.discount) > 0);
         document.querySelector("#discount-row").hidden = !(Number(donHang.discount) > 0);
         document.querySelector("#discount-subtotal").textContent = CineSnack.dinhDangTien(
@@ -167,6 +175,7 @@ CineSnackCheckout.taoThanhToan = ({
         trangThai.gui = false;
         khungUuDai.disabled = Boolean(trangThai.maDaTao) || trangThai.khongRo;
         oEmail.readOnly = Boolean(trangThai.maDaTao) || trangThai.khongRo;
+        trangThai.khoaThanhVien?.(Boolean(trangThai.maDaTao) || trangThai.khongRo);
         nut.disabled = trangThai.khongRo;
         nut.removeAttribute("aria-busy");
       }

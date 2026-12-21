@@ -65,6 +65,9 @@ thu("Đối soát giữ chính xác số tiền vượt giới hạn số nguyê
   await trang.route("**/api/admin/payment-evidence", r => r.fulfill({ status: 201, json: { id: "123e4567-e89b-12d3-a456-426614174000" } }));
   await trang.route("**/api/admin/sepay-review/123", r => { daXuLy = r.request().postDataJSON(); return r.fulfill({ status: 204 }); });
   await app.dangNhap(trang, "admin@example.test", "admin.html?muc=doisoat");
+  await trang.locator("#doi-soat-danh-sach")
+    .getByText("9.007.199.254.740.993", { exact: false })
+    .waitFor({ state: "visible", timeout: 10000 });
   kt.match(await trang.locator("#doi-soat-danh-sach").innerText(), /9\.007\.199\.254\.740\.993/);
   await trang.getByRole("button", { name: "Ghi nhận kết quả", exact: true }).click();
   const hop = trang.locator("#doi-soat-hop");

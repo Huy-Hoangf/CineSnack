@@ -28,6 +28,21 @@ class DichVuNguoiDungKiemThu {
     );
 
     @Test
+    void traCuuTaiQuayChiChapNhanKhachHangHoatDong() {
+        String email = "member@example.test";
+        when(khoDuLieu.timTheoThuDienTu(email)).thenReturn(
+            new NguoiDung(1L, email, "", "KHACH_HANG", "HOAT_DONG"),
+            new NguoiDung(1L, email, "", "KHACH_HANG", "KHOA"),
+            new NguoiDung(1L, email, "", "NHAN_VIEN", "HOAT_DONG"),
+            new NguoiDung(1L, email, "", "QUAN_TRI", "HOAT_DONG"),
+            null);
+        assertEquals(1L, dichVuNguoiDung.timThanhVienTaiQuay(email).maSo());
+        for (int i = 0; i < 4; i++)
+            assertEquals(404, assertThrows(ResponseStatusException.class,
+                () -> dichVuNguoiDung.timThanhVienTaiQuay(email)).getStatusCode().value());
+    }
+
+    @Test
     void khachChiXemDonCuaMinh() {
         assertDoesNotThrow(() ->
             dichVuNguoiDung.kiemTraQuyenTruyCapDon(nguoiDung(1, "KHACH_HANG"), donHang)
