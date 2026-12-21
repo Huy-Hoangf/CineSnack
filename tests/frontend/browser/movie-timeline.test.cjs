@@ -287,17 +287,17 @@ kiemThu(
       .selectOption("2");
     await trang.waitForFunction(() => document.querySelectorAll(".showtime-block").length === 2);
     await chupNeuYeuCau(trang.locator("#muc-suat"), "timeline-desktop.png");
-    await trang
-      .getByLabel("Trạng thái", {
-        exact: true,
-      })
-      .selectOption("HUY");
+    const locTrangThai = trang.locator("#muc-suat").getByLabel("Trạng thái", { exact: true });
+    await locTrangThai.selectOption("HUY");
     await trang.waitForFunction(() => document.querySelectorAll(".showtime-block").length === 1);
     const block = trang.locator(".showtime-block");
     await block.focus();
     await trang.keyboard.press("Enter");
+    kiemTra.equal(await trang.locator("#suat-hop[open]").count(), 0);
+    await locTrangThai.selectOption("SAP_CHIEU");
+    await trang.locator(".showtime-block[data-status=SAP_CHIEU]").press("Enter");
     await trang.locator("#suat-hop[open]").waitFor();
-    kiemTra.equal(await trang.locator("#suat-form [name=id]").inputValue(), "102");
+    kiemTra.equal(await trang.locator("#suat-form [name=id]").inputValue(), "103");
     await trang.locator("#suat-hop").evaluate((node) => node.close());
     await trang.setViewportSize({
       width: 390,
@@ -306,7 +306,7 @@ kiemThu(
     kiemTra.equal(await trang.locator(".showtime-scroll").isVisible(), false);
     await trang.locator(".agenda-entry").click();
     await trang.locator("#suat-hop[open]").waitFor();
-    kiemTra.equal(await trang.locator("#suat-form [name=id]").inputValue(), "102");
+    kiemTra.equal(await trang.locator("#suat-form [name=id]").inputValue(), "103");
     await trang.locator("#suat-hop").evaluate((node) => node.close());
     kiemTra.equal(
       await trang.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

@@ -81,15 +81,15 @@ class DichVuChinhSachRapKiemThu {
     void tuChoiGiaVaGioiHanMuonKhongHopLe() {
         try (var boTao = Validation.buildDefaultValidatorFactory()) {
             var v = boTao.getValidator();
-            for (String soTien : new String[] { "1.5", "-1", "10000000000" })
+            for (String soTien : new String[] { "0", "1.5", "-1", "10000000000" })
                 assertFalse(
                     v
                         .validate(
                             new ChinhSachRap.BangGiaPhong(
                                 new BigDecimal(soTien),
                                 new BigDecimal("9999999999"),
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO
+                                BigDecimal.ONE,
+                                BigDecimal.ONE
                             )
                         )
                         .isEmpty()
@@ -100,8 +100,8 @@ class DichVuChinhSachRapKiemThu {
                         new ChinhSachRap.BangGiaPhong(
                             BigDecimal.TEN,
                             BigDecimal.ONE,
-                            BigDecimal.ZERO,
-                            BigDecimal.ZERO
+                            BigDecimal.ONE,
+                            BigDecimal.ONE
                         )
                     )
                     .isEmpty()

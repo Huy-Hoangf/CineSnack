@@ -296,8 +296,11 @@ public class DichVuDonHang {
         );
         var quote = dichVuTinhGia.tinhUuDai(yeuCau, gioHang, true, maNguoiDung);
         var tongTien = quote.tongTien();
-        if (laDonOnline && tongTien.compareTo(BigDecimal.ONE) < 0) {
-            throw loiDuLieu("Tổng tiền đơn online phải lớn hơn 0 đồng.");
+        if (tongTien.stripTrailingZeros().scale() > 0) {
+            throw loiDuLieu("Tổng thanh toán phải là số nguyên đồng.");
+        }
+        if (tongTien.compareTo(BigDecimal.ONE) < 0) {
+            throw loiDuLieu("Tổng thanh toán phải lớn hơn 0 đồng.");
         }
         var giaTheoGhe = gioHang.dsGhe();
         var dsMatHang = gioHang.food();

@@ -1601,6 +1601,14 @@ EXEC (
     '
 );
 
+-- Thay ràng buộc cũ trong cùng giao dịch để phòng có lịch sử được lưu trữ.
+IF EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.PHONG_CHIEU')
+      AND name = N'CK_PHONG_TRANG_THAI' AND CHARINDEX(N'DA_XOA', definition) = 0
+)
+    ALTER TABLE dbo.PHONG_CHIEU DROP CONSTRAINT CK_PHONG_TRANG_THAI;
+
 -- Enum hiện hành; BONG được giữ như giá trị legacy của BAP, không đổi lịch sử.
 DECLARE @QuyTac
 TABLE (
@@ -1640,7 +1648,7 @@ VALUES
         'trang_thai',
         'phong_id',
         'CK_PHONG_TRANG_THAI',
-        N'''HOAT_DONG'',''NGUNG_HOAT_DONG'''
+        N'''HOAT_DONG'',''NGUNG_HOAT_DONG'',''DA_XOA'''
     ),
     (
         'GHE',
@@ -2375,6 +2383,44 @@ IF NOT EXISTS (
 ) EXEC (
     N'ALTER TABLE dbo.SUAT_CHIEU WITH CHECK ADD CONSTRAINT CK_SUAT_SUC_CHUA CHECK(suc_chua_luc_tao IS NULL OR suc_chua_luc_tao>0)'
 );
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.HANG_THANH_VIEN') AND name = N'CK_HANG_TV_GIAM_TOI_DA_NGUYEN'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.HANG_THANH_VIEN WITH CHECK ADD CONSTRAINT CK_HANG_TV_GIAM_TOI_DA_NGUYEN
+        CHECK (giam_toi_da >= 0 AND giam_toi_da = FLOOR(giam_toi_da))';
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.SAN_PHAM') AND name = N'CK_SAN_PHAM_GIA_HOP_LE'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.SAN_PHAM WITH CHECK ADD CONSTRAINT CK_SAN_PHAM_GIA_HOP_LE
+        CHECK (gia_ban >= 1 AND gia_ban = FLOOR(gia_ban))';
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.COMBO') AND name = N'CK_COMBO_GIA_HOP_LE'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.COMBO WITH CHECK ADD CONSTRAINT CK_COMBO_GIA_HOP_LE
+        CHECK (gia_ban >= 1 AND gia_ban = FLOOR(gia_ban))';
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.SUAT_CHIEU') AND name = N'CK_SUAT_GIA_VE_HOP_LE'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.SUAT_CHIEU WITH CHECK ADD CONSTRAINT CK_SUAT_GIA_VE_HOP_LE
+        CHECK (gia_co_ban >= 1 AND gia_co_ban = FLOOR(gia_co_ban)
+        AND phu_thu_vip >= 0 AND phu_thu_vip = FLOOR(phu_thu_vip)
+        AND gia_co_ban + phu_thu_vip <= 9999999999)';
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.BANG_GIA_PHONG') AND name = N'CK_BANG_GIA_PHONG_DUONG'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.BANG_GIA_PHONG WITH CHECK ADD CONSTRAINT CK_BANG_GIA_PHONG_DUONG
+        CHECK (gia_thuong_ngay_thuong >= 1 AND gia_vip_ngay_thuong >= 1
+        AND gia_thuong_cuoi_tuan >= 1 AND gia_vip_cuoi_tuan >= 1)';
 
 COMMIT;
 

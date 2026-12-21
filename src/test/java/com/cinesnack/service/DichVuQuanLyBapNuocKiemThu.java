@@ -38,6 +38,18 @@ class DichVuQuanLyBapNuocKiemThu {
     }
 
     @Test
+    void khongTheTaoHoacSuaMonGiaKhong() {
+        var dichVu = new DichVuQuanLyBapNuoc(new KhoQuanLyBapNuoc(coSoDuLieu()));
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+            () -> dichVu.taoMatHang(true, "Bắp", "BAP", BigDecimal.ZERO, "HOAT_DONG")
+        ).getStatusCode());
+        var combo = dichVu.taoMatHang(false, "Combo", null, BigDecimal.TEN, "NGUNG_HOAT_DONG");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+            () -> dichVu.capNhatMatHang(false, combo.maSo(), null, null, BigDecimal.ZERO, "NGUNG_HOAT_DONG")
+        ).getStatusCode());
+    }
+
+    @Test
     void taoSuaXoaSanPhamVaCombo() {
         var truyVan = coSoDuLieu();
         var dichVu = new DichVuQuanLyBapNuoc(new KhoQuanLyBapNuoc(truyVan));

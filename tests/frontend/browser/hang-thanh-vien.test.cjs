@@ -10,6 +10,11 @@ thu("Admin lưu cấu hình hạng từ database và Staff không có menu cấu
  trang.on("dialog",d=>d.accept());
  await app.dangNhap(trang,"admin@example.test","admin.html?muc=thanhvien");
  const bieuMau=trang.locator('form[data-hang="SILVER"]');
+ const tran = bieuMau.getByLabel("Mức giảm tối đa");
+ await tran.fill("1000.50");
+ kt.equal(await tran.evaluate(o => o.checkValidity()), false);
+ await tran.fill("50000.00");
+ kt.equal(await tran.evaluate(o => o.checkValidity()), true);
  await bieuMau.getByLabel("Tên hạng").fill("Bạc mới");
  await bieuMau.getByLabel("Phần trăm giảm").fill("12");
  await bieuMau.getByRole("button",{name:"Lưu cấu hình hạng"}).click();

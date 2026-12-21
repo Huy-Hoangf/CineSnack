@@ -36,7 +36,8 @@ window.CineSnackAdmin.snacks = (nguCanh) => {
       const gia = taoPhanTu("input");
       gia.name = "price";
       gia.type = "number";
-      gia.min = "0";
+      gia.min = "1";
+      gia.max = "9999999999";
       gia.step = "1";
       gia.value = muc.price;
       gia.required = true;

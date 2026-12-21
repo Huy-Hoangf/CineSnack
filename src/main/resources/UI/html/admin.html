@@ -37,14 +37,14 @@
     <script src="../assets/js/admin/admin-sepay-review.js" defer></script>
     <script src="../assets/js/admin/admin-movies.js" defer></script>
     <script src="../assets/js/admin/admin-showtime-batch.js?v=3" defer></script>
-    <script src="../assets/js/admin/admin-showtimes.js?v=4" defer></script>
-    <script src="../assets/js/admin/admin-snacks.js" defer></script>
+    <script src="../assets/js/admin/admin-showtimes.js?v=5" defer></script>
+    <script src="../assets/js/admin/admin-snacks.js?v=2" defer></script>
     <script src="../assets/js/admin/admin-pickups.js" defer></script>
     <script src="../assets/js/admin/admin-discounts.js" defer></script>
     <script src="../assets/js/admin/admin-staff.js" defer></script>
     <script src="../assets/js/admin/quan-ly-hoan-tien.js" defer></script>
     <script src="../assets/js/admin/nhat-ky-quan-tri.js" defer></script>
-    <script src="../assets/js/admin/quan-ly-hang-thanh-vien.js" defer></script>
+    <script src="../assets/js/admin/quan-ly-hang-thanh-vien.js?v=2" defer></script>
     <script src="../assets/js/admin.js?v=18" defer></script>
     <link rel="stylesheet" href="../assets/css/operations.css?v=2" media="screen" />
     <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
@@ -181,7 +181,7 @@
                 </label>
                 <label
                   >Giá bán (đồng)
-                  <input name="price" type="number" min="0" step="1" required />
+                  <input name="price" type="number" min="1" max="9999999999" step="1" required />
                 </label>
                 <label
                   >Tình trạng
@@ -736,7 +736,7 @@
                 >Giá ghế thường (VND)<input
                   name="price"
                   type="number"
-                  min="0"
+                  min="1"
                   max="9999999999"
                   step="1"
                   required
@@ -752,14 +752,11 @@
                   required
               /></label>
             </div>
-            <label
-              >Trạng thái<select name="status">
-                <option value="SAP_CHIEU">Sắp chiếu</option>
-                <option value="DANG_CHIEU">Đang chiếu</option>
-                <option value="DA_CHIEU">Đã chiếu</option>
-                <option value="HUY">Hủy</option>
-              </select></label
-            >
+            <label>Trạng thái<input value="Sắp chiếu" readonly /></label>
+            <input type="hidden" name="status" value="SAP_CHIEU" />
+            <p class="workspace-hint">
+              Trạng thái tự đổi theo giờ chiếu. Để hủy suất, dùng nút Hủy trong danh sách.
+            </p>
             <p class="workspace-hint">
               Lưu theo bảng giá phòng sẽ lấy mức giá hiện tại. Vé đã bán giữ giá lúc mua.
             </p>

@@ -3,6 +3,7 @@ package com.cinesnack.membership;
 import com.cinesnack.account.entity.NguoiDung;
 import com.cinesnack.account.service.DichVuNguoiDung;
 import com.cinesnack.common.repository.KhoNhatKyQuanTri;
+import java.math.BigDecimal;
 import java.time.*;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -36,11 +37,13 @@ public class DichVuQuanLyHangThanhVien {
         if(cauHinh.tenHang()==null||cauHinh.tenHang().isBlank()||cauHinh.tenHang().trim().length()>50
             ||cauHinh.chiTieuToiThieu()==null||cauHinh.phanTramGiam()==null||cauHinh.giamToiDa()==null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Nhập đầy đủ cấu hình hạng thành viên hợp lệ.");
+        var mucGiam=cauHinh.giamToiDa();
+        if(mucGiam.signum()<0||mucGiam.stripTrailingZeros().scale()>0||mucGiam.compareTo(new BigDecimal("9999999999"))>0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Mức giảm tối đa phải là số nguyên từ 0 đến 9.999.999.999 đồng.");
         var nguong=cauHinh.chiTieuToiThieu();
         if(nguong.signum()<0||nguong.scale()>2||nguong.precision()-nguong.scale()>17
-            ||cauHinh.phanTramGiam().signum()<0||cauHinh.phanTramGiam().compareTo(new java.math.BigDecimal("100"))>0||cauHinh.phanTramGiam().scale()>2
-            ||cauHinh.giamToiDa().signum()<0||cauHinh.giamToiDa().scale()>2||cauHinh.giamToiDa().precision()-cauHinh.giamToiDa().scale()>10)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Số tiền và phần trăm cần nằm trong giới hạn cho phép, tối đa hai chữ số thập phân.");
+            ||cauHinh.phanTramGiam().signum()<0||cauHinh.phanTramGiam().compareTo(new BigDecimal("100"))>0||cauHinh.phanTramGiam().scale()>2)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Ngưỡng chi tiêu và phần trăm giảm cần nằm trong giới hạn cho phép, tối đa hai chữ số thập phân.");
         if((viTri==0&&nguong.signum()!=0)||(viTri>0&&nguong.compareTo(cacHang.get(viTri-1).chiTieuToiThieu())<=0)
             ||(viTri+1<cacHang.size()&&nguong.compareTo(cacHang.get(viTri+1).chiTieuToiThieu())>=0))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Hạng đầu tiên cần ngưỡng 0; ngưỡng các hạng phải tăng theo thứ tự hiện có.");
