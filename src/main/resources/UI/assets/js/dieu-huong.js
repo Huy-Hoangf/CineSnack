@@ -4,6 +4,7 @@ window.CineSnackDieuHuong = (() => {
   const cacMuc = [
     { id: "baocao", label: "Tổng quan", role: "QUAN_TRI" },
     { id: "don", label: "Đơn hàng" },
+    { id: "duyetinlai", label: "Duyệt in lại vé", role: "QUAN_TRI" },
     { id: "doisoat", label: "Đối soát SePay", role: "QUAN_TRI" },
     { id: "hoantien", label: "Hoàn tiền", role: "QUAN_TRI" },
     { id: "thanhvien", label: "Hạng thành viên", role: "QUAN_TRI" },

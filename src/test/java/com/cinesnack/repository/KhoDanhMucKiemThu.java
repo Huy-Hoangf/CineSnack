@@ -92,6 +92,13 @@ class KhoDanhMucKiemThu {
         var cap = kho.layGhe(1, luc);
         assertEquals(150001, cap.get(2).gia().add(cap.get(3).gia()).intValueExact());
         assertEquals(100000, cap.get(1).gia().intValueExact());
+        truyVan.update("INSERT INTO GHE VALUES(15,1,'B2','COUPLE','HOAT_DONG'),(16,1,'B3','COUPLE','HOAT_DONG'),(17,1,'B4','COUPLE','HOAT_DONG'),(18,1,'B5','COUPLE','HOAT_DONG')");
+        var hangCuoi = kho.layGhe(1, luc).stream().filter(g -> g.ma().startsWith("B")).toList();
+        assertEquals(16L, hangCuoi.get(0).maGheCap());
+        assertEquals(15L, hangCuoi.get(1).maGheCap());
+        assertEquals(18L, hangCuoi.get(2).maGheCap());
+        assertTrue(hangCuoi.stream().allMatch(g -> g.conTrong()));
+        assertEquals(150001, hangCuoi.get(0).gia().add(hangCuoi.get(1).gia()).intValueExact());
         assertEquals(
             0,
             ghe

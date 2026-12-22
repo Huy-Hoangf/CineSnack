@@ -1140,6 +1140,10 @@ class ThanhToanSqlServerTichHop {
             java.sql.Timestamp.class,
             maVe
         );
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> inVe.phatHanhVe(maVe, nhanVien, "Het giay", UUID.randomUUID().toString()));
+        var yeuCauInLai = inVe.yeuCauInLai(maVe, "Het giay", nhanVien);
+        inVe.quyetDinhInLai(yeuCauInLai.id(), true, "Da kiem tra may in", quanTri);
         inVe.phatHanhVe(maVe, nhanVien, "Het giay", UUID.randomUUID().toString());
         assertEquals(
             2,

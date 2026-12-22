@@ -150,6 +150,7 @@ class DichVuDonHangKiemThu {
         when(danhMucDatVe.timGhe(2L)).thenReturn(
             new KhoDanhMucDatVe.Ghe(2, 2, "HOAT_DONG", "COUPLE", "A2")
         );
+        when(danhMucDatVe.maGheCoupleTrongPhong(2L)).thenReturn(java.util.Set.of("A1", "A2"));
         assertThrows(ResponseStatusException.class, () ->
             dichVu.taoDonHang(
                 new YeuCauTaoDon("customer@example.com", 1L, List.of(1L), List.of(), List.of(), null, java.util.UUID.randomUUID().toString()),
@@ -175,6 +176,23 @@ class DichVuDonHangKiemThu {
         );
         verify(khoDonHang).themVe(5L, 1L, 1L, giaMoiGhe);
         verify(khoDonHang).themVe(5L, 1L, 2L, giaMoiGhe);
+    }
+
+    @Test
+    void datCoupleSauLoiDiKhongGhepNhamHaiCap() {
+        when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
+            new KhoDanhMucDatVe.SuatChieu(1, 2, new BigDecimal("70000"), new BigDecimal("20000"),
+                new BigDecimal("150001"), hienTai.plusHours(1), "SAP_CHIEU"));
+        when(danhMucDatVe.maGheCoupleTrongPhong(2L)).thenReturn(java.util.Set.of("B2", "B3", "B4", "B5"));
+        when(danhMucDatVe.timGhe(1L)).thenReturn(new KhoDanhMucDatVe.Ghe(1, 2, "HOAT_DONG", "COUPLE", "B2"));
+        when(danhMucDatVe.timGhe(2L)).thenReturn(new KhoDanhMucDatVe.Ghe(2, 2, "HOAT_DONG", "COUPLE", "B3"));
+        when(danhMucDatVe.timGhe(3L)).thenReturn(new KhoDanhMucDatVe.Ghe(3, 2, "HOAT_DONG", "COUPLE", "B4"));
+        assertThrows(ResponseStatusException.class, () -> dichVu.taoDonHang(
+            new YeuCauTaoDon("customer@example.com", 1L, List.of(2L, 3L), List.of(), List.of(), null, java.util.UUID.randomUUID().toString()),
+            "customer@example.com"));
+        var don = dichVu.taoDonHang(new YeuCauTaoDon("customer@example.com", 1L, List.of(1L, 2L),
+            List.of(), List.of(), null, java.util.UUID.randomUUID().toString()), "customer@example.com");
+        assertEquals(150001, don.tongTien().intValueExact());
     }
 
     @Test

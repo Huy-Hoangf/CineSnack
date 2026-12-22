@@ -15,6 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 class DichVuSoatVeKiemThu {
 
     @Test
+    void nhanVienKhongDuocTuDuyetYeuCauInLai() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
+            new NguoiDung(7, "staff", "", "NHAN_VIEN", "HOAT_DONG"));
+        assertEquals(403, assertThrows(ResponseStatusException.class, () ->
+            dichVu.quyetDinhInLai(1, true, "Da kiem tra", "staff")).getStatusCode().value());
+        verifyNoInteractions(khoDuLieu);
+    }
+
+    @Test
     void inLaiGiuNguyenMaVeVaTruyenLyDoCungMaYeuCau() {
         when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
             new NguoiDung(7, "staff", "", "NHAN_VIEN", "HOAT_DONG")

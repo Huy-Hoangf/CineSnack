@@ -134,7 +134,7 @@ public class KhoDanhMuc {
             .stream()
             .map(ghe -> {
                 if (!"COUPLE".equals(ghe.loai())) return ghe;
-                var gheCungCap = cacGheDoi.get(QuanLyPhong.maGheGhepCap(ghe.ma()));
+                var gheCungCap = cacGheDoi.get(QuanLyPhong.maGheGhepCap(ghe.ma(), cacGheDoi.keySet()));
                 return new DanhMuc.Ghe(
                     ghe.maSo(),
                     ghe.ma(),

@@ -142,7 +142,6 @@ body.ops:is(.quan-tri-trang, .trang-dieu-huong) {
   margin-inline: auto;
 }
 .ops.trang-quan-ly-rap #trang-thai-rap:empty,
-.ops.trang-quan-ly-rap #trang-thai-may-quet:empty,
 .ops.trang-quan-ly-rap .loi:empty {
   display: none;
 }
@@ -152,48 +151,9 @@ body.ops:is(.quan-tri-trang, .trang-dieu-huong) {
 .ops.trang-quan-ly-rap #scan-panel > h2 {
   margin: 0 0 5px;
 }
-.ops.trang-quan-ly-rap #scan-panel > p:not(.scan-divider) {
+.ops.trang-quan-ly-rap #scan-panel > p {
   color: var(--mau-chu-phu);
   font-size: 14px;
-}
-.ops.trang-quan-ly-rap .scan-camera-action {
-  display: grid;
-  place-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 120px;
-  margin-block: 14px 8px;
-  border: 1px solid #d7dae3;
-  border-radius: 10px;
-  background: #eceef3;
-  color: var(--mau-chu);
-  white-space: normal;
-}
-.ops.trang-quan-ly-rap .scan-camera-action:hover {
-  background: #e2e5eb;
-}
-.scan-camera-action svg {
-  fill: none;
-  stroke: var(--mau-thuong-hieu);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  width: 48px;
-  height: 48px;
-}
-.scan-divider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 8px;
-  color: var(--mau-chu-phu);
-  font-size: 13px;
-}
-.scan-divider::before,
-.scan-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--vien-van-hanh);
 }
 .ops.trang-quan-ly-rap #checkin-form {
   display: grid;

@@ -3,7 +3,7 @@ const kiemTra = require("node:assert/strict");
 const duongDan = require("node:path");
 const { chuanBi } = require("./helpers.cjs");
 kiemThu(
-  "reprint requires a reason and preserves the request key across a lost response",
+  "first print preserves the request key across a lost response",
   async (t) => {
     const ungDungTest = await chuanBi(t),
       trang = await ungDungTest.trangMoi();
@@ -43,7 +43,7 @@ kiemThu(
             unitPrice: 50000,
             startsAt: "2026-11-15T20:00:00+07:00",
             status: "DA_THANH_TOAN",
-            printed: true,
+            printed: false,
           },
         ],
         async (_, action) => {
@@ -56,21 +56,21 @@ kiemThu(
     });
     await trang
       .getByRole("button", {
-        name: "In lại vé từng ghế",
+        name: "In vé chưa in",
       })
       .click();
     await trang
       .getByRole("button", {
-        name: "In lại vé từng ghế",
+        name: "In vé chưa in",
       })
       .click();
     const requests = await trang.evaluate(() => window.requests);
     kiemTra.equal(requests.length, 2);
     kiemTra.deepEqual(requests[0], requests[1]);
     kiemTra.deepEqual(requests[0].codes, ["VE1"]);
-    kiemTra.equal(requests[0].reason, "Máy in hết giấy");
+    kiemTra.equal(requests[0].reason, null);
     kiemTra.match(requests[0].requestId, /^[a-f0-9-]{36}$/);
-    kiemTra.equal(await trang.evaluate(() => window.promptCount), 1);
+    kiemTra.equal(await trang.evaluate(() => window.promptCount), 0);
     kiemTra.deepEqual(ungDungTest.loi, []);
   },
 );

@@ -121,10 +121,11 @@ public class DichVuQuanLyPhong {
                 String loai = hang.get(cot);
                 if ("LOI_DI".equals(loai)) continue;
                 if ("COUPLE".equals(loai)) {
-                    int keBen = cot ^ 1; // A1–A2, A3–A4, … như khi đặt vé
+                    int keBen = cot + 1;
                     if (keBen >= hang.size() || !"COUPLE".equals(hang.get(keBen))) {
-                        throw loiXungDot("Ghế Couple phải đủ cặp 1–2, 3–4… trong cùng hàng.");
+                        throw loiXungDot("Ghế Couple phải đủ hai ghế liền kề, không qua lối đi.");
                     }
+                    cot = keBen;
                 } else if (!"THUONG".equals(loai) && !"VIP".equals(loai)) {
                     throw loiXungDot("Loại ghế không hợp lệ.");
                 }
@@ -175,13 +176,21 @@ public class DichVuQuanLyPhong {
         if (!ghe.ma().equals(yeuCau.ma())) {
             throw loiXungDot("Giữ nguyên mã ghế khi thiết lập hoặc thay đổi cặp Couple.");
         }
-        String maGheCungCap = QuanLyPhong.maGheGhepCap(ghe.ma());
-        Ghe gheCungCap = khoDuLieu
-            .dsGhe(phong)
-            .stream()
-            .filter(other -> other.ma().equals(maGheCungCap))
-            .findFirst()
-            .orElse(null);
+        var dsGhe = khoDuLieu.dsGhe(phong);
+        Ghe gheCungCap;
+        if ("COUPLE".equals(ghe.loai())) {
+            var cacGheCouple = dsGhe.stream().filter(g -> "COUPLE".equals(g.loai()))
+                .map(Ghe::ma).collect(java.util.stream.Collectors.toSet());
+            String maGheCungCap = QuanLyPhong.maGheGhepCap(ghe.ma(), cacGheCouple);
+            gheCungCap = dsGhe.stream().filter(g -> g.ma().equals(maGheCungCap)).findFirst().orElse(null);
+        } else {
+            int cot = Integer.parseInt(ghe.ma().substring(1));
+            String hang = ghe.ma().substring(0, 1);
+            int buoc = cot % 2 == 0 ? -1 : 1;
+            gheCungCap = java.util.stream.Stream.of(hang + (cot + buoc), hang + (cot - buoc))
+                .flatMap(ma -> dsGhe.stream().filter(g -> g.ma().equals(ma) && !"COUPLE".equals(g.loai())))
+                .findFirst().orElse(null);
+        }
         if (gheCungCap == null) throw loiXungDot("Cần có ghế liền kề để tạo cặp Couple.");
         if (
             ghe.loai().equals(yeuCau.loai()) &&

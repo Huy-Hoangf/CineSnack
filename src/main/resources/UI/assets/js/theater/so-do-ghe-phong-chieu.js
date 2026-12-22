@@ -1,5 +1,37 @@
 "use strict";
 window.CineSnackRap = window.CineSnackRap || {};
+function cotGheCoupleCungCap(hang, cot) {
+  if (hang[cot] !== "COUPLE") return -1;
+  let dau = cot;
+  while (dau > 0 && hang[dau - 1] === "COUPLE") dau--;
+  return (cot - dau) % 2 === 0 ? cot + 1 : cot - 1;
+}
+
+function tinhThayDoiSoDoGhe(soDo, gheDaChon, loai) {
+  const moRong = new Set();
+  let gheLe = 0;
+  soDo.forEach((hang, i) => {
+    const ma = cot => `${i}:${cot}`;
+    hang.forEach((hienTai, cot) => {
+      if (!gheDaChon.has(ma(cot)) || moRong.has(ma(cot))) return;
+      if (loai === "COUPLE") {
+        if (hienTai === "LOI_DI" || hienTai === "COUPLE") return;
+        const hopLe = k => k >= 0 && k < hang.length && hang[k] !== "LOI_DI" &&
+          hang[k] !== "COUPLE" && !moRong.has(ma(k));
+        const uuTien = [cot + 1, cot - 1].find(k => hopLe(k) && gheDaChon.has(ma(k)));
+        const keBen = uuTien ?? [cot ^ 1, (cot ^ 1) < cot ? cot + 1 : cot - 1].find(hopLe);
+        if (keBen === undefined) { gheLe++; return; }
+        moRong.add(ma(keBen));
+      } else if (hienTai === "COUPLE") {
+        const keBen = cotGheCoupleCungCap(hang, cot);
+        if (hang[keBen] === "COUPLE") moRong.add(ma(keBen));
+      }
+      moRong.add(ma(cot));
+    });
+  });
+  return { moRong, gheLe };
+}
+
 window.CineSnackRap.ghe = (nguCanh) => {
   const {
     layPhanTu,
@@ -76,34 +108,13 @@ window.CineSnackRap.ghe = (nguCanh) => {
 
     const loai = truong(thietLap, "type").value;
     const banMoi = soDo.map(hang => [...hang]);
-    const moRong = new Set(gheDaChon);
-
-    for (const ma of gheDaChon) {
-      const [i, cot] = ma.split(":").map(Number);
-
-      if (!banMoi[i] || cot >= banMoi[i].length) {
-        continue;
-      }
-
-      if (loai === "COUPLE" ||
-          banMoi[i][cot] === "COUPLE") {
-
-        const keBen = cot ^ 1;
-
-        if (keBen >= banMoi[i].length) {
-          alert("Ghế đôi cần hai vị trí liền nhau.");
-          return;
-        }
-
-        if (loai === "COUPLE" && [cot, keBen].some(k => banMoi[i][k] === "LOI_DI")) {
-          alert("Không thể ghép đôi trên lối đi. Hãy đổi lối đi thành ghế trước.");
-          return;
-        }
-        moRong.add(maViTri(i, keBen));
-      }
+    const { moRong, gheLe } = tinhThayDoiSoDoGhe(soDo, gheDaChon, loai);
+    if (!moRong.size) {
+      alert(gheLe ? "Gh\u1ebf \u0111\u00f4i c\u1ea7n hai gh\u1ebf li\u1ec1n k\u1ec1, kh\u00f4ng qua l\u1ed1i \u0111i." : "Kh\u00f4ng c\u00f3 gh\u1ebf m\u1edbi c\u1ea7n thay \u0111\u1ed5i.");
+      return;
     }
 
-    if (moRong.size > gheDaChon.size) {
+    if ([...moRong].some(ma => !gheDaChon.has(ma))) {
       const dongY = confirm(
         "Cần đổi cả ghế bên cạnh để giữ đúng cặp ghế đôi. Tiếp tục?"
       );
@@ -135,6 +146,7 @@ window.CineSnackRap.ghe = (nguCanh) => {
     soDo = banMoi;
     gheDaChon.clear();
     veBanNhap();
+    if (gheLe) alert(`${gheLe} ghế lẻ không có ghế liền kề phù hợp nên được giữ nguyên.`);
   }
 
   function hoanTac() {
@@ -476,7 +488,7 @@ window.CineSnackRap.ghe = (nguCanh) => {
     const cot = Number(truong(thietLap, "columns").value);
     soDo = Array.from({ length: dong }, (_, i) => Array.from({ length: cot }, (_, k) => {
       const loai = datLai ? "THUONG" : soDo[i]?.[k] || "THUONG";
-      return loai === "COUPLE" && (k ^ 1) >= cot ? "THUONG" : loai;
+      return loai === "COUPLE" && cotGheCoupleCungCap(soDo[i], k) >= cot ? "THUONG" : loai;
     }));
     veBanNhap();
   }

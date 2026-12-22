@@ -15,9 +15,8 @@
     <script src="../assets/js/rap-phim.js" defer></script>
     <link rel="stylesheet" href="../assets/css/in-ve.css?v=2" />
     <script src="../assets/vendor/JsBarcode.code128-3.11.6.min.js" defer></script>
-    <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
     <script src="../assets/js/ma-ve.js?v=2" defer></script>
-    <script src="../assets/js/in-ve.js?v=3" defer></script>
+    <script src="../assets/js/in-ve.js?v=4" defer></script>
     <script src="../assets/js/han-thanh-toan.js" defer></script>
     <script src="../assets/js/ma-qr-thanh-toan.js?v=3" defer></script>
     <script src="../assets/js/orders/hien-thi-don-hang.js" defer></script>
@@ -29,7 +28,7 @@
     <script src="../assets/js/lich-chieu-theo-gio.js?v=2" defer></script>
     <script src="../assets/js/gia-suat-chieu.js?v=3" defer></script>
     <script src="../assets/js/bao-cao.js?v=1797933390194" defer></script>
-    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dieu-huong.js?v=20261222" defer></script>
     <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
     <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
     <script src="../assets/js/admin/quan-tri-dung-chung.js" defer></script>
@@ -45,7 +44,8 @@
     <script src="../assets/js/admin/quan-ly-hoan-tien.js?v=2" defer></script>
     <script src="../assets/js/admin/nhat-ky-quan-tri.js" defer></script>
     <script src="../assets/js/admin/quan-ly-hang-thanh-vien.js?v=2" defer></script>
-    <script src="../assets/js/quan-tri.js?v=18" defer></script>
+    <script src="../assets/js/admin/duyet-in-lai-ve.js?v=1" defer></script>
+    <script src="../assets/js/quan-tri.js?v=19" defer></script>
     <link rel="stylesheet" href="../assets/css/van-hanh.css?v=2" media="screen" />
     <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
     <link rel="stylesheet" href="../assets/css/bao-cao.css?v=1797933544671" />
@@ -452,6 +452,19 @@
             <p id="hang-thanh-vien-trang-thai" role="status"></p>
             <div id="hang-thanh-vien-danh-sach"></div>
           </section>
+          <section id="muc-duyetinlai" class="quan-tri-muc" hidden data-admin-only>
+            <div class="thanh-cong-cu">
+              <h2>Yêu cầu in lại vé</h2>
+              <button id="duyet-in-lai-tai" type="button" class="nut-tai-khoan">Tải lại</button>
+            </div>
+            <p id="duyet-in-lai-trang-thai" role="status" aria-live="polite"></p>
+            <div class="bang-cuon" role="region" aria-label="Yêu cầu in lại vé" tabindex="0">
+              <table class="bang-du-lieu">
+                <thead><tr><th>Mã vé</th><th>Nhân viên</th><th>Lý do</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody id="duyet-in-lai-danh-sach"></tbody>
+              </table>
+            </div>
+          </section>
           <section id="muc-nhatky" class="quan-tri-muc" hidden data-admin-only>
             <h2>Nhật ký quản trị</h2>
             <form id="nhat-ky-loc" class="mau-nhap-lieu the-chuc-nang">
@@ -812,6 +825,19 @@
           <p id="doi-soat-xu-ly-loi" class="loi" role="alert"></p>
           <button type="submit" class="nut">Ghi nhận</button
           ><button id="doi-soat-dong" type="button" class="nut-tai-khoan">Đóng</button>
+        </form>
+      </dialog>
+      <dialog id="duyet-in-lai-hop" class="hop-thao-tac" aria-labelledby="duyet-in-lai-tieu-de">
+        <h2 id="duyet-in-lai-tieu-de">Xác nhận yêu cầu in lại vé</h2>
+        <div id="duyet-in-lai-chi-tiet"></div>
+        <form id="duyet-in-lai-mau" class="mau-nhap-lieu">
+          <label>Ghi chú quyết định<textarea name="note" maxlength="500" required></textarea></label>
+          <p id="duyet-in-lai-loi" class="loi" role="alert"></p>
+          <div class="thao-tac-don">
+            <button type="submit" value="approve" class="nut">Duyệt in lại</button>
+            <button type="submit" value="reject" class="nut-tai-khoan">Từ chối</button>
+            <button type="button" id="duyet-in-lai-dong" class="nut-tai-khoan">Để sau</button>
+          </div>
         </form>
       </dialog>
       <dialog id="confirm-hop" class="hop-thao-tac" aria-labelledby="confirm-title">
