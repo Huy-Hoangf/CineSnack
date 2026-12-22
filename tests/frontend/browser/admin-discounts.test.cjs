@@ -32,7 +32,7 @@ kiemThu("admin creates both discount types and pauses a code on mobile", async (
     });
   });
   await ungDungTest.dangNhap(trang, "admin@example.test", "admin.html");
-  await trang.locator("#ops-menu").click();
+  await trang.locator("#nut-trinh-don").click();
   await trang.locator("[data-muc=giamgia]").click();
   await trang.getByText("Chưa có mã giảm giá.").waitFor();
   await trang

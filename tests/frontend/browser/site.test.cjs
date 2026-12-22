@@ -134,7 +134,7 @@ thu(
     kt.equal(noiDung.total, undefined);
     kt.equal(noiDung.unitPrice, undefined);
     kt.equal(noiDung.userId, undefined);
-    kt.equal(await khach.locator("#cash-form").count(), 0);
+    kt.equal(await khach.locator("#mau-tien-mat").count(), 0);
     await m.dangNhap(nv, "nhanvien@example.test", "admin.html");
     await nv.locator(`[data-don="${ma}"]`).first().click();
     await nv.locator("#tien-khach-dua").fill("250000");

@@ -30,22 +30,22 @@ public class DichVuAnhPhim {
         String duongDanAnh = yeuCau.duongDanAnh();
         if (poster != null) {
             duongDanAnh = posters.luu(poster);
-            String uploaded = duongDanAnh;
+            String daTaiLen = duongDanAnh;
             try {
                 TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {
                         @Override
                         public void afterCompletion(int trangThai) {
-                            if (trangThai == STATUS_ROLLED_BACK) posters.xoaAnhMoi(uploaded);
+                            if (trangThai == STATUS_ROLLED_BACK) posters.xoaAnhMoi(daTaiLen);
                         }
                     }
                 );
             } catch (RuntimeException ex) {
-                posters.xoaAnhMoi(uploaded);
+                posters.xoaAnhMoi(daTaiLen);
                 throw ex;
             }
         }
-        var updated = new DanhMucQuanTri.YeuCauPhim(
+        var daCapNhat = new DanhMucQuanTri.YeuCauPhim(
             yeuCau.ten(),
             yeuCau.theLoai(),
             yeuCau.moTa(),
@@ -58,6 +58,6 @@ public class DichVuAnhPhim {
             yeuCau.duongDanTrailer(),
             yeuCau.dinhDang()
         );
-        return danhMuc.luuPhim(maSo, updated, thuDienTu);
+        return danhMuc.luuPhim(maSo, daCapNhat, thuDienTu);
     }
 }

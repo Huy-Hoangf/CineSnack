@@ -23,9 +23,9 @@ public record YeuCauTaoDon(
     public YeuCauTaoDon(
         String thuDienTu, Long suatChieu, List<Long> dsGhe,
         List<LuaChonSanPham> cacBapNuoc, List<LuaChonCombo> cacCombo,
-        String discountCode, String maYeuCau
+        String maUuDai, String maYeuCau
     ) {
-        this(thuDienTu, suatChieu, dsGhe, cacBapNuoc, cacCombo, discountCode, maYeuCau, null);
+        this(thuDienTu, suatChieu, dsGhe, cacBapNuoc, cacCombo, maUuDai, maYeuCau, null);
     }
 
     public YeuCauTaoDon(
@@ -34,9 +34,9 @@ public record YeuCauTaoDon(
         List<Long> dsGhe,
         List<LuaChonSanPham> cacBapNuoc,
         List<LuaChonCombo> cacCombo,
-        String discountCode
+        String maUuDai
     ) {
-        this(thuDienTu, suatChieu, dsGhe, cacBapNuoc, cacCombo, discountCode, null);
+        this(thuDienTu, suatChieu, dsGhe, cacBapNuoc, cacCombo, maUuDai, null);
     }
 
     public YeuCauTaoDon(

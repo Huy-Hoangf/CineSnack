@@ -5,32 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#a33128" />
     <title>Đơn của tôi | CineSnack</title>
-    <link rel="stylesheet" href="../assets/css/site.css" />
-    <link rel="stylesheet" href="../assets/css/app.css" />
-    <link rel="stylesheet" href="../assets/css/orders.css?v=20261217" />
+    <link rel="stylesheet" href="../assets/css/trang-web.css" />
+    <link rel="stylesheet" href="../assets/css/ung-dung.css" />
+    <link rel="stylesheet" href="../assets/css/don-hang.css?v=20261217" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/cinema.js" defer></script>
-    <link rel="stylesheet" href="../assets/css/ticket-print.css?v=2" />
+    <script src="../assets/js/rap-phim.js" defer></script>
+    <link rel="stylesheet" href="../assets/css/in-ve.css?v=2" />
     <script src="../assets/vendor/JsBarcode.code128-3.11.6.min.js" defer></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
-    <script src="../assets/js/ticket-code.js?v=2" defer></script>
-    <script src="../assets/js/ticket-print.js?v=3" defer></script>
-    <script src="../assets/js/payment-deadline.js" defer></script>
-    <script src="../assets/js/order-payment-qr.js?v=3" defer></script>
-    <script src="../assets/js/orders/order-render.js" defer></script>
-    <script src="../assets/js/orders/order-invoices.js" defer></script>
-    <script src="../assets/js/orders/order-actions.js?v=20261217" defer></script>
-    <script src="../assets/js/orders/order-detail.js" defer></script>
-    <script src="../assets/js/orders.js?v=13" defer></script>
-    <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
-    <script src="../assets/js/account-header.js?v=20261217" defer></script>
-    <script src="../assets/js/authentication.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
-    <link rel="stylesheet" href="../assets/css/order-layout.css?v=2" media="screen" />
+    <script src="../assets/js/ma-ve.js?v=2" defer></script>
+    <script src="../assets/js/in-ve.js?v=3" defer></script>
+    <script src="../assets/js/han-thanh-toan.js" defer></script>
+    <script src="../assets/js/ma-qr-thanh-toan.js?v=3" defer></script>
+    <script src="../assets/js/orders/hien-thi-don-hang.js" defer></script>
+    <script src="../assets/js/orders/hoa-don.js" defer></script>
+    <script src="../assets/js/orders/xu-ly-don-hang.js?v=20261217" defer></script>
+    <script src="../assets/js/orders/chi-tiet-don-hang.js" defer></script>
+    <script src="../assets/js/don-hang.js?v=13" defer></script>
+    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
+    <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="../assets/css/xac-thuc.css" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-rap.css?v=2" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
+    <link rel="stylesheet" href="../assets/css/bo-cuc-don-hang.css?v=2" media="screen" />
   </head>
-  <body class="ung-dung-trang account-enabled orders-page">
+  <body class="ung-dung-trang tai-khoan-hoat-dong trang-don-hang">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="web-dau">
       <div class="bao dau-trong">
@@ -48,7 +48,7 @@
           <a href="booking.html">Lịch chiếu</a>
         </nav>
         <div class="header-tools">
-          <details class="mobile-navigation">
+          <details class="dieu-huong-di-dong">
             <summary aria-label="Điều hướng">
               <svg
                 viewBox="0 0 24 24"
@@ -60,7 +60,7 @@
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
-            <nav class="mobile-navigation-links" aria-label="Điều hướng chính">
+            <nav class="lien-ket-di-dong" aria-label="Điều hướng chính">
               <a href="index.html">Trang chủ</a>
               <a href="movies.html">Phim</a>
               <a href="booking.html">Lịch chiếu</a>
@@ -78,7 +78,7 @@
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
-          <div class="account-actions"></div>
+          <div class="thao-tac-tai-khoan"></div>
         </div>
       </div>
     </header>
@@ -86,7 +86,7 @@
       <h1>Đơn hàng</h1>
 
       <p id="don-loi" class="loi" role="alert" tabindex="-1"></p>
-      <a id="orders-login" class="nut" href="authentication.html?next=orders.html" hidden
+      <a id="dang-nhap-xem-don" class="nut" href="authentication.html?next=orders.html" hidden
         >Đăng nhập để xem đơn tài khoản</a
       >
       <p id="guest-order-note" class="guest-order-note" role="status" hidden>
@@ -94,12 +94,12 @@
         nhận, email sẽ có liên kết xem lại vé trên thiết bị khác nếu dịch vụ gửi mail đã được cấu
         hình.
       </p>
-      <div id="orders-content" class="orders-grid" hidden>
+      <div id="orders-content" class="luoi-don" hidden>
         <section class="khung">
           <h2>Đơn của tôi</h2>
           <a href="khoi-phuc.html?loai=DON_KHACH">Mất phiên truy cập? Khôi phục đơn bằng email</a>
           <button type="button" id="tai-danh-sach" class="chu-nut">Tải lại danh sách</button>
-          <ul id="danh-sach-don" class="order-list"></ul>
+          <ul id="danh-sach-don" class="cac-don-hang"></ul>
           <div id="don-trong" class="trong-trang-thai" hidden>
             <h3>Bạn chưa có đơn hàng</h3>
             <p>Chọn phim và suất chiếu để bắt đầu đặt vé.</p>

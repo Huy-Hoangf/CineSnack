@@ -118,7 +118,7 @@ public class DichVuQuanLyDanhMuc {
             return dsPhim.timPhim(dsPhim.themPhim(yeuCau));
         }
         DanhMuc.Phim cu = yeuCauPhim(maSo);
-        boolean changesFormat =
+        boolean doiDinhDang =
             yeuCau.dinhDang() != null && !yeuCau.dinhDang().equals(cu.dinhDang());
         if (
             dsPhim.phimCoVe(maSo) &&
@@ -127,7 +127,7 @@ public class DichVuQuanLyDanhMuc {
                 cu.soPhut() != yeuCau.thoiLuong() ||
                 !Objects.equals(cu.doTuoi(), yeuCau.phanLoaiDoTuoi()) ||
                 !Objects.equals(cu.trangThai(), yeuCau.trangThai()) ||
-                (cu.dinhDang() != null && changesFormat))
+                (cu.dinhDang() != null && doiDinhDang))
         ) throw loiXungDot(
             "Phim đã có vé; chỉ được sửa mô tả, diễn viên, poster, đạo diễn và trailer."
         );
@@ -135,7 +135,7 @@ public class DichVuQuanLyDanhMuc {
             "Phim đã có suất chiếu; không thể đổi thời lượng."
         );
         if (
-            changesFormat &&
+            doiDinhDang &&
             dsPhim.phimCoSuatToiKhacDinhDangPhong(
                 maSo,
                 yeuCau.dinhDang(),
@@ -310,19 +310,19 @@ public class DichVuQuanLyDanhMuc {
             .withOffsetSameInstant(ZoneOffset.ofHours(7))
             .toLocalDateTime()
             .truncatedTo(ChronoUnit.SECONDS);
-        boolean rescheduled =
+        boolean daHenLai =
             cu == null ||
             cu.maPhim() != yeuCau.maPhim() ||
             cu.maPhong() != yeuCau.maPhong() ||
             !batDau.equals(cu.batDau().toLocalDateTime());
-        LocalDateTime ketThuc = rescheduled
+        LocalDateTime ketThuc = daHenLai
             ? batDau.plusMinutes(phim.soPhut())
             : cu.ketThuc().toLocalDateTime();
         if (!batDau.isAfter(LocalDateTime.now(dongHo))) throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
             "Giờ bắt đầu phải ở tương lai."
         );
-        if (rescheduled) {
+        if (daHenLai) {
             if (phim.dinhDang() == null) throw loiXungDot(
                 "Hãy cập nhật định dạng 2D hoặc 3D cho phim trước khi xếp lịch."
             );
@@ -345,16 +345,16 @@ public class DichVuQuanLyDanhMuc {
             );
         }
         if ("POLICY".equals(yeuCau.cheDoGia())) {
-            var prices = chinhSach.giaChoSuatChieu(yeuCau.maPhong(), yeuCau.batDau());
+            var bangGiaSuat = chinhSach.giaChoSuatChieu(yeuCau.maPhong(), yeuCau.batDau());
             yeuCau = new DanhMucQuanTri.YeuCauSuatChieu(
                 yeuCau.maPhim(),
                 yeuCau.maPhong(),
                 yeuCau.batDau(),
-                prices.giaThuong(),
-                prices.giaVip().subtract(prices.giaThuong()),
+                bangGiaSuat.giaThuong(),
+                bangGiaSuat.giaVip().subtract(bangGiaSuat.giaThuong()),
                 yeuCau.trangThai(),
                 "POLICY",
-                prices.giaCouple()
+                bangGiaSuat.giaCouple()
             );
         }
         BigDecimal gia = yeuCau.gia();

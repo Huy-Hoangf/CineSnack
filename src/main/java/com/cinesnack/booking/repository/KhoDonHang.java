@@ -202,13 +202,13 @@ public class KhoDonHang {
     public List<DonHang> layDanhSachKhach(Set<String> maDon, int trang, int kichThuoc) {
         if (maDon.isEmpty()) return List.of();
 
-        String placeholders = String.join(",", Collections.nCopies(maDon.size(), "?"));
+        String cacDauHoi = String.join(",", Collections.nCopies(maDon.size(), "?"));
         List<Object> thamSo = new ArrayList<>(maDon);
         thamSo.add((long) trang * kichThuoc);
         thamSo.add(kichThuoc);
         return truyVan.query(
             "SELECT * FROM DON_HANG WHERE nguoi_dung_id IS NULL AND ma_don_hang IN (" +
-                placeholders +
+                cacDauHoi +
                 ") ORDER BY don_hang_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
             (dong, viTri) -> docDonHang(dong),
             thamSo.toArray()
@@ -474,7 +474,7 @@ public class KhoDonHang {
             SELECT
             (SELECT COUNT(*) FROM VE v
              JOIN SUAT_CHIEU s ON s.suat_chieu_id=v.suat_chieu_id JOIN GHE g ON g.ghe_id=v.ghe_id
-             JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id JOIN PHIM p ON p.phim_id=s.phim_id
+             JOIN PHONG_CHIEU r WITH (HOLDLOCK) ON r.phong_id=s.phong_id JOIN PHIM p ON p.phim_id=s.phim_id
              WHERE v.don_hang_id=? AND (v.trang_thai<>'CHO_THANH_TOAN' OR s.trang_thai='HUY' OR s.bat_dau<=? OR g.phong_id<>s.phong_id OR g.trang_thai<>'HOAT_DONG' OR r.trang_thai<>'HOAT_DONG' OR p.trang_thai<>'DANG_CHIEU'))
             + (SELECT COUNT(*) FROM CHI_TIET_HOA_DON_BONG_NUOC c
                WHERE c.don_hang_id=? AND c.trang_thai_phuc_vu<>'CHO_THANH_TOAN')
@@ -520,7 +520,7 @@ public class KhoDonHang {
     public record MonChoNhan(
         @com.fasterxml.jackson.annotation.JsonProperty("orderCode") String maDonHang,
         @com.fasterxml.jackson.annotation.JsonProperty("email") String thuDienTu,
-        long itemId,
+        @com.fasterxml.jackson.annotation.JsonProperty("itemId") long maMatHang,
         @com.fasterxml.jackson.annotation.JsonProperty("name") String ten,
         @com.fasterxml.jackson.annotation.JsonProperty("quantity") int soLuong
     ) {}

@@ -65,7 +65,7 @@ public class KhoBaoCao {
         // the paid order and its discount once, even if it contains several seats.
         // HUY on a paid order cancels service, not money. Pending refund requests
         // must preserve the original paid ticket/snack snapshots and revenue.
-        String showJoin = theoNgayChieu
+        String lienKetSuat = theoNgayChieu
             ? """
                 JOIN (
                   SELECT v.don_hang_id, MIN(s.bat_dau) starts_at
@@ -101,7 +101,7 @@ public class KhoBaoCao {
               WHERE trang_thai_phuc_vu IN ('CHO_NHAN','DA_NHAN','HUY') GROUP BY don_hang_id
             ) s ON s.don_hang_id=p.don_hang_id
             GROUP BY p.report_date ORDER BY p.report_date
-            """.formatted(cotNgay, showJoin),
+            """.formatted(cotNgay, lienKetSuat),
             (r, i) -> {
                 BigDecimal ve = r.getBigDecimal("ticket_revenue");
                 BigDecimal bapNuoc = r.getBigDecimal("snack_revenue");

@@ -18,11 +18,113 @@ class DichVuQuanLyPhongKiemThu {
 
     final KhoQuanLyPhong khoDuLieu = mock(KhoQuanLyPhong.class);
     final DichVuNguoiDung dichVuNguoiDung = mock(DichVuNguoiDung.class);
+    final com.cinesnack.catalog.service.DichVuHuySuat huy = mock(com.cinesnack.catalog.service.DichVuHuySuat.class);
+
+    @Test
+    void loiMotSuatKhongChanSuatKhac() {
+        dichVu.tamNgung(1, "Mất điện", true, "admin");
+        verify(khoDuLieu).doiTrangThai(eq(1L), eq(1L), any(), eq(true), eq("Mất điện"));
+        doThrow(new IllegalStateException()).when(huy).dungTrongPhong(1, 2, "Mất điện", "admin");
+        var kq = dichVu.dungCacSuat(1, java.util.List.of(2L, 2L, 3L), "Mất điện", "admin");
+        assertEquals(2, kq.size());
+        assertFalse(kq.get(0).thanhCong());
+        assertTrue(kq.get(1).thanhCong());
+    }
+
     final DichVuQuanLyPhong dichVu = new DichVuQuanLyPhong(
         khoDuLieu,
         dichVuNguoiDung,
-        Clock.fixed(Instant.parse("2026-11-03T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+        huy, Clock.fixed(Instant.parse("2026-11-03T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     );
+
+    @Test
+    void choPhepMoLaiKhiConSuatChieuTuongLai() {
+        when(khoDuLieu.khoaPhong(1)).thenReturn(
+            new QuanLyPhong.Phong(1, "P1", "2D", "NGUNG_HOAT_DONG", 1)
+        );
+        when(khoDuLieu.dangSuCo(1)).thenReturn(true);
+        when(khoDuLieu.coSuatChieuSapToi(eq(1L), any())).thenReturn(true);
+        when(khoDuLieu.coSuatDangChieu(eq(1L), any())).thenReturn(false);
+        when(khoDuLieu.suatQuaGioCoVe(eq(1L), any())).thenReturn(java.util.List.of());
+
+        assertDoesNotThrow(() ->
+            dichVu.moLai(1, true, java.util.List.of(), "admin")
+        );
+
+        verify(khoDuLieu).coSuatDangChieu(eq(1L), any());
+        verify(khoDuLieu, never()).coSuatChieuSapToi(anyLong(), any());
+        verify(khoDuLieu).doiTrangThai(
+            eq(1L), eq(1L), any(), eq(false), anyString()
+        );
+        verifyNoInteractions(huy);
+    }
+
+    @Test
+    void chanMoLaiKhiConSuatDangChieu() {
+        when(khoDuLieu.khoaPhong(1)).thenReturn(
+            new QuanLyPhong.Phong(1, "P1", "2D", "NGUNG_HOAT_DONG", 1)
+        );
+        when(khoDuLieu.dangSuCo(1)).thenReturn(true);
+        when(khoDuLieu.coSuatDangChieu(eq(1L), any())).thenReturn(true);
+
+        var loi = assertThrows(
+            ResponseStatusException.class,
+            () -> dichVu.moLai(1, true, java.util.List.of(), "admin")
+        );
+
+        assertEquals(409, loi.getStatusCode().value());
+
+        verify(khoDuLieu, never()).doiTrangThai(
+            anyLong(), anyLong(), any(), anyBoolean(), anyString()
+        );
+        verifyNoInteractions(huy);
+    }
+
+    @Test
+    void chanMoLaiKhiChuaXacNhan() {
+        when(khoDuLieu.khoaPhong(1)).thenReturn(
+            new QuanLyPhong.Phong(1, "P1", "2D", "NGUNG_HOAT_DONG", 1)
+        );
+        when(khoDuLieu.dangSuCo(1)).thenReturn(true);
+
+        var loi = assertThrows(
+            ResponseStatusException.class,
+            () -> dichVu.moLai(1, false, java.util.List.of(), "admin")
+        );
+
+        assertEquals(409, loi.getStatusCode().value());
+
+        verify(khoDuLieu, never()).doiTrangThai(
+            anyLong(), anyLong(), any(), anyBoolean(), anyString()
+        );
+        verifyNoInteractions(huy);
+    }
+
+    @Test
+    void nhanVienKhongDuocKhoiPhucPhong() {
+        when(dichVuNguoiDung.layTaiKhoanHoatDong("staff")).thenReturn(
+            new NguoiDung(2, "staff", "", "NHAN_VIEN", "HOAT_DONG")
+        );
+
+        var loi = assertThrows(
+            ResponseStatusException.class,
+            () -> dichVu.moLai(1, true, java.util.List.of(), "staff")
+        );
+
+        assertEquals(403, loi.getStatusCode().value());
+
+        verifyNoInteractions(khoDuLieu, huy);
+    }
+
+    @Test
+    void chanMoLaiKhiChuaDoiChieuSuatQuaGio() {
+        when(khoDuLieu.khoaPhong(1)).thenReturn(new QuanLyPhong.Phong(1,"P1","2D","NGUNG_HOAT_DONG",1));
+        when(khoDuLieu.dangSuCo(1)).thenReturn(true);
+        when(khoDuLieu.suatQuaGioCoVe(eq(1L),any())).thenReturn(java.util.List.of(7L));
+        assertThrows(ResponseStatusException.class, () -> dichVu.moLai(1,true,java.util.List.of(),"admin"));
+        dichVu.moLai(1,true,java.util.List.of(7L),"admin");
+        verify(khoDuLieu).doiTrangThai(eq(1L),eq(1L),any(),eq(false),anyString());
+    }
 
     @BeforeEach
     void chuanBi() {

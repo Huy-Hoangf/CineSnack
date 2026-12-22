@@ -22,6 +22,30 @@ public class DieuKhienQuanLyPhong {
         this.dichVu = dichVu;
     }
 
+    public record SuCo(@NotBlank @Size(max=500) String lyDo, @AssertTrue boolean xacNhan,
+                       @NotNull @Size(max=1000) List<@NotNull @Positive Long> cacSuat) {}
+
+    @GetMapping("/{id}/incident")
+    public DichVuQuanLyPhong.SuCo xem(@PathVariable("id") @Positive long phong, Principal nguoi) {
+        return dichVu.xemSuCo(phong, nguoi.getName());
+    }
+
+    @PostMapping("/{id}/incident")
+    public List<DichVuQuanLyPhong.KetQua> dung(@PathVariable("id") @Positive long phong,
+                                              @Valid @RequestBody SuCo suCo, Principal nguoi) {
+        dichVu.tamNgung(phong, suCo.lyDo(), suCo.xacNhan(), nguoi.getName());
+        return dichVu.dungCacSuat(phong, suCo.cacSuat(), suCo.lyDo(), nguoi.getName());
+    }
+
+    public record KhoiPhuc(@AssertTrue boolean xacNhan, List<@Positive @NotNull Long> daDoiChieu) {}
+
+    @PostMapping("/{id}/incident/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void moLai(@PathVariable("id") @Positive long phong, @Valid @RequestBody KhoiPhuc yeuCau, Principal nguoi) {
+        dichVu.moLai(phong, yeuCau.xacNhan(),
+            yeuCau.daDoiChieu() == null ? List.of() : yeuCau.daDoiChieu(), nguoi.getName());
+    }
+
     @GetMapping("/management")
     public List<Phong> dsPhong(
         @RequestParam(name = "page", defaultValue = "0") @Min(0) @Max(1000000) int trang,

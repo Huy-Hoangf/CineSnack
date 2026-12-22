@@ -94,7 +94,19 @@ public class DichVuHoanTien {
         return new ChiTietYeuCau(yeuCau(ma, false), kho.chiTiet(ma));
     }
 
-    @Transactional
+    private boolean duocXemXet(DichVu dong, YeuCau yeuCau) {
+        if ("VE".equals(dong.loai())) {
+            if (!Objects.equals(dong.suatChieu(), yeuCau.suatChieuId())) return false;
+            if ("DA_SOAT".equals(dong.trangThai())) {
+                return dong.daSuDung() && Objects.equals(dong.suatHuy(), dong.suatChieu());
+            }
+        } else if (dong.suatHuy() != null && !Objects.equals(dong.suatHuy(), yeuCau.suatChieuId())) {
+            return false;
+        }
+        return "HUY".equals(dong.trangThai()) && !dong.daSuDung();
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NESTED)
     public ChiTietYeuCau chuanBi(long ma, String thuDienTu) {
         long quanTri = quanTri(thuDienTu);
         var truocKhoa = yeuCau(ma, false);
@@ -139,7 +151,7 @@ public class DichVuHoanTien {
         var hopLe = new HashSet<String>();
         int soYeuCau = kho.soYeuCauCuaDon(don.maSo());
         for (var dong : dichVu) {
-            if (!"HUY".equals(dong.trangThai()) || dong.daSuDung()) continue;
+            if (!duocXemXet(dong, yeuCau)) continue;
             boolean dungPhamVi = dong.loai().equals("VE")
                 ? Objects.equals(dong.suatChieu(), yeuCau.suatChieuId())
                 : Objects.equals(dong.suatHuy(), yeuCau.suatChieuId()) ||
@@ -172,7 +184,7 @@ public class DichVuHoanTien {
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (
             soTien.compareTo(yeuCau.gioiHan()) > 0 ||
-            soTien.add(kho.tienDaHoan(don.maSo())).compareTo(tienThu) > 0
+            soTien.add(kho.tienDaHoanVaDangCho(don.maSo(), ma)).compareTo(tienThu) > 0
         ) throw loi(HttpStatus.CONFLICT, "Khoản hoàn vượt giới hạn thực thu.");
         for (var dong : duocHoan) kho.themChiTiet(yeuCau, dong);
         var hienTai = LocalDateTime.now(dongHo).withNano(0);
@@ -205,13 +217,13 @@ public class DichVuHoanTien {
             xacNhan.soTien().stripTrailingZeros().scale() > 0 ||
             xacNhan.maChungTu() == null ||
             xacNhan.thamChieu() == null ||
-            !xacNhan.thamChieu().matches("[A-Za-z0-9_-]{4,100}") ||
+            !xacNhan.thamChieu().matches("(?i)TM-[A-Za-z0-9_-]{1,97}") ||
             xacNhan.ghiChu() == null ||
             xacNhan.ghiChu().trim().length() < 10 ||
             xacNhan.ghiChu().length() > 500
         ) throw loi(
             HttpStatus.BAD_REQUEST,
-            "Cần chứng từ, số tiền và xác nhận đã đối chiếu giao dịch hoàn cùng phạm vi dịch vụ."
+            "Cần phiếu hoàn tiền mặt, mã phiếu bắt đầu bằng TM-, số tiền và xác nhận đã giao tiền mặt cho khách."
         );
         var truocKhoa = yeuCau(ma, false);
         var don = donHang.timVaKhoa(truocKhoa.maDon());
@@ -247,14 +259,14 @@ public class DichVuHoanTien {
                 .filter(d -> d.loai().equals(dong.loai()) && d.ma() == dong.maDichVu())
                 .findFirst()
                 .orElseThrow();
-            if (goc.daSuDung() || !"HUY".equals(goc.trangThai())) throw loi(
+            if (!duocXemXet(goc, yeuCau)) throw loi(
                 HttpStatus.CONFLICT,
                 "Dịch vụ đã thay đổi; chưa thể ghi nhận hoàn tiền."
             );
         }
         if (
             don == null ||
-            kho.tienDaHoan(don.maSo()).add(xacNhan.soTien()).compareTo(kho.tienDaThu(don.maSo())) >
+            kho.tienDaHoanVaDangCho(don.maSo(), ma).add(xacNhan.soTien()).compareTo(kho.tienDaThu(don.maSo())) >
                 0
         ) throw loi(HttpStatus.CONFLICT, "Tổng khoản hoàn vượt số tiền đã thu.");
         var tep = chungTu.tim(xacNhan.maChungTu(), true);
@@ -283,7 +295,7 @@ public class DichVuHoanTien {
             "XAC_NHAN_HOAN_TIEN",
             "YEU_CAU_HOAN",
             Long.toString(ma),
-            "Đã xác minh hoàn " +
+            "Đã xác nhận hoàn tiền mặt tại quầy: " +
                 xacNhan.soTien().toPlainString() +
                 " VND; chứng từ " +
                 tep.ma() +
@@ -295,14 +307,227 @@ public class DichVuHoanTien {
             "HOAN_TIEN:" + ma,
             "HOAN_TIEN",
             "Đã ghi nhận hoàn tiền đơn " + don.ma(),
-            "CineSnack đã xác minh khoản hoàn " +
+            thongBao.moTaSuat(yeuCau.suatChieuId()) + " · Đơn " + don.ma() +
+                ". Lý do: " + yeuCau.lyDo() + ". CineSnack đã ghi nhận hoàn tiền mặt tại quầy: " +
                 xacNhan.soTien().toPlainString() +
-                " VND cho các dịch vụ bị hủy. Mã tham chiếu: " +
+                " VND cho các dịch vụ bị hủy. Mã phiếu hoàn tiền: " +
                 thamChieu +
                 ". Vé và dịch vụ bị hủy không còn được sử dụng.",
             hienTai
         );
         return new ChiTietYeuCau(yeuCau(ma, false), chiTiet);
+    }
+
+    public record XacNhanTienMat(
+        @JsonProperty("orderCode")
+        @NotBlank
+        @Pattern(regexp = "[A-Za-z0-9]{1,30}")
+        String maDonHang,
+
+        @JsonProperty("confirmed")
+        @AssertTrue
+        boolean daGiaoTien,
+
+        @JsonProperty("reviewedScope")
+        @AssertTrue
+        boolean daDoiChieuDichVu
+    ) {}
+
+    @Transactional
+    public ChiTietYeuCau xacNhanTienMat(
+        long ma,
+        XacNhanTienMat xacNhan,
+        String thuDienTu
+    ) {
+        long maQuanTri = quanTri(thuDienTu);
+
+        if (xacNhan == null ||
+            xacNhan.maDonHang() == null ||
+            !xacNhan.daGiaoTien() ||
+            !xacNhan.daDoiChieuDichVu()) {
+            throw loi(
+                HttpStatus.BAD_REQUEST,
+                "Cần mã đơn hàng và xác nhận đã giao tiền mặt."
+            );
+        }
+
+        var truocKhoa = yeuCau(ma, false);
+
+        if (!truocKhoa.maDon().equalsIgnoreCase(
+                xacNhan.maDonHang().trim())) {
+            throw loi(
+                HttpStatus.BAD_REQUEST,
+                "Mã đơn hàng không chính xác."
+            );
+        }
+
+        var don = donHang.timVaKhoa(truocKhoa.maDon());
+
+        if (don == null) {
+            throw loi(
+                HttpStatus.NOT_FOUND,
+                "Không tìm thấy đơn hàng."
+            );
+        }
+
+        kho.khoaDichVu(truocKhoa.donHangId());
+        var yeuCau = yeuCau(ma, true);
+
+        if (!yeuCau.maDon().equalsIgnoreCase(
+                xacNhan.maDonHang().trim())) {
+            throw loi(
+                HttpStatus.BAD_REQUEST,
+                "Mã đơn hàng không chính xác."
+            );
+        }
+
+        String thamChieu = "TM-" + ma;
+
+        if ("DA_HOAN_TIEN".equals(yeuCau.trangThai())) {
+            if (thamChieu.equals(yeuCau.thamChieu())) {
+                return new ChiTietYeuCau(
+                    yeuCau, kho.chiTiet(ma)
+                );
+            }
+
+            throw loi(
+                HttpStatus.CONFLICT,
+                "Yêu cầu này đã được hoàn tiền."
+            );
+        }
+
+        if (!"CHO_XU_LY".equals(yeuCau.trangThai()) ||
+            yeuCau.chuanBiLuc() == null ||
+            yeuCau.canHoan() == null ||
+            yeuCau.canHoan().signum() <= 0) {
+            throw loi(
+                HttpStatus.CONFLICT,
+                "Yêu cầu chưa đủ điều kiện hoàn tiền."
+            );
+        }
+
+        var hienTai = LocalDateTime.now(dongHo).withNano(0);
+        String maChungTu = UUID.randomUUID().toString();
+
+        byte[] noiDung = taoPhieuTienMat(
+            ma,
+            yeuCau.maDon(),
+            yeuCau.canHoan(),
+            maQuanTri,
+            hienTai
+        );
+
+        String bam;
+
+        try {
+            bam = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(noiDung)
+            );
+        } catch (java.security.NoSuchAlgorithmException loi) {
+            throw new IllegalStateException(loi);
+        }
+
+        chungTu.luu(
+            new KhoChungTuGiaoDich.ChungTu(
+                maChungTu,
+                "phieu-hoan-tien-" + ma + ".png",
+                "image/png",
+                noiDung,
+                bam,
+                maQuanTri
+            ),
+            hienTai
+        );
+
+        return xacNhan(
+            ma,
+            new XacNhan(
+                maChungTu,
+                thamChieu,
+                yeuCau.canHoan(),
+                "Admin xác nhận đã giao đủ tiền mặt tại quầy.",
+                true,
+                true
+            ),
+            thuDienTu
+        );
+    }
+
+    private byte[] taoPhieuTienMat(
+        long ma,
+        String maDon,
+        BigDecimal soTien,
+        long maQuanTri,
+        LocalDateTime thoiGian
+    ) {
+        var anh = new java.awt.image.BufferedImage(
+            900, 420,
+            java.awt.image.BufferedImage.TYPE_INT_RGB
+        );
+
+        var ve = anh.createGraphics();
+
+        try {
+            ve.setColor(java.awt.Color.WHITE);
+            ve.fillRect(0, 0, 900, 420);
+
+            ve.setColor(new java.awt.Color(20, 35, 60));
+
+            ve.setRenderingHint(
+                java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+                java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON
+            );
+
+            ve.setFont(new java.awt.Font(
+                "SansSerif", java.awt.Font.BOLD, 28
+            ));
+
+            ve.drawString(
+                "CINESNACK - PHIEU HOAN TIEN MAT",
+                35, 50
+            );
+
+            ve.setFont(new java.awt.Font(
+                "SansSerif", java.awt.Font.PLAIN, 20
+            ));
+
+            String[] cacDong = {
+                "Ma don hang: " + maDon,
+                "Ma yeu cau: " + ma,
+                "Tham chieu: TM-" + ma,
+                "So tien: " + soTien.toPlainString() + " VND",
+                "Admin: " + maQuanTri,
+                "Thoi gian: " + thoiGian,
+                "Ghi nhan noi bo do he thong tu tao.",
+                "Khong phai chung tu ngan hang hay chu ky khach."
+            };
+
+            int y = 95;
+
+            for (String dong : cacDong) {
+                ve.drawString(dong, 35, y);
+                y += 36;
+            }
+        } finally {
+            ve.dispose();
+        }
+
+        try (var boDem = new java.io.ByteArrayOutputStream()) {
+            if (!javax.imageio.ImageIO.write(anh, "png", boDem)) {
+                throw new IllegalStateException(
+                    "Không thể tạo phiếu hoàn tiền."
+                );
+            }
+
+            return boDem.toByteArray();
+        } catch (java.io.IOException loi) {
+            throw new IllegalStateException(
+                "Không thể tạo phiếu hoàn tiền.",
+                loi
+            );
+        }
     }
 
     private ResponseStatusException loi(HttpStatus trangThai, String thongBao) {

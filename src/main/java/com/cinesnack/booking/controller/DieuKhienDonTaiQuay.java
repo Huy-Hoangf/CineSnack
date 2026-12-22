@@ -71,7 +71,7 @@ public class DieuKhienDonTaiQuay {
         String ma
     ) {}
 
-    public record KetQuaQuetBapNuoc(int deliveredLines) {}
+    public record KetQuaQuetBapNuoc(@com.fasterxml.jackson.annotation.JsonProperty("deliveredLines") int soDongDaGiao) {}
 
     @PostMapping("/snack-pickups/scan")
     public KetQuaQuetBapNuoc quetMaBapNuoc(
@@ -84,9 +84,9 @@ public class DieuKhienDonTaiQuay {
     @PostMapping("/{code}/snacks/{itemId}/deliver")
     public DichVuDonHang.ChiTiet giaoBapNuoc(
         @PathVariable("code") @Pattern(regexp = "[A-Za-z0-9]{1,30}") String ma,
-        @PathVariable @Min(1) long itemId,
+        @PathVariable("itemId") @Min(1) long maMatHang,
         Principal nguoiDung
     ) {
-        return donHang.giaoBapNuoc(ma, itemId, nguoiDung.getName());
+        return donHang.giaoBapNuoc(ma, maMatHang, nguoiDung.getName());
     }
 }

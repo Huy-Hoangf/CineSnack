@@ -79,6 +79,41 @@ public class KhoQuanLyPhong {
         return cacDong.isEmpty() ? null : cacDong.get(0);
     }
 
+    public boolean dangSuCo(long phong) {
+        return !truyVan.queryForList("""
+            SELECT 1 FROM (SELECT TOP 1 hanh_dong FROM NHAT_KY_QUAN_TRI
+              WHERE loai_doi_tuong='PHONG_CHIEU' AND ma_doi_tuong=?
+              AND hanh_dong IN ('TAM_NGUNG_PHONG','MO_LAI_PHONG') ORDER BY nhat_ky_id DESC) n
+            WHERE hanh_dong='TAM_NGUNG_PHONG'
+            """, Integer.class, Long.toString(phong)).isEmpty();
+    }
+
+    public void doiTrangThai(long phong, long nguoi, LocalDateTime luc, boolean ngung, String lyDo) {
+        truyVan.update("UPDATE PHONG_CHIEU SET trang_thai=? WHERE phong_id=?",
+            ngung ? "NGUNG_HOAT_DONG" : "HOAT_DONG", phong);
+        new com.cinesnack.common.repository.KhoNhatKyQuanTri(truyVan).ghi(nguoi, luc,
+            ngung ? "TAM_NGUNG_PHONG" : "MO_LAI_PHONG", "PHONG_CHIEU", Long.toString(phong), lyDo);
+    }
+
+    public List<Long> suatQuaGioCoVe(long phong, LocalDateTime luc) {
+        return truyVan.queryForList("""
+            SELECT s.suat_chieu_id FROM SUAT_CHIEU s
+            WHERE s.phong_id=? AND s.trang_thai<>'HUY' AND s.ket_thuc<=?
+              AND s.ket_thuc>(SELECT TOP 1 thuc_hien_luc FROM NHAT_KY_QUAN_TRI
+                WHERE loai_doi_tuong='PHONG_CHIEU' AND ma_doi_tuong=? AND hanh_dong='TAM_NGUNG_PHONG'
+                ORDER BY nhat_ky_id DESC)
+              AND EXISTS(SELECT 1 FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.trang_thai<>'HUY')
+            ORDER BY s.suat_chieu_id
+            """, Long.class, phong, luc, Long.toString(phong));
+    }
+
+    public List<Long> suatAnhHuong(long phong, LocalDateTime luc) {
+        return truyVan.queryForList("""
+            SELECT suat_chieu_id FROM SUAT_CHIEU WHERE phong_id=? AND ket_thuc>?
+            AND trang_thai<>'HUY' ORDER BY bat_dau,suat_chieu_id
+            """, Long.class, phong, luc);
+    }
+
     public long themPhong(YeuCauPhong yeuCau) {
         return TienIchSql.themVaLayMa(
             truyVan,
@@ -96,6 +131,26 @@ public class KhoQuanLyPhong {
             yeuCau.loai().trim(),
             yeuCau.trangThai(),
             maSo
+        );
+    }
+
+    public boolean coSuatDangChieu(long phong, LocalDateTime luc) {
+        return Boolean.TRUE.equals(
+            truyVan.queryForObject(
+                """
+                SELECT CAST(CASE WHEN EXISTS (
+                    SELECT 1 FROM SUAT_CHIEU
+                    WHERE phong_id=?
+                      AND bat_dau<=?
+                      AND ket_thuc>?
+                      AND trang_thai<>'HUY'
+                ) THEN 1 ELSE 0 END AS BIT)
+                """,
+                Boolean.class,
+                phong,
+                luc,
+                luc
+            )
         );
     }
 

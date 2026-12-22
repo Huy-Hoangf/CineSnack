@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class DichVuAnhDanhMuc {
 
     private static final Logger boGhiLog = LoggerFactory.getLogger(DichVuAnhDanhMuc.class);
-    private static final long MAX_BYTES = 5L * 1024 * 1024;
+    private static final long SO_BYTE_TOI_DA = 5L * 1024 * 1024;
     private final Path directory;
 
     public DichVuAnhDanhMuc() {
@@ -29,7 +29,7 @@ public class DichVuAnhDanhMuc {
     }
 
     public String luu(MultipartFile tep) {
-        if (tep.isEmpty() || tep.getSize() > MAX_BYTES) throw loiDuLieu(
+        if (tep.isEmpty() || tep.getSize() > SO_BYTE_TOI_DA) throw loiDuLieu(
             "Ảnh phải có dung lượng tối đa 5 MB."
         );
         BufferedImage anh = doc(tep);

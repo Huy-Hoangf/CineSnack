@@ -628,15 +628,15 @@ class ThanhToanSqlServerTichHop {
         assertNotNull(bienLai.giaoDich().nhanVienThanhToanId());
         assertEquals(0, bienLai.giaoDich().tienThua().compareTo(new BigDecimal("20000")));
         var xem = huySuat.xemTruoc(suat.maSo(), quanTri);
-        assertEquals(1, xem.paidOrders());
-        assertEquals(1, xem.heldTickets());
+        assertEquals(1, xem.donDaTra());
+        assertEquals(1, xem.veDangGiu());
         var ketQua = huySuat.huy(suat.maSo(), "Mất điện", true, quanTri);
-        assertTrue(ketQua.cancellationRecorded());
+        assertTrue(ketQua.daGhiNhanHuy());
         assertEquals("HUY", ketQua.trangThai());
-        assertEquals(1, ketQua.refunds().size());
-        assertEquals("CHO_XU_LY", ketQua.refunds().get(0).trangThai());
-        assertEquals(0, ketQua.refunds().get(0).maximumAmount().compareTo(tra.tongTien()));
-        assertFalse(ketQua.refunds().get(0).manualReview());
+        assertEquals(1, ketQua.yeuCauHoan().size());
+        assertEquals("CHO_XU_LY", ketQua.yeuCauHoan().get(0).trangThai());
+        assertEquals(0, ketQua.yeuCauHoan().get(0).mucToiDa().compareTo(tra.tongTien()));
+        assertFalse(ketQua.yeuCauHoan().get(0).duyetThuCong());
         huySuat.huy(suat.maSo(), "Gửi lại", true, quanTri);
         assertEquals(
             1,
@@ -748,8 +748,8 @@ class ThanhToanSqlServerTichHop {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(booleans = { false, true })
-    void hoanTheoSnapshotVaDieuChinhChiTieuDoanhThuNhungGiuVoucher(boolean daNhanBap) {
+    @org.junit.jupiter.params.provider.CsvSource({"false,false", "true,false", "true,true"})
+    void hoanTheoSnapshotVaDieuChinhChiTieuDoanhThuNhungGiuVoucher(boolean daNhanBap, boolean khanCap) {
         String hauTo = UUID.randomUUID().toString(),
             thuDienTu = "refund-customer-" + hauTo + "@example.test";
         String quanTri = "refund-admin-" + hauTo + "@example.test",
@@ -833,12 +833,23 @@ class ThanhToanSqlServerTichHop {
         );
         if (daNhanBap) {
             dichVuDonHang.giaoBapNuoc(don.ma(), bap, nhanVien);
-            assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> huySuat.huy(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri)).getStatusCode().value());
-            assertEquals(0, truyVan.queryForObject("SELECT COUNT(*) FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?", Integer.class, don.maSo()));
-            return;
-        }
-        huySuat.huy(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri);
+            if (!khanCap) {
+                assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                    () -> huySuat.huy(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri)).getStatusCode().value());
+                assertEquals(0, truyVan.queryForObject("SELECT COUNT(*) FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?", Integer.class, don.maSo()));
+                return;
+            }
+            truyVan.update("""
+                UPDATE VE SET trang_thai='DA_SOAT',soat_ve_luc=?,nhan_vien_soat_id=
+                (SELECT nguoi_dung_id FROM NGUOI_DUNG WHERE email=?) WHERE don_hang_id=?
+                """, hienTai, nhanVien, don.maSo());
+            huySuat.dungKhanCap(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri);
+            huySuat.dungKhanCap(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri);
+            assertEquals(1, truyVan.queryForObject("""
+                SELECT COUNT(*) FROM VE WHERE don_hang_id=? AND trang_thai='DA_SOAT'
+                AND soat_ve_luc IS NOT NULL AND nhan_vien_soat_id IS NOT NULL
+                """, Integer.class, don.maSo()));
+        } else huySuat.huy(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri);
         long maHoan = truyVan.queryForObject(
             "SELECT yeu_cau_id FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?",
             Long.class,
@@ -1324,13 +1335,13 @@ class ThanhToanSqlServerTichHop {
         );
         String quanTri = "cancel-" + hauTo + "@example.test";
         taoNguoiDung(quanTri, "QUAN_TRI");
-        assertEquals(1, huySuat.xemTruoc(suatChieu, quanTri).paidOrders());
+        assertEquals(1, huySuat.xemTruoc(suatChieu, quanTri).donDaTra());
         var ketQuaHuy = huySuat.huy(suatChieu, "Su co ky thuat", true, quanTri);
         assertEquals("HUY", ketQuaHuy.trangThai());
-        assertEquals(1, ketQuaHuy.refunds().size());
-        assertEquals("CHO_XU_LY", ketQuaHuy.refunds().get(0).trangThai());
-        assertEquals(0, ketQuaHuy.refunds().get(0).maximumAmount().compareTo(donHang.tongTien()));
-        assertEquals(1, huySuat.huy(suatChieu, "Su co ky thuat", true, quanTri).refunds().size());
+        assertEquals(1, ketQuaHuy.yeuCauHoan().size());
+        assertEquals("CHO_XU_LY", ketQuaHuy.yeuCauHoan().get(0).trangThai());
+        assertEquals(0, ketQuaHuy.yeuCauHoan().get(0).mucToiDa().compareTo(donHang.tongTien()));
+        assertEquals(1, huySuat.huy(suatChieu, "Su co ky thuat", true, quanTri).yeuCauHoan().size());
         assertEquals(
             List.of("HUY"),
             truyVan.queryForList(
@@ -2268,6 +2279,105 @@ class ThanhToanSqlServerTichHop {
             "SELECT trang_thai FROM SUAT_CHIEU WHERE phong_id=?", String.class, phong
         ));
         assertEquals(1, quanLyPhong.dsGhe(phong, admin).size());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void suCoPhongKhongLamMatLichSuVaChanThanhToanMuon() {
+        String quanTri = "suco-" + UUID.randomUUID() + "@example.test";
+        taoNguoiDung(quanTri, "QUAN_TRI");
+        var gio = taoGioGheKiemThu();
+        var phongKhac = taoGioGheKiemThu();
+        var don = dichVuDonHang.taoDonKhach(gio, "phien-" + UUID.randomUUID());
+        long ma = gio.maSuatChieu();
+        long phong = truyVan.queryForObject("SELECT phong_id FROM SUAT_CHIEU WHERE suat_chieu_id=?", Long.class, ma);
+        long phim = truyVan.queryForObject("SELECT phim_id FROM SUAT_CHIEU WHERE suat_chieu_id=?", Long.class, ma);
+        var yeuCau = new DanhMucQuanTri.YeuCauSuatChieu(phim, phong,
+            OffsetDateTime.now(dongHo).plusHours(6).withNano(0), new BigDecimal("80000"), "SAP_CHIEU");
+        long sau = quanLy.luuSuatChieu(null, yeuCau, quanTri).maSo();
+        quanLyPhong.tamNgung(phong, "Mất điện", true, quanTri);
+        assertEquals(2, quanLyPhong.xemSuCo(phong, quanTri).cacSuat().size());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> quanLyPhong.moLai(phong, true, java.util.List.of(),  quanTri));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> quanLy.luuSuatChieu(null, yeuCau, quanTri));
+        var ketQua = quanLyPhong.dungCacSuat(phong, List.of(ma, phongKhac.maSuatChieu(), sau), "Mất điện", quanTri);
+        assertEquals(List.of(true,false,true), ketQua.stream().map(k -> k.thanhCong()).toList());
+        assertTrue(quanLyPhong.xemSuCo(phong, quanTri).tamNgung());
+        assertFalse(huySuat.xemTruoc(phongKhac.maSuatChieu(), quanTri).daGhiNhanHuy());
+        long giaoDich = java.util.concurrent.ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
+        for (int i = 0; i < 2; i++) assertFalse(dichVuThanhToan.xacNhanSePay(don.ma(), giaoDich, don.tongTien()));
+        assertEquals(1, truyVan.queryForObject("SELECT COUNT(*) FROM SEPAY_DOI_SOAT WHERE sepay_id=?", Integer.class, giaoDich));
+        assertEquals(0, truyVan.queryForObject("SELECT COUNT(*) FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?", Integer.class, don.maSo()));
+        quanLyPhong.moLai(phong, true, java.util.List.of(),  quanTri);
+        assertFalse(quanLyPhong.xemSuCo(phong, quanTri).tamNgung());
+        assertTrue(quanLy.luuSuatChieu(null, yeuCau, quanTri).maSo() != sau);
+        assertTrue(huySuat.xemTruoc(ma, quanTri).daGhiNhanHuy());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void haiQuanTriCungDungSuat() throws Exception {
+        String dau = "dau-" + UUID.randomUUID() + "@example.test", sau = "sau-" + UUID.randomUUID() + "@example.test";
+        taoNguoiDung(dau, "QUAN_TRI");
+        taoNguoiDung(sau, "QUAN_TRI");
+        var gio = taoGioGheKiemThu();
+        var don = dichVuDonHang.taoDonKhach(gio, "phien-" + UUID.randomUUID());
+        assertTrue(dichVuThanhToan.xacNhanSePay(don.ma(),
+            java.util.concurrent.ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE), don.tongTien()));
+        var lan = new java.util.concurrent.atomic.AtomicInteger();
+        chayDongThoi(() -> huySuat.dungKhanCap(gio.maSuatChieu(), "Sự cố loa", true, lan.getAndIncrement() == 0 ? dau : sau));
+        assertEquals(1, truyVan.queryForObject("SELECT COUNT(*) FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?", Integer.class, don.maSo()));
+        assertEquals(1, truyVan.queryForObject("SELECT COUNT(*) FROM THONG_BAO_DON_HANG WHERE don_hang_id=? AND loai='HUY_SUAT'", Integer.class, don.maSo()));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false,true})
+    void donNhieuSuatChiXuLyPhanBiDung(boolean daTra) {
+        String quanTri = "honhop-" + UUID.randomUUID() + "@example.test";
+        taoNguoiDung(quanTri, "QUAN_TRI");
+        var dau = taoGioGheKiemThu();
+        var sau = taoGioGheKiemThu();
+        var don = dichVuDonHang.taoDonKhach(dau, "phien-" + UUID.randomUUID());
+        // Mô phỏng đơn cũ có hai suất bằng hai ghế thực trong giao dịch kiểm thử.
+        truyVan.update("""
+            INSERT INTO VE(don_hang_id,suat_chieu_id,ghe_id,phong_id,ma_ve,don_gia,trang_thai)
+            SELECT ?,?,ghe_id,phong_id,?,80000,'CHO_THANH_TOAN' FROM GHE WHERE ghe_id=?
+            """, don.maSo(), sau.maSuatChieu(), "VE" + UUID.randomUUID().toString().substring(0,20), sau.dsMaGhe().get(0));
+        truyVan.update("UPDATE DON_HANG SET tong_tien=160000 WHERE don_hang_id=?",don.maSo());
+        if (daTra) assertTrue(dichVuThanhToan.xacNhanSePay(don.ma(),
+            java.util.concurrent.ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE), new BigDecimal("160000")));
+        var huy = huySuat.dungKhanCap(dau.maSuatChieu(),"Sự cố",true,quanTri);
+        assertEquals(daTra ? 1 : 0, huy.yeuCauHoan().size());
+        assertEquals(daTra ? "DA_THANH_TOAN" : "CHO_THANH_TOAN",truyVan.queryForObject(
+            "SELECT trang_thai FROM VE WHERE suat_chieu_id=?",String.class,sau.maSuatChieu()));
+        if (!daTra) {
+            assertFalse(new KhoDonHang(truyVan).coTheThanhToan(don.maSo(),LocalDateTime.now(dongHo)));
+            return;
+        }
+        huySuat.dungKhanCap(sau.maSuatChieu(),"Sự cố",true,quanTri);
+        for (var ma : List.of(dau.maSuatChieu(),sau.maSuatChieu())) {
+            long maHoan = truyVan.queryForObject("SELECT yeu_cau_id FROM YEU_CAU_HOAN_TIEN WHERE suat_chieu_id=?",Long.class,ma);
+            var chiTiet = hoanTien.chuanBi(maHoan,quanTri);
+            assertEquals(1,chiTiet.dichVu().size());
+            assertEquals(0,new BigDecimal("80000").compareTo(chiTiet.yeuCau().canHoan()));
+        }
+    }
+
+    @Test
+    void luuVaDocLaiSoDoGheHonHop() {
+        String quanTri = "ghe-" + UUID.randomUUID() + "@example.test";
+        taoNguoiDung(quanTri,"QUAN_TRI");
+        long phong = quanLyPhong.luuPhong(null, new com.cinesnack.catalog.dto.QuanLyPhong.YeuCauPhong(
+            "P-" + UUID.randomUUID(),"2D","HOAT_DONG"), quanTri);
+        var soDo = new com.cinesnack.catalog.dto.QuanLyPhong.YeuCauSoDo(1,6,null,
+            List.of(List.of("THUONG","VIP","LOI_DI","THUONG","COUPLE","COUPLE")));
+        quanLyPhong.taoSoDoGhe(phong,soDo,quanTri);
+        var ghe = quanLyPhong.dsGhe(phong,quanTri);
+        assertEquals(List.of("A1","A2","A4","A5","A6"),ghe.stream().map(o -> o.ma()).toList());
+        assertEquals(List.of("THUONG","VIP","THUONG","COUPLE","COUPLE"),ghe.stream().map(o -> o.loai()).toList());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> quanLyPhong.taoSoDoGhe(phong,soDo,quanTri));
     }
 
     private YeuCauTaoDon taoGioGheKiemThu() {

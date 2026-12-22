@@ -9,19 +9,19 @@
     />
     <meta name="theme-color" content="#a33128" />
     <title>CineSnack | Hẹn nhau ở rạp</title>
-    <link rel="stylesheet" href="../assets/css/site.css" />
-    <link rel="stylesheet" href="../assets/css/authentication.css?v=3" />
-    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=5" />
+    <link rel="stylesheet" href="../assets/css/trang-web.css" />
+    <link rel="stylesheet" href="../assets/css/xac-thuc.css?v=3" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-rap.css?v=5" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
-    <script src="../assets/js/account-header.js?v=20261217" defer></script>
-    <script src="../assets/js/authentication.js?v=20261217" defer></script>
-    <script src="../assets/js/cinema.js" defer></script>
-    <script src="../assets/js/home.js?v=7" defer></script>
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
-    <link rel="stylesheet" href="../assets/css/home.css?v=3" />
+    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
+    <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
+    <script src="../assets/js/rap-phim.js" defer></script>
+    <script src="../assets/js/trang-chu.js?v=7" defer></script>
+    <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
+    <link rel="stylesheet" href="../assets/css/trang-chu.css?v=3" />
   </head>
-  <body class="account-enabled home-page">
+  <body class="tai-khoan-hoat-dong trang-chinh">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="web-dau">
       <div class="bao dau-trong">
@@ -39,7 +39,7 @@
           <a href="booking.html">Lịch chiếu</a>
         </nav>
         <div class="header-tools">
-          <details class="mobile-navigation">
+          <details class="dieu-huong-di-dong">
             <summary aria-label="Điều hướng">
               <svg
                 viewBox="0 0 24 24"
@@ -51,7 +51,7 @@
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
-            <nav class="mobile-navigation-links" aria-label="Điều hướng chính">
+            <nav class="lien-ket-di-dong" aria-label="Điều hướng chính">
               <a href="index.html" class="dieu-huong-dang-chon" aria-current="page">Trang chủ</a>
               <a href="movies.html">Phim</a>
               <a href="booking.html">Lịch chiếu</a>
@@ -69,8 +69,8 @@
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
-          <div class="account-actions">
-            <a class="account-login" href="authentication.html?mode=login">Đăng nhập</a>
+          <div class="thao-tac-tai-khoan">
+            <a class="dang-nhap-tai-khoan" href="authentication.html?mode=login">Đăng nhập</a>
             <a class="nut" href="orders.html">Đơn của tôi</a>
           </div>
         </div>
@@ -127,18 +127,18 @@
           </div>
         </div>
       </section>
-      <section class="bao phim-muc home-movies" id="phim" aria-labelledby="phim-tieu-de">
+      <section class="bao phim-muc phim-trang-chu" id="phim" aria-labelledby="phim-tieu-de">
         <div class="muc-tieu-de">
           <h2 id="phim-tieu-de">Phim đang chiếu</h2>
           <a class="chu-lien-ket" href="movies.html"
             >Xem tất cả <span aria-hidden="true">›</span></a
           >
         </div>
-        <p class="home-catalog-status" role="status" id="dang-chieu-status">Đang tải phim…</p>
+        <p class="trang-thai-danh-muc" role="status" id="dang-chieu-status">Đang tải phim…</p>
         <div class="phim-luoi dang-luoi"></div>
       </section>
       <section
-        class="bao phim-muc home-movies home-upcoming"
+        class="bao phim-muc phim-trang-chu phim-sap-chieu"
         id="sap-chieu"
         aria-labelledby="sap-chieu-tieu-de"
       >
@@ -148,7 +148,7 @@
             >Xem tất cả <span aria-hidden="true">›</span></a
           >
         </div>
-        <p class="home-catalog-status" role="status" id="sap-chieu-status">Đang tải phim…</p>
+        <p class="trang-thai-danh-muc" role="status" id="sap-chieu-status">Đang tải phim…</p>
         <div class="phim-luoi chieu-luoi"></div>
       </section>
       <section class="uu-dai-muc" id="uu-dai" aria-labelledby="uu-dai-tieu-de">
@@ -203,16 +203,16 @@
     </footer>
     <dialog
       id="lua-chon-tai-khoan"
-      class="welcome-dialog"
+      class="hop-chao-mung"
       aria-labelledby="tieu-de-chao"
       aria-describedby="mo-ta-chao"
     >
-      <p class="welcome-brand">CineSnack</p>
+      <p class="thuong-hieu-rap">CineSnack</p>
       <h2 id="tieu-de-chao">Hẹn nhau ở rạp!</h2>
       <p id="mo-ta-chao">Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.</p>
-      <div class="welcome-actions">
+      <div class="thao-tac-chao-mung">
         <a class="nut" href="authentication.html?mode=login" autofocus>Đăng nhập</a>
-        <a class="account-login" href="orders.html">Đơn của tôi</a>
+        <a class="dang-nhap-tai-khoan" href="orders.html">Đơn của tôi</a>
         <button id="tiep-tuc-khach" class="guest-button" type="button">
           Tiếp tục với tư cách khách (Guest)
         </button>

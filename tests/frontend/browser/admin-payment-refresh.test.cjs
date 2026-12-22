@@ -84,7 +84,7 @@ for (const thuDienTu of ["nhanvien@example.test", "admin@example.test"]) {
       })
       .waitFor();
     kiemTra.equal(await trang.locator("#don-hop .order-payment-qr").count(), 0);
-    kiemTra.equal(await trang.locator("#don-hop .cash-form").count(), 0);
+    kiemTra.equal(await trang.locator("#don-hop .mau-tien-mat").count(), 0);
     kiemTra.deepEqual(ungDungTest.loi, []);
   });
   kiemThu(

@@ -560,6 +560,19 @@ class ApiSecurityKiemThu {
             .andExpect(status().isCreated());
     }
 
+    @Test
+    void baoVeThaoTacSuCo() throws Exception {
+        for (String duongDan : java.util.List.of("/api/admin/showtimes/1/cancellation/emergency",
+                "/api/admin/rooms/1/incident", "/api/admin/rooms/1/incident/restore")) {
+            for (String vaiTro : java.util.List.of("NHAN_VIEN", "KHACH_HANG")) {
+                kiemThuHttp.perform(post(duongDan).with(user("test").roles(vaiTro)).with(csrf()))
+                    .andExpect(status().isForbidden());
+            }
+            kiemThuHttp.perform(post(duongDan).with(user("test").roles("QUAN_TRI")))
+                .andExpect(status().isForbidden());
+        }
+    }
+
     @BeforeEach
     void chuanBi() {
         reset(dichVuThanhToan, dichVuDonHang, khoNguoiDung);

@@ -118,21 +118,21 @@ public class KhoUuDai {
             );
         }
 
-        public BigDecimal tinhSoTienGiam(BigDecimal subtotal, LocalDateTime hienTai) {
+        public BigDecimal tinhSoTienGiam(BigDecimal tamTinh, LocalDateTime hienTai) {
             if (
                 !hoatDong || hienTai.isBefore(batDau) || !hienTai.isBefore(ketThuc)
             ) throw loiDuLieu("Mã giảm giá chưa có hiệu lực hoặc đã ngừng.");
             if (daDung >= gioiHanLuot) throw loiDuLieu("Mã giảm giá đã hết lượt.");
-            if (subtotal.compareTo(toiThieu) < 0) throw loiDuLieu(
+            if (tamTinh.compareTo(toiThieu) < 0) throw loiDuLieu(
                 "Đơn hàng chưa đạt giá trị tối thiểu của mã."
             );
             BigDecimal soTien = giaTri;
             if ("PHAN_TRAM".equals(loai)) {
-                soTien = subtotal.multiply(giaTri).movePointLeft(2).setScale(0, RoundingMode.DOWN);
+                soTien = tamTinh.multiply(giaTri).movePointLeft(2).setScale(0, RoundingMode.DOWN);
                 if (mucToiDa != null) soTien = soTien.min(mucToiDa);
             }
             if (soTien.signum() == 0) throw loiDuLieu("Giá trị giảm sau khi làm tròn là 0đ.");
-            if (subtotal.subtract(soTien).compareTo(BigDecimal.ONE) < 0) throw loiDuLieu(
+            if (tamTinh.subtract(soTien).compareTo(BigDecimal.ONE) < 0) throw loiDuLieu(
                 "Sau giảm giá, số tiền phải trả phải từ 1đ."
             );
             return soTien;
@@ -201,13 +201,13 @@ public class KhoUuDai {
         ) throw loiDuLieu("Không tìm thấy mã giảm giá.");
     }
 
-    private static final String SELECT = """
+    private static final String TRUY_VAN_UU_DAI = """
     SELECT m.*, (SELECT COUNT_BIG(*) FROM DON_HANG d WHERE d.ma_giam_gia=m.ma
       AND (d.trang_thai='DA_THANH_TOAN' OR (d.trang_thai='CHO_THANH_TOAN' AND d.het_han_luc>?))) used_count
     FROM MA_GIAM_GIA m
     """;
 
-    private static final org.springframework.jdbc.core.RowMapper<MucUuDai> ROW = (r, i) ->
+    private static final org.springframework.jdbc.core.RowMapper<MucUuDai> DOC_UU_DAI = (r, i) ->
         new MucUuDai(
             r.getString("ma"),
             r.getString("loai"),
@@ -226,16 +226,16 @@ public class KhoUuDai {
         );
 
     public List<MucUuDai> danhSach(LocalDateTime hienTai) {
-        return truyVan.query(SELECT + " ORDER BY m.bat_dau DESC, m.ma", ROW, hienTai);
+        return truyVan.query(TRUY_VAN_UU_DAI + " ORDER BY m.bat_dau DESC, m.ma", DOC_UU_DAI, hienTai);
     }
 
     public BigDecimal tinhGiam(
         String ma,
-        BigDecimal subtotal,
+        BigDecimal tamTinh,
         LocalDateTime hienTai,
-        boolean reserve
+        boolean giuUuDai
     ) {
-        return tinhGiamGia(ma, subtotal, hienTai, reserve, null, null);
+        return tinhGiamGia(ma, tamTinh, hienTai, giuUuDai, null, null);
     }
 
     public BigDecimal tinhGiamGia(
@@ -253,7 +253,7 @@ public class KhoUuDai {
                 ma
             );
         }
-        var dsMa = truyVan.query(SELECT + " WHERE m.ma=?", ROW, hienTai, ma);
+        var dsMa = truyVan.query(TRUY_VAN_UU_DAI + " WHERE m.ma=?", DOC_UU_DAI, hienTai, ma);
         if (dsMa.isEmpty()) throw loiDuLieu("Không tìm thấy mã giảm giá.");
         var uuDai = dsMa.get(0);
         if (uuDai.hangToiThieu() != null) {

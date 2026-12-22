@@ -11,7 +11,7 @@ kiemThu(
     const nguon = fs.readFileSync(
       duongDan.join(
         __dirname,
-        "../../../src/main/resources/UI/assets/js/checkout/checkout-payment.js",
+        "../../../src/main/resources/UI/assets/js/checkout/xu-ly-thanh-toan.js",
       ),
       "utf8",
     );
@@ -59,7 +59,7 @@ kiemThu(
       });
       nguCanh.window = nguCanh;
       vm.runInContext(nguon, nguCanh);
-      nguCanh.CineSnackCheckout.taoThanhToan({
+      nguCanh.CineSnackThanhToan.taoThanhToan({
         state: {},
         g: {},
         loi: node(),

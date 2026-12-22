@@ -5,18 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#a33128" />
     <title>Đăng nhập | CineSnack</title>
-    <link rel="stylesheet" href="../assets/css/site.css" />
-    <link rel="stylesheet" href="../assets/css/authentication.css?v=3" />
-    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=3" />
+    <link rel="stylesheet" href="../assets/css/trang-web.css" />
+    <link rel="stylesheet" href="../assets/css/xac-thuc.css?v=3" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-rap.css?v=3" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
-    <script src="../assets/js/account-header.js?v=20261217" defer></script>
-    <script src="../assets/js/authentication.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
-    <link rel="stylesheet" href="../assets/css/account-layout.css" media="screen" />
+    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
+    <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="../assets/css/van-hanh.css" media="screen" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
+    <link rel="stylesheet" href="../assets/css/bo-cuc-tai-khoan.css" media="screen" />
   </head>
-  <body class="authentication-page">
+  <body class="trang-xac-thuc">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="web-dau">
       <div class="bao dau-trong">
@@ -31,16 +31,16 @@
         <a class="chu-lien-ket" href="index.html">Về trang chủ</a>
       </div>
     </header>
-    <main id="noi-dung" class="authentication-main">
-      <section class="authentication-card" aria-labelledby="tieu-de-tai-khoan">
+    <main id="noi-dung" class="noi-dung-xac-thuc">
+      <section class="the-xac-thuc" aria-labelledby="tieu-de-tai-khoan">
         <h1 id="tieu-de-tai-khoan">Đăng nhập</h1>
-        <p id="mo-ta-tai-khoan" class="authentication-description">
+        <p id="mo-ta-tai-khoan" class="mo-ta-xac-thuc">
           Chào mừng bạn trở lại với CineSnack.
         </p>
         <noscript><p>Bạn cần bật JavaScript để sử dụng giao diện tài khoản.</p></noscript>
         <!-- Form dùng chung; JavaScript điều chỉnh các trường theo chế độ. -->
-        <form id="bieu-mau-tai-khoan" class="authentication-form" method="post">
-          <div class="authentication-field" data-dang-ky hidden>
+        <form id="bieu-mau-tai-khoan" class="mau-xac-thuc" method="post">
+          <div class="truong-xac-thuc" data-dang-ky hidden>
             <label for="ho-ten">Họ và tên</label>
             <input
               id="ho-ten"
@@ -51,7 +51,7 @@
               disabled
             />
           </div>
-          <div class="authentication-field">
+          <div class="truong-xac-thuc">
             <label for="email">Email</label>
             <input
               id="email"
@@ -63,9 +63,9 @@
               required
             />
           </div>
-          <div class="authentication-field">
+          <div class="truong-xac-thuc">
             <label for="mat-khau">Mật khẩu</label>
-            <div class="authentication-password">
+            <div class="mat-khau-xac-thuc">
               <input
                 id="mat-khau"
                 name="matKhau"
@@ -91,11 +91,11 @@
                 </svg>
               </button>
             </div>
-            <p id="goi-y-mat-khau" class="authentication-hint" hidden>Sử dụng ít nhất 8 ký tự.</p>
+            <p id="goi-y-mat-khau" class="goi-y-xac-thuc" hidden>Sử dụng ít nhất 8 ký tự.</p>
           </div>
-          <div class="authentication-field" data-dang-ky hidden>
+          <div class="truong-xac-thuc" data-dang-ky hidden>
             <label for="xac-nhan-mat-khau">Xác nhận mật khẩu</label>
-            <div class="authentication-password">
+            <div class="mat-khau-xac-thuc">
               <input
                 id="xac-nhan-mat-khau"
                 name="xacNhanMatKhau"
@@ -121,14 +121,14 @@
             </div>
           </div>
           <button id="gui-tai-khoan" class="nut" type="submit">Đăng nhập</button>
-          <p id="thong-bao-tai-khoan" class="authentication-status" role="status" tabindex="-1"></p>
+          <p id="thong-bao-tai-khoan" class="trang-thai-xac-thuc" role="status" tabindex="-1"></p>
         </form>
-        <nav class="authentication-tabs" aria-label="Tài khoản">
+        <nav class="the-chon-xac-thuc" aria-label="Tài khoản">
           <span data-auth-mode-note>Chưa có tài khoản?</span>
-          <a class="account-login" href="authentication.html?mode=login" data-che-do="login"
+          <a class="dang-nhap-tai-khoan" href="authentication.html?mode=login" data-che-do="login"
             >Đăng nhập</a
           >
-          <a class="account-login" href="authentication.html?mode=register" data-che-do="register"
+          <a class="dang-nhap-tai-khoan" href="authentication.html?mode=register" data-che-do="register"
             >Đăng ký</a
           >
         </nav>

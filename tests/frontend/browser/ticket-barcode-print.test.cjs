@@ -30,10 +30,10 @@ kiemThu(
       };
     });
     await trang.addScriptTag({
-      path: duongDan.resolve("src/main/resources/UI/assets/js/ticket-print.js"),
+      path: duongDan.resolve("src/main/resources/UI/assets/js/in-ve.js"),
     });
     await trang.evaluate(() => {
-      const nut = CineSnackPrint.ticketsButton(
+      const nut = CineSnackIn.ticketsButton(
         [
           {
             code: "VE1",
@@ -114,10 +114,10 @@ kiemThu("separate ticket pages and snack invoice contain decodable CODE128 barco
     };
   });
   await trang.addScriptTag({
-    path: duongDan.resolve("src/main/resources/UI/assets/js/ticket-print.js"),
+    path: duongDan.resolve("src/main/resources/UI/assets/js/in-ve.js"),
   });
   await trang.evaluate(async () => {
-    const b = CineSnackPrint.ticketsButton(tickets, async (_, action) => {
+    const b = CineSnackIn.ticketsButton(tickets, async (_, action) => {
       try {
         await action();
       } catch (e) {
@@ -174,7 +174,7 @@ kiemThu("separate ticket pages and snack invoice contain decodable CODE128 barco
   });
   kiemTra.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 2);
   await trang.evaluate(() => {
-    const b = CineSnackPrint.invoiceButton({
+    const b = CineSnackIn.invoiceButton({
       type: "BONG_NUOC",
       code: "HDB1234567890123456789012345678",
       issuedAt: "15/11/2026",
@@ -286,7 +286,7 @@ kiemThu("pickup groups orders, keeps pending lines and restores the mobile queue
     name: /CS01.*Chờ nhận/,
   });
   await donHang.click();
-  kiemTra.equal(await trang.locator(".pickup-order").count(), 2);
+  kiemTra.equal(await trang.locator(".don-giao").count(), 2);
   await trang
     .getByRole("button", {
       name: "Giao món này 2 × Bắp, đơn CS01",
@@ -302,20 +302,20 @@ kiemThu("pickup groups orders, keeps pending lines and restores the mobile queue
     height: 844,
   });
   await donHang.click();
-  await trang.locator("#pickup-dialog[open]").waitFor();
+  await trang.locator("#hop-giao-mon[open]").waitFor();
   await trang
     .getByRole("button", {
       name: "← Hàng chờ",
     })
     .click();
-  await trang.waitForFunction(() => document.activeElement?.classList.contains("pickup-order"));
+  await trang.waitForFunction(() => document.activeElement?.classList.contains("don-giao"));
   await donHang.click();
   await trang
     .getByRole("button", {
       name: "Giao món này 1 × Nước, đơn CS01",
     })
     .click();
-  await trang.locator("#pickup-dialog").waitFor({
+  await trang.locator("#hop-giao-mon").waitFor({
     state: "hidden",
   });
   await trang

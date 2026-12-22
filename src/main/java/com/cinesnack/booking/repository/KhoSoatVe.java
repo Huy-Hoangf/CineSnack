@@ -36,8 +36,8 @@ public class KhoSoatVe {
             AND EXISTS (SELECT 1 FROM HOA_DON_VE h JOIN DON_HANG d ON d.don_hang_id=h.don_hang_id
                 WHERE h.hoa_don_ve_id=VE.hoa_don_ve_id AND d.don_hang_id=VE.don_hang_id
                 AND h.trang_thai='DA_THANH_TOAN' AND d.trang_thai='DA_THANH_TOAN')
-            AND EXISTS (SELECT 1 FROM SUAT_CHIEU s WHERE s.suat_chieu_id=VE.suat_chieu_id
-                AND s.trang_thai<>'HUY' AND s.bat_dau<=? AND s.ket_thuc>?
+            AND EXISTS (SELECT 1 FROM SUAT_CHIEU s JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id
+                WHERE r.trang_thai='HOAT_DONG' AND s.suat_chieu_id=VE.suat_chieu_id AND s.trang_thai<>'HUY' AND s.bat_dau<=? AND s.ket_thuc>?
                 AND (?=1 OR s.bat_dau>=?))
             """,
             hienTai,

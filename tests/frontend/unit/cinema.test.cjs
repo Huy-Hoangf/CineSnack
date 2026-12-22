@@ -1,6 +1,6 @@
 const thu = require("node:test");
 const kt = require("node:assert/strict");
-const rap = require("../../../src/main/resources/UI/assets/js/cinema.js");
+const rap = require("../../../src/main/resources/UI/assets/js/rap-phim.js");
 thu("Tìm kiếm bỏ qua dấu, chữ hoa và khoảng trắng", () => {
   kt.equal(rap.boDau("  HÀNH ĐỘNG  "), "hanh dong");
   kt.equal(rap.boDau("Đế chế"), "de che");

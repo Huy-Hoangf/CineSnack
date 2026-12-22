@@ -1,6 +1,6 @@
 const thu = require("node:test");
 const kt = require("node:assert/strict");
-const rap = require("../../../src/main/resources/UI/assets/js/cinema.js");
+const rap = require("../../../src/main/resources/UI/assets/js/rap-phim.js");
 const luc = new Date("2026-10-14T12:00:00+07:00");
 const gio = () => ({
   version: 2,

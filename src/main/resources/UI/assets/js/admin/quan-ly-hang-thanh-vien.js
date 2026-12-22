@@ -1,6 +1,6 @@
 "use strict";
-window.CineSnackAdmin=window.CineSnackAdmin||{};
-window.CineSnackAdmin.hangThanhVien=({layPhanTu,taoPhanTu,isAdmin:laQuanTri})=>{
+window.CineSnackQuanTri=window.CineSnackQuanTri||{};
+window.CineSnackQuanTri.hangThanhVien=({layPhanTu,taoPhanTu,laQuanTri})=>{
  const khung=layPhanTu("hang-thanh-vien-danh-sach"),thongBao=layPhanTu("hang-thanh-vien-trang-thai");
  let lanTai=0;
  async function taiHangThanhVien(){
@@ -9,7 +9,7 @@ window.CineSnackAdmin.hangThanhVien=({layPhanTu,taoPhanTu,isAdmin:laQuanTri})=>{
   try{
    const cacHang=await CineSnackApi.goi("/api/admin/membership-tiers");if(lan!==lanTai)return;
    for(const hang of cacHang){
-    const bieuMau=taoPhanTu("form",undefined,"workspace-form workspace-card");bieuMau.dataset.hang=hang.maHang;
+    const bieuMau=taoPhanTu("form",undefined,"mau-nhap-lieu the-chuc-nang");bieuMau.dataset.hang=hang.maHang;
     bieuMau.append(taoPhanTu("h3",hang.maHang));
     for(const [ten,nhan]of[["tenHang","Tên hạng"],["chiTieuToiThieu","Chi tiêu tối thiểu"],["phanTramGiam","Phần trăm giảm"],["giamToiDa","Mức giảm tối đa"]]){
      const boc=taoPhanTu("label",nhan),oNhap=taoPhanTu("input");oNhap.name=ten;oNhap.required=true;oNhap.value=hang[ten];

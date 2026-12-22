@@ -4,33 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vận hành rạp | CineSnack</title>
-    <link rel="stylesheet" href="../assets/css/site.css" />
-    <link rel="stylesheet" href="../assets/css/app.css" />
-    <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/admin.css" />
-    <link rel="stylesheet" href="../assets/css/theater.css?v=5" />
-    <link rel="stylesheet" href="../assets/css/ticket-print.css?v=1" />
+    <link rel="stylesheet" href="../assets/css/trang-web.css" />
+    <link rel="stylesheet" href="../assets/css/ung-dung.css" />
+    <link rel="stylesheet" href="../assets/css/xac-thuc.css" />
+    <link rel="stylesheet" href="../assets/css/quan-tri.css" />
+    <link rel="stylesheet" href="../assets/css/quan-ly-rap.css?v=5" />
+    <link rel="stylesheet" href="../assets/css/in-ve.css?v=1" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/cinema.js" defer></script>
+    <script src="../assets/js/rap-phim.js" defer></script>
     <script src="../assets/vendor/JsBarcode.code128-3.11.6.min.js" defer></script>
     <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
-    <script src="../assets/js/ticket-print.js?v=3" defer></script>
-    <script src="../assets/js/theater-settings.js?v=4" defer></script>
-    <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
-    <script src="../assets/js/account-header.js?v=20261217" defer></script>
-    <script src="../assets/js/authentication.js?v=20261217" defer></script>
-    <script src="../assets/js/theater/theater-camera.js" defer></script>
-    <script src="../assets/js/theater/theater-seats.js?v=2" defer></script>
-    <script src="../assets/js/theater/theater-rooms.js?v=2" defer></script>
-    <script src="../assets/js/theater/theater-tickets.js" defer></script>
-    <script src="../assets/js/theater.js?v=7" defer></script>
-    <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
-    <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
+    <script src="../assets/js/in-ve.js?v=3" defer></script>
+    <script src="../assets/js/cau-hinh-rap.js?v=4" defer></script>
+    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
+    <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
+    <script src="../assets/js/theater/may-quet-ve.js" defer></script>
+    <script src="../assets/js/theater/so-do-ghe-phong-chieu.js?v=2" defer></script>
+    <script src="../assets/js/theater/quan-ly-phong.js?v=1797932781083" defer></script>
+    <script src="../assets/js/theater/soat-ve.js" defer></script>
+    <script src="../assets/js/quan-ly-rap.js?v=7" defer></script>
+    <link rel="stylesheet" href="../assets/css/van-hanh.css" media="screen" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
+    <link rel="stylesheet" href="../assets/css/bo-cuc-van-hanh.css?v=2" media="screen" />
   </head>
-  <body class="ung-dung-trang quan-tri-trang ops theater-page">
+  <body class="ung-dung-trang quan-tri-trang ops trang-quan-ly-rap">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
-    <header class="workspace-header">
+    <header class="dau-khu-vuc">
       <a class="thuong-hieu" href="admin.html" aria-label="CineSnack · Vận hành rạp"
         ><svg viewBox="0 0 40 40" aria-hidden="true">
           <rect x="3" y="7" width="34" height="26" rx="7" fill="currentColor" />
@@ -38,29 +38,29 @@
           <path d="M8 12v3m0 10v3m24-16v3m0 10v3" stroke="white" stroke-width="2" /></svg
         >CineSnack</a
       >
-      <a class="account-button" href="admin.html">← Không gian làm việc</a>
+      <a class="nut-tai-khoan" href="admin.html">← Không gian làm việc</a>
     </header>
     <main class="workspace" id="noi-dung">
       <h1 id="theater-title">Vận hành rạp</h1>
-      <p id="theater-error" class="loi" role="alert" tabindex="-1"></p>
-      <p id="theater-status" role="status"></p>
+      <p id="loi-rap" class="loi" role="alert" tabindex="-1"></p>
+      <p id="trang-thai-rap" role="status"></p>
       <a id="theater-login" class="nut" href="authentication.html?next=theater.html" hidden
         >Đăng nhập nhân viên / quản trị</a
       >
       <noscript><p>Bật JavaScript để sử dụng trang vận hành.</p></noscript>
-      <div id="theater-workspace" hidden>
+      <div id="khu-quan-ly-rap" hidden>
         <section id="rooms-panel" hidden>
-          <div class="workspace-toolbar">
+          <div class="thanh-cong-cu">
             <h2>Phòng chiếu</h2>
             <button type="button" id="room-add" class="nut">+ Thêm phòng</button>
           </div>
           <div
-            class="workspace-card bang-cuon"
+            class="the-chuc-nang bang-cuon"
             tabindex="0"
             role="region"
             aria-label="Danh sách phòng chiếu"
           >
-            <table class="workspace-table">
+            <table class="bang-du-lieu">
               <thead>
                 <tr>
                   <th scope="col">STT</th>
@@ -71,39 +71,39 @@
                   <th>Thao tác</th>
                 </tr>
               </thead>
-              <tbody id="rooms-list"></tbody>
+              <tbody id="danh-sach-phong"></tbody>
             </table>
           </div>
-          <p id="rooms-empty" hidden>Chưa có phòng trên trang này.</p>
-          <details class="workspace-card">
-            <summary>Phòng đã lưu trữ</summary>
-            <p class="workspace-hint">
+          <p id="phong-trong" hidden>Chưa có phòng trên trang này.</p>
+          <section class="the-chuc-nang">
+            <h3>Phòng đã lưu trữ</h3>
+            <p class="goi-y-thao-tac">
               Phòng từng có lịch chiếu được giữ lại để bảo toàn lịch sử. Khôi phục sẽ đưa phòng về
               trạng thái ngừng hoạt động.
             </p>
-            <button id="archived-refresh" type="button" class="account-button">
+            <button id="archived-refresh" type="button" class="nut-tai-khoan">
               Tải danh sách lưu trữ
             </button>
-            <div id="archived-rooms" role="status"></div>
-          </details>
+            <div id="phong-luu-tru" role="status"></div>
+          </section>
           <div class="phan-trang">
-            <button id="rooms-prev" type="button" class="account-button">Trang trước</button>
-            <span id="rooms-page"></span>
-            <button id="rooms-next" type="button" class="account-button">Trang sau</button>
+            <button id="phong-truoc" type="button" class="nut-tai-khoan">Trang trước</button>
+            <span id="trang-phong"></span>
+            <button id="phong-sau" type="button" class="nut-tai-khoan">Trang sau</button>
           </div>
           <section
             id="room-pricing-panel"
-            class="workspace-card"
+            class="the-chuc-nang"
             aria-labelledby="room-pricing-title"
             hidden
           >
             <h2 id="room-pricing-title" tabindex="-1">Bảng giá phòng</h2>
-            <p class="workspace-hint">
+            <p class="goi-y-thao-tac">
               VND nguyên. Ngày thường: thứ Hai–thứ Sáu; cuối tuần: thứ Bảy–Chủ nhật theo giờ Việt
               Nam. Giá VIP không thấp hơn giá thường. Giá Couple tính cho 2 người.
             </p>
-            <form id="room-pricing-form" class="workspace-form">
-              <div class="workspace-form-row">
+            <form id="room-pricing-form" class="mau-nhap-lieu">
+              <div class="dong-nhap-lieu">
                 <label
                   >Ngày thường · ghế thường<input
                     name="weekdayRegular"
@@ -126,7 +126,7 @@
                   <input name="weekdayCouple" type="number" min="2" max="9999999999" step="1" required />
                 </label>
               </div>
-              <div class="workspace-form-row">
+              <div class="dong-nhap-lieu">
                 <label
                   >Cuối tuần · ghế thường<input
                     name="weekendRegular"
@@ -149,23 +149,23 @@
                   <input name="weekendCouple" type="number" min="2" max="9999999999" step="1" required />
                 </label>
               </div>
-              <p class="workspace-hint">
+              <p class="goi-y-thao-tac">
                 Chỉ lấy giá khi lưu suất với chế độ bảng giá. Sửa bảng giá không tự đổi giá suất đã
                 tạo, đơn hoặc vé cũ.
               </p>
               <button type="submit" class="nut">Lưu bảng giá</button>
               <p id="room-pricing-status" role="status"></p>
-              <button type="button" class="account-button" id="room-pricing-retry" hidden>
+              <button type="button" class="nut-tai-khoan" id="room-pricing-retry" hidden>
                 Thử tải bảng giá lại
               </button>
             </form>
           </section>
-          <section id="seats-panel" class="workspace-card" aria-labelledby="seats-title" hidden>
-            <h2 id="seats-title" tabindex="-1">Sơ đồ ghế</h2>
-            <p class="workspace-hint">
+          <section id="khung-ghe" class="the-chuc-nang" aria-labelledby="tieu-de-ghe" hidden>
+            <h2 id="tieu-de-ghe" tabindex="-1">Sơ đồ ghế</h2>
+            <p class="goi-y-thao-tac">
               Chọn một ghế để sửa. Ghế có lịch sử vé hoặc phòng còn lịch chiếu sẽ được bảo vệ.
             </p>
-            <form id="seat-setup" class="theater-setup" hidden>
+            <form id="thiet-lap-ghe" class="tao-so-do" hidden>
               <label
                 >Số hàng (A–Z)<input name="rows" type="number" min="1" max="26" value="8" required
               /></label>
@@ -186,35 +186,35 @@
                   <option value="LOI_DI">Lối đi</option>
                 </select></label
               >
-              <button class="account-button" id="seat-reset" type="button">Đặt lại</button>
+              <button class="nut-tai-khoan" id="dat-lai-ghe" type="button">Đặt lại</button>
               <button class="nut" type="submit">Lưu sơ đồ</button>
-              <p class="workspace-hint">Chọn loại rồi bấm vào một ô hoặc chữ cái đầu hàng.
+              <p class="goi-y-thao-tac">Chọn ô, hàng, cột hoặc kéo chuột rồi bấm Áp dụng loại ghế. Bật Tô trực tiếp để đổi ngay khi thả chuột.
                 Couple đổi cả cặp 1–2, 3–4… Ô lối đi không bán vé. Chỉ lưu khi đã kiểm tra kỹ sơ đồ.</p>
             </form>
-            <p id="seat-summary" role="status"></p>
-            <p class="theater-screen">MÀN HÌNH</p>
+            <p id="thong-ke-ghe" role="status"></p>
+            <p class="man-hinh-rap">MÀN HÌNH</p>
             <div
-              class="theater-map-scroll"
+              class="cuon-so-do"
               tabindex="0"
               role="region"
               aria-label="Sơ đồ ghế theo hàng và cột"
             >
-              <div id="seat-map" class="theater-map"></div>
+              <div id="so-do-ghe" class="luoi-ghe"></div>
             </div>
-            <p class="workspace-hint">Thường · VIP (vàng) · Couple (hồng) · Lối đi (ô trống) · Ghế khóa (gạch ngang)</p>
+            <p class="goi-y-thao-tac">Thường · VIP (vàng) · Couple (hồng) · Lối đi (ô trống) · Ghế khóa (gạch ngang)</p>
           </section>
           <section
             id="theater-policy-panel"
-            class="workspace-card"
+            class="the-chuc-nang"
             aria-labelledby="theater-policy-title"
             hidden
           >
             <h2 id="theater-policy-title">Chính sách soát vé toàn rạp</h2>
-            <p class="workspace-hint">
+            <p class="goi-y-thao-tac">
               Áp dụng cho các lần soát tiếp theo của mọi suất. Mở cổng từ 30 phút trước giờ chiếu;
               luôn đóng trước giờ kết thúc.
             </p>
-            <form id="theater-policy-form" class="workspace-form">
+            <form id="theater-policy-form" class="mau-nhap-lieu">
               <label
                 >Cho phép đến muộn (phút sau giờ bắt đầu)<input
                   name="lateCheckInMinutes"
@@ -224,22 +224,22 @@
                   step="1"
                   aria-describedby="late-policy-hint"
               /></label>
-              <p id="late-policy-hint" class="workspace-hint">
+              <p id="late-policy-hint" class="goi-y-thao-tac">
                 Để trống: không giới hạn muộn, vẫn phải trước giờ kết thúc. 0: chấp nhận đến đúng
                 giờ bắt đầu. Có số: chấp nhận cả đúng mốc giới hạn.
               </p>
               <button type="submit" class="nut">Lưu chính sách soát vé</button>
               <p id="theater-policy-status" role="status"></p>
-              <button type="button" class="account-button" id="theater-policy-retry" hidden>
+              <button type="button" class="nut-tai-khoan" id="theater-policy-retry" hidden>
                 Thử tải chính sách lại
               </button>
             </form>
           </section>
         </section>
-        <section id="checkin-panel" class="workspace-card" aria-label="Nhận và soát vé" hidden>
+        <section id="checkin-panel" class="the-chuc-nang" aria-label="Nhận và soát vé" hidden>
           <div
             id="ticket-modes"
-            class="ops-switch"
+            class="chuyen-muc"
             role="group"
             aria-label="Thao tác với vé"
             hidden
@@ -258,7 +258,7 @@
               do. Hệ thống ghi nhận yêu cầu in. Nếu hủy hộp thoại hoặc máy in lỗi, nhập lý do để in
               lại cùng mã vé. Mỗi mã vé chỉ được soát một lần.
             </p>
-            <form id="issue-form" class="theater-checkin">
+            <form id="issue-form" class="soat-ve-tai-rap">
               <label for="issue-code">Mã vé</label>
               <input
                 id="issue-code"
@@ -270,7 +270,7 @@
                 required
                 placeholder="Quét hoặc nhập mã vé"
               />
-              <button id="issue-camera-start" type="button" class="account-button">
+              <button id="issue-camera-start" type="button" class="nut-tai-khoan">
                 Mở camera
               </button>
               <label for="issue-reason">Lý do in lại (bắt buộc nếu vé đã yêu cầu in)</label>
@@ -280,7 +280,7 @@
             <p class="loi" id="issue-error" role="alert"></p>
             <div
               id="issue-result"
-              class="theater-checkin-result"
+              class="ket-qua-soat-ve"
               role="status"
               aria-live="polite"
             ></div>
@@ -294,7 +294,7 @@
             <button
               id="checkin-camera-start"
               type="button"
-              class="account-button scan-camera-action"
+              class="nut-tai-khoan scan-camera-action"
             >
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 <path
@@ -304,7 +304,7 @@
               Quét mã vé bằng camera
             </button>
             <p class="scan-divider">hoặc</p>
-            <form id="checkin-form" class="theater-checkin">
+            <form id="checkin-form" class="soat-ve-tai-rap">
               <label for="ticket-code">Mã vé</label>
               <input
                 id="ticket-code"
@@ -321,12 +321,12 @@
             <p class="loi" id="checkin-error" role="alert"></p>
             <div
               id="checkin-result"
-              class="theater-checkin-result"
+              class="ket-qua-soat-ve"
               role="status"
               aria-live="polite"
             ></div>
           </div>
-          <div id="ticket-camera" class="ticket-camera" hidden>
+          <div id="may-quet" class="may-quet" hidden>
             <video
               id="ticket-camera-video"
               autoplay
@@ -334,16 +334,16 @@
               playsinline
               aria-label="Hình ảnh camera quét mã vé"
             ></video>
-            <button id="ticket-camera-stop" type="button" class="account-button">
+            <button id="ticket-camera-stop" type="button" class="nut-tai-khoan">
               Đóng camera
             </button>
           </div>
-          <p id="ticket-camera-status" role="status" aria-live="polite"></p>
+          <p id="trang-thai-may-quet" role="status" aria-live="polite"></p>
         </section>
       </div>
-      <dialog id="room-dialog" class="workspace-dialog" aria-labelledby="room-title">
-        <h2 id="room-title">Thêm phòng</h2>
-        <form id="room-form" class="workspace-form">
+      <dialog id="hop-phong" class="hop-thao-tac" aria-labelledby="tieu-de-phong">
+        <h2 id="tieu-de-phong">Thêm phòng</h2>
+        <form id="mau-phong" class="mau-nhap-lieu">
           <label>Tên phòng<input name="name" maxlength="50" required /></label>
           <label
             >Định dạng phòng<select name="type" required>
@@ -357,16 +357,16 @@
               <option value="NGUNG_HOAT_DONG">Ngừng hoạt động</option>
             </select></label
           >
-          <p id="room-error" class="loi" role="alert"></p>
-          <div class="order-actions">
+          <p id="loi-phong" class="loi" role="alert"></p>
+          <div class="thao-tac-don">
             <button type="submit" class="nut">Lưu phòng</button
-            ><button type="button" class="account-button" data-close="room-dialog">Quay lại</button>
+            ><button type="button" class="nut-tai-khoan" data-close="hop-phong">Quay lại</button>
           </div>
         </form>
       </dialog>
-      <dialog id="seat-dialog" class="workspace-dialog" aria-labelledby="seat-title">
-        <h2 id="seat-title">Sửa ghế</h2>
-        <form id="seat-form" class="workspace-form">
+      <dialog id="hop-ghe" class="hop-thao-tac" aria-labelledby="tieu-de-sua-ghe">
+        <h2 id="tieu-de-sua-ghe">Sửa ghế</h2>
+        <form id="mau-ghe" class="mau-nhap-lieu">
           <label
             >Mã ghế<input name="code" maxlength="3" pattern="[A-Z]([1-9]|[12][0-9]|30)" required
           /></label>
@@ -383,14 +383,14 @@
               <option value="NGUNG_HOAT_DONG">Khóa ghế</option>
             </select></label
           >
-          <p class="workspace-hint">
+          <p class="goi-y-thao-tac">
             Ghế Couple ghép theo cặp A1–A2, A3–A4 và tương tự ở các hàng khác. Khi đổi loại hoặc
             trạng thái một ghế Couple, cả cặp được cập nhật.
           </p>
-          <p id="seat-error" class="loi" role="alert"></p>
-          <div class="order-actions">
+          <p id="loi-ghe" class="loi" role="alert"></p>
+          <div class="thao-tac-don">
             <button type="submit" class="nut">Lưu ghế</button
-            ><button type="button" class="account-button" data-close="seat-dialog">Quay lại</button>
+            ><button type="button" class="nut-tai-khoan" data-close="hop-ghe">Quay lại</button>
           </div>
         </form>
       </dialog>

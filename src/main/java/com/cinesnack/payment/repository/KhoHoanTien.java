@@ -119,7 +119,10 @@ public class KhoHoanTien {
     public List<DichVu> khoaDichVu(long maDon) {
         var ve = truyVan.query(
             """
-            SELECT ve_id,don_gia,trang_thai,suat_chieu_id,soat_ve_luc FROM VE WITH (UPDLOCK,HOLDLOCK)
+            SELECT ve_id,don_gia,trang_thai,suat_chieu_id,soat_ve_luc,
+                (SELECT h.suat_chieu_id FROM HUY_SUAT_CHIEU h JOIN SUAT_CHIEU s ON s.suat_chieu_id=h.suat_chieu_id
+                 WHERE h.suat_chieu_id=VE.suat_chieu_id AND s.trang_thai='HUY') suat_huy
+            FROM VE WITH (UPDLOCK,HOLDLOCK)
             WHERE don_hang_id=? ORDER BY ve_id
             """,
             (dong, viTri) ->
@@ -131,7 +134,7 @@ public class KhoHoanTien {
                     dong.getString("trang_thai"),
                     dong.getLong("suat_chieu_id"),
                     dong.getTimestamp("soat_ve_luc") != null,
-                    null
+                    dong.getObject("suat_huy", Long.class)
                 ),
             maDon
         );
@@ -166,11 +169,14 @@ public class KhoHoanTien {
         );
     }
 
-    public BigDecimal tienDaHoan(long maDon) {
+    public BigDecimal tienDaHoanVaDangCho(long maDon, long truYeuCau) {
         return truyVan.queryForObject(
-            "SELECT COALESCE(SUM(so_tien_da_hoan),0) FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=? AND trang_thai='DA_HOAN_TIEN'",
-            BigDecimal.class,
-            maDon
+            """
+            SELECT COALESCE(SUM(CASE WHEN trang_thai='DA_HOAN_TIEN' THEN so_tien_da_hoan
+                ELSE so_tien_can_hoan END),0)
+            FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=? AND yeu_cau_id<>?
+              AND trang_thai IN ('DA_HOAN_TIEN','CHO_XU_LY')
+            """, BigDecimal.class, maDon, truYeuCau
         );
     }
 

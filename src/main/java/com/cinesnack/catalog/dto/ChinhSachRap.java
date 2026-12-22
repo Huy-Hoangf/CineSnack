@@ -46,7 +46,7 @@ public final class ChinhSachRap {
 
         @JsonIgnore
         @AssertTrue(message = "Giá VIP phải lớn hơn hoặc bằng giá thường cùng loại ngày.")
-        public boolean isVipPriceValid() {
+        public boolean isGiaVipHopLe() {
             return (
                 (giaThuongTrongTuan == null ||
                     giaVipTrongTuan == null ||
@@ -66,8 +66,8 @@ public final class ChinhSachRap {
     ) {
         // Integer's default JSON coercion truncates fractions; minutes must be exact.
         @JsonCreator
-        public static CauHinh tuJson(@JsonProperty("lateCheckInMinutes") BigDecimal minutes) {
-            return new CauHinh(minutes == null ? null : minutes.intValueExact());
+        public static CauHinh tuJson(@JsonProperty("lateCheckInMinutes") BigDecimal soPhut) {
+            return new CauHinh(soPhut == null ? null : soPhut.intValueExact());
         }
     }
 

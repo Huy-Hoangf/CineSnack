@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const script = ["workspace-navigation.js", "account-header.js", "authentication.js"]
+const script = ["dieu-huong.js", "dau-trang-tai-khoan.js", "xac-thuc.js"]
   .map((file) =>
     fs.readFileSync(path.join(__dirname, "../../main/resources/UI/assets/js", file), "utf8"),
   )
@@ -41,7 +41,7 @@ async function redirectedFrom(role, pathname, search = "") {
     document: {
       body: { classList: { add() {} } },
       querySelector: (selector) =>
-        selector === ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan" ||
+        selector === ".thao-tac-tai-khoan, .chinh-dieu-huong, #bieu-mau-tai-khoan" ||
         selector.startsWith(".trang-mo-dau") ||
         selector === "#trong-thanh-toan a"
           ? browserElement()
@@ -106,7 +106,7 @@ test("only admin can return to read-only schedule after login", async () => {
       },
       document: {
         querySelector: (selector) =>
-          selector === ".account-actions, .chinh-dieu-huong, #bieu-mau-tai-khoan"
+          selector === ".thao-tac-tai-khoan, .chinh-dieu-huong, #bieu-mau-tai-khoan"
             ? form
             : fields[selector],
         querySelectorAll: () => [],

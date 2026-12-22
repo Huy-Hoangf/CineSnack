@@ -40,8 +40,8 @@ public class DichVuTinhGiaDonHang {
         Map<Long, BigDecimal> dsGhe,
         List<DongBapNuoc> food,
         @com.fasterxml.jackson.annotation.JsonProperty("now") LocalDateTime hienTai,
-        LocalDateTime expiresAt,
-        BigDecimal subtotal
+        @com.fasterxml.jackson.annotation.JsonProperty("expiresAt") LocalDateTime hetHanLuc,
+        @com.fasterxml.jackson.annotation.JsonProperty("subtotal") BigDecimal tamTinh
     ) {}
 
     public DichVuDonHang.BaoGia xemTruoc(YeuCauTaoDon yeuCau) {
@@ -59,7 +59,7 @@ public class DichVuTinhGiaDonHang {
         Long maNguoiDung
     ) {
         var hang = maNguoiDung == null ? null : khoDonHang.layHangThanhVien(maNguoiDung);
-        BigDecimal tongTien = gioHang.subtotal();
+        BigDecimal tongTien = gioHang.tamTinh();
         BigDecimal giamThanhVien =
             hang == null
                 ? BigDecimal.ZERO
@@ -149,8 +149,8 @@ public class DichVuTinhGiaDonHang {
                     suatChieu.phuThuVip(), suatChieu.giaCouple()));
             }
             for (String ma : maCacGheDoi) {
-                String partner = QuanLyPhong.maGheGhepCap(ma);
-                if (partner == null || !maCacGheDoi.contains(partner)) {
+                String gheCungCap = QuanLyPhong.maGheGhepCap(ma);
+                if (gheCungCap == null || !maCacGheDoi.contains(gheCungCap)) {
                     throw loiDuLieu("Vui lòng chọn đủ hai chỗ trong cặp ghế Couple.");
                 }
             }

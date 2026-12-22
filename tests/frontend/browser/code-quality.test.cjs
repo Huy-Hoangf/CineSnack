@@ -244,7 +244,7 @@ kiemThu("Đơn đã thanh toán hiển thị đúng vé, trạng thái món và 
       hasText: "HD1",
     })
     .waitFor();
-  await trang.locator(".ticket-codes summary").click();
+  await trang.locator(".danh-sach-ma-ve h3").waitFor();
   const text = await trang.locator("#chi-tiet-don").innerText();
   kiemTra.match(text, /Chờ nhận/);
   kiemTra.match(text, /Đã giao/);

@@ -7,7 +7,7 @@ function chuanBi(fetch){
 }
 thu("Lấy CSRF cũng có timeout khi kết nối không phản hồi",async()=>{
  const moi=chuanBi((url,tuyChon)=>new Promise((xong,loi)=>tuyChon.signal?.addEventListener("abort",()=>loi(Object.assign(new Error(),{name:"AbortError"})))));
- const yeuCau=moi.api.layPhamViCheckout();
+ const yeuCau=moi.api.layPhamViThanhToan();
  const ketQua=kt.rejects(yeuCau,/quá thời gian chờ/);
  kt.equal(typeof moi.layHenGio(),"function");moi.layHenGio()();await ketQua;
 });

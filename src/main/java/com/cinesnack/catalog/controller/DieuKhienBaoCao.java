@@ -36,8 +36,8 @@ public class DieuKhienBaoCao {
     @GetMapping("/upcoming")
     public java.util.List<KhoBaoCao.BaoCaoNgay> baoCaoSapToi(Principal principal) {
         yeuCauQuanTri(principal);
-        LocalDate today = LocalDate.now(dongHo);
-        return khoDuLieu.khoangNgay(today.plusDays(1), today.plusDays(7), true);
+        LocalDate homNay = LocalDate.now(dongHo);
+        return khoDuLieu.khoangNgay(homNay.plusDays(1), homNay.plusDays(7), true);
     }
 
     @GetMapping("/range")

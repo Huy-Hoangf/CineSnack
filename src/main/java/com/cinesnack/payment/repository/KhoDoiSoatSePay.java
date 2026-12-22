@@ -21,28 +21,28 @@ public class KhoDoiSoatSePay {
     ) {}
 
     public record DongDoiSoat(
-        String transactionId,
+        @com.fasterxml.jackson.annotation.JsonProperty("transactionId") String maGiaoDich,
         @com.fasterxml.jackson.annotation.JsonProperty("orderCode") String maDonHang,
         @com.fasterxml.jackson.annotation.JsonProperty("amount") BigDecimal soTien,
-        BigDecimal expectedAmount,
-        BigDecimal difference,
+        @com.fasterxml.jackson.annotation.JsonProperty("expectedAmount") BigDecimal soTienDuKien,
+        @com.fasterxml.jackson.annotation.JsonProperty("difference") BigDecimal chenhLech,
         @com.fasterxml.jackson.annotation.JsonProperty("reason") String lyDo,
-        String receivedAt,
+        @com.fasterxml.jackson.annotation.JsonProperty("receivedAt") String nhanLuc,
         @com.fasterxml.jackson.annotation.JsonProperty("status") String trangThai,
         @com.fasterxml.jackson.annotation.JsonProperty("staffId") Long maNhanVien,
-        String processedAt,
+        @com.fasterxml.jackson.annotation.JsonProperty("processedAt") String xuLyLuc,
         @com.fasterxml.jackson.annotation.JsonProperty("note") String ghiChu,
         @com.fasterxml.jackson.annotation.JsonProperty("reference") String thamChieu,
-        BigDecimal refundAmount
+        @com.fasterxml.jackson.annotation.JsonProperty("refundAmount") BigDecimal soTienHoan
     ) {
         @com.fasterxml.jackson.annotation.JsonProperty("amountExact")
         public String soTienChinhXac() { return soTien.stripTrailingZeros().toPlainString(); }
         @com.fasterxml.jackson.annotation.JsonProperty("expectedAmountExact")
-        public String tienCanThuChinhXac() { return expectedAmount==null?null:expectedAmount.stripTrailingZeros().toPlainString(); }
+        public String tienCanThuChinhXac() { return soTienDuKien==null?null:soTienDuKien.stripTrailingZeros().toPlainString(); }
         @com.fasterxml.jackson.annotation.JsonProperty("differenceExact")
-        public String chenhLechChinhXac() { return difference==null?null:difference.stripTrailingZeros().toPlainString(); }
+        public String chenhLechChinhXac() { return chenhLech==null?null:chenhLech.stripTrailingZeros().toPlainString(); }
         @com.fasterxml.jackson.annotation.JsonProperty("refundAmountExact")
-        public String tienHoanChinhXac() { return refundAmount==null?null:refundAmount.stripTrailingZeros().toPlainString(); }
+        public String tienHoanChinhXac() { return soTienHoan==null?null:soTienHoan.stripTrailingZeros().toPlainString(); }
     }
 
     private final JdbcTemplate truyVan;
@@ -200,7 +200,7 @@ public class KhoDoiSoatSePay {
                     ketQua.thamChieu() == null ? null : ketQua.thamChieu().trim(),
                     dong.get("tham_chieu_hoan")
                 ) &&
-                java.util.Objects.equals(ketQua.evidenceId(), dong.get("chung_tu_id")) &&
+                java.util.Objects.equals(ketQua.maChungTu(), dong.get("chung_tu_id")) &&
                 (daHoan == null
                     ? ketQua.soTien() == null
                     : ketQua.soTien() != null && daHoan.compareTo(ketQua.soTien()) == 0)
@@ -228,7 +228,7 @@ public class KhoDoiSoatSePay {
             ketQua.ghiChu().trim(),
             ketQua.thamChieu() == null ? null : ketQua.thamChieu().trim(),
             ketQua.soTien(),
-            ketQua.evidenceId(),
+            ketQua.maChungTu(),
             maSo
         );
         new com.cinesnack.common.repository.KhoNhatKyQuanTri(truyVan).ghi(

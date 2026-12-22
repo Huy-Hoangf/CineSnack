@@ -39,20 +39,31 @@ thu("Nhật ký hiển thị bằng văn bản và menu hoàn tiền, nhật ký
   kt.deepEqual(app.loi, []);
 });
 
-thu("Báo cáo vận hành phân biệt ghế giữ, đã bán và sức chứa chưa xác định trên điện thoại", async t => {
+thu("Báo cáo chính trên điện thoại không gọi báo cáo phụ", async t => {
   const app = await chuanBi(t), trang = await app.trangMoi();
   await trang.setViewportSize({ width: 390, height: 844 });
-  await trang.route("**/api/admin/reports/operations?*", r => r.fulfill({ json: {
-    lapDay: [{ loai: "SUAT", ma: 1, ten: "Phim kiểm thử", soSuat: 1, sucChua: 2, daBan: 1, dangGiu: 1, conTrong: 1, tyLe: 50, suatThieuSnapshot: 0 },
-      { loai: "SUAT", ma: 2, ten: "Suất cũ", soSuat: 1, sucChua: null, daBan: 1, dangGiu: 0, conTrong: null, tyLe: null, suatThieuSnapshot: 1 }],
-    phimBanChay: [{ ma: 1, ten: "Phim kiểm thử", soVe: 1, soSuat: 1, doanhThuTruocGiam: 80000, tienVeSauGiam: 72000, tyLeLapDay: 50 }],
-  } }));
+  let soLan = 0;
+  await trang.route("**/api/admin/reports/range?*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          date: "2026-11-19",
+          orders: 27,
+          tickets: 41,
+          snacks: 33,
+          ticketRevenue: 3100000,
+          snackRevenue: 1400000,
+          discountTotal: 500000,
+          totalRevenue: 4000000,
+        },
+      ],
+    }),
+  );
+  trang.on("request", r => { if (r.url().includes("/api/admin/reports/operations")) soLan++; });
   await app.dangNhap(trang, "admin@example.test", "admin.html?muc=baocao");
-  await trang.locator("#van-hanh-result").getByText("Theo suất", { exact: true }).click();
-  await trang.locator("#van-hanh-result").getByText("50%", { exact: true }).first().waitFor();
-  kt.ok(await trang.locator("#van-hanh-result").getByText("Chưa xác định", { exact: true }).count() >= 3);
-  await trang.locator("#van-hanh-result").getByText("Phim bán chạy", { exact: true }).click();
-  kt.match(await trang.locator("#van-hanh-result").innerText(), /72\.000/);
+  await trang.locator("#baocao-result article").first().waitFor();
+  kt.equal(await trang.locator("#van-hanh-result").count(), 0);
+  kt.equal(soLan, 0);
   kt.equal(await trang.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   kt.deepEqual(app.loi, []);
 });
@@ -69,11 +80,11 @@ thu("Đối soát giữ chính xác số tiền vượt giới hạn số nguyê
     .getByText("9.007.199.254.740.993", { exact: false })
     .waitFor({ state: "visible", timeout: 10000 });
   kt.match(await trang.locator("#doi-soat-danh-sach").innerText(), /9\.007\.199\.254\.740\.993/);
-  await trang.getByRole("button", { name: "Ghi nhận kết quả", exact: true }).click();
+  await trang.getByRole("button", { name: "Xử lý", exact: true }).click();
   const hop = trang.locator("#doi-soat-hop");
   await hop.locator('[name="status"]').selectOption("DA_HOAN_TIEN");
   await hop.locator('[name="note"]').fill("Đã xác minh chứng từ giao dịch số tiền lớn");
-  await hop.locator('[name="amount"]').fill(soTien);
+  kt.equal(await hop.locator('[name="amount"]').inputValue(), soTien);
   await hop.locator('[name="reference"]').fill("REF-EXACT");
   await hop.locator('input[type="file"]').setInputFiles({ name: "hoan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nTest") });
   await hop.locator('[name="confirmed"]').check();

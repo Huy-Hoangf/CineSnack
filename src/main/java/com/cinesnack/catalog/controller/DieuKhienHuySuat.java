@@ -26,12 +26,18 @@ public class DieuKhienHuySuat {
         @NotBlank
         @Size(max = 500)
         String lyDo,
-        boolean confirmed
+        @com.fasterxml.jackson.annotation.JsonProperty("confirmed") boolean daXacNhan
     ) {}
 
     @GetMapping
     public XemTruoc xem(@PathVariable("id") @Positive long maSo, Principal nguoiDung) {
         return dichVu.xemTruoc(maSo, nguoiDung.getName());
+    }
+
+    @PostMapping("/emergency")
+    public XemTruoc dung(@PathVariable("id") @Positive long maSo,
+                         @Valid @RequestBody YeuCau yeuCau, Principal nguoiDung) {
+        return dichVu.dungKhanCap(maSo, yeuCau.lyDo(), yeuCau.daXacNhan(), nguoiDung.getName());
     }
 
     @PostMapping
@@ -40,6 +46,6 @@ public class DieuKhienHuySuat {
         @Valid @RequestBody YeuCau yeuCau,
         Principal nguoiDung
     ) {
-        return dichVu.huy(maSo, yeuCau.lyDo(), yeuCau.confirmed(), nguoiDung.getName());
+        return dichVu.huy(maSo, yeuCau.lyDo(), yeuCau.daXacNhan(), nguoiDung.getName());
     }
 }

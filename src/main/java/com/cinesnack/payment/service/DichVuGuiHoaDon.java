@@ -59,8 +59,8 @@ public class DichVuGuiHoaDon {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void guiSauThanhToan(ThanhToanDaXacNhan thanhToan) {
-        Long attemptId = khoThanhToan.batDauGuiHoaDon(thanhToan.maDonHang(), hienTai());
-        if (attemptId != null) guiThu(attemptId, thanhToan);
+        Long maLanGui = khoThanhToan.batDauGuiHoaDon(thanhToan.maDonHang(), hienTai());
+        if (maLanGui != null) guiThu(maLanGui, thanhToan);
     }
 
     public void xuLyHangDoi() {
@@ -88,16 +88,16 @@ public class DichVuGuiHoaDon {
     public List<LanGuiThu> lichSu(String ma, String emailNhanVien) {
         maNhanVien(emailNhanVien);
         DonHang donHang = yeuCauDaThanhToan(khoDonHang.timTheoMa(ma));
-        LocalDateTime cutoff = hienTai().minusMinutes(2);
+        LocalDateTime mocGio = hienTai().minusMinutes(2);
         return khoThanhToan
             .lichSuGuiHoaDon(donHang.maSo(), 25)
             .stream()
-            .map(lanThu -> trangThaiHienThi(lanThu, cutoff))
+            .map(lanThu -> trangThaiHienThi(lanThu, mocGio))
             .toList();
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void guiLai(String ma, long expectedAttemptId, String emailNhanVien) {
+    public void guiLai(String ma, long maLanGuiDuKien, String emailNhanVien) {
         giaoDich.executeWithoutResult(trangThai -> {
             long maNhanVien = maNhanVien(emailNhanVien);
             DonHang donHang = yeuCauDaThanhToan(khoDonHang.timVaKhoa(ma));
@@ -108,26 +108,26 @@ public class DichVuGuiHoaDon {
                 );
             }
             LocalDateTime hienTai = hienTai();
-            var last = khoThanhToan
+            var lanCuoi = khoThanhToan
                 .lichSuGuiHoaDon(donHang.maSo(), 1)
                 .stream()
                 .findFirst()
                 .orElse(null);
-            if (last == null || last.maSo() != expectedAttemptId) {
+            if (lanCuoi == null || lanCuoi.maSo() != maLanGuiDuKien) {
                 throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Trạng thái gửi đã thay đổi hoặc chưa thể gửi lại"
                 );
             }
-            boolean failed = "FAILED".equals(last.trangThai());
-            if ("PENDING".equals(last.trangThai())) {
-                failed = khoThanhToan.danhDauQuaHanChoGui(
-                    expectedAttemptId,
+            boolean thatBai = "FAILED".equals(lanCuoi.trangThai());
+            if ("PENDING".equals(lanCuoi.trangThai())) {
+                thatBai = khoThanhToan.danhDauQuaHanChoGui(
+                    maLanGuiDuKien,
                     hienTai.minusMinutes(2),
                     hienTai
                 );
             }
-            if (!failed) {
+            if (!thatBai) {
                 throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Trạng thái gửi đã thay đổi hoặc chưa thể gửi lại"
@@ -138,31 +138,31 @@ public class DichVuGuiHoaDon {
         // Bản ghi PENDING đã commit; worker thực hiện gửi và tạo file đính kèm.
     }
 
-    private void guiThu(long attemptId, ThanhToanDaXacNhan thanhToan) {
-        ChiTietThuThanhToan emailDetails;
-        byte[] attachment;
+    private void guiThu(long maLanGui, ThanhToanDaXacNhan thanhToan) {
+        ChiTietThuThanhToan chiTietThu;
+        byte[] tepDinhKem;
         try {
-            emailDetails = chiTiet.taiDonDaThanhToan(thanhToan.maDonHang());
-            attachment = pdf.taoPdf(thanhToan, emailDetails);
+            chiTietThu = chiTiet.taiDonDaThanhToan(thanhToan.maDonHang());
+            tepDinhKem = pdf.taoPdf(thanhToan, chiTietThu);
         } catch (IOException | RuntimeException e) {
             LOG.error("Không chuẩn bị được hóa đơn cho đơn {}", thanhToan.maDonHang(), e);
-            khoThanhToan.ketThucGuiHoaDon(attemptId, "FAILED", hienTai());
+            khoThanhToan.ketThucGuiHoaDon(maLanGui, "FAILED", hienTai());
             return;
         }
         DichVuGuiThuGmail.KetQua ketQua;
         try {
             ketQua = java.util.Objects.requireNonNull(
-                gmail.guiThu(thanhToan, emailDetails, attachment)
+                gmail.guiThu(thanhToan, chiTietThu, tepDinhKem)
             );
         } catch (RuntimeException e) {
             LOG.warn("Chưa xác định được kết quả gửi cho đơn {}", thanhToan.maDonHang(), e);
             ketQua = DichVuGuiThuGmail.KetQua.UNKNOWN;
         }
-        khoThanhToan.ketThucGuiHoaDon(attemptId, ketQua.name(), hienTai());
+        khoThanhToan.ketThucGuiHoaDon(maLanGui, ketQua.name(), hienTai());
     }
 
-    private LanGuiThu trangThaiHienThi(LanGuiThu lanThu, LocalDateTime cutoff) {
-        if (lanThu.capNhatLuc().toLocalDateTime().isAfter(cutoff)) return lanThu;
+    private LanGuiThu trangThaiHienThi(LanGuiThu lanThu, LocalDateTime mocGio) {
+        if (lanThu.capNhatLuc().toLocalDateTime().isAfter(mocGio)) return lanThu;
         String trangThai = switch (lanThu.trangThai()) {
             case "PENDING" -> "FAILED";
             case "SENDING" -> "UNKNOWN";

@@ -1,6 +1,6 @@
 const kiemThu = require("node:test");
 const kiemTra = require("node:assert/strict");
-const { start: batDau } = require("../../../src/main/resources/UI/assets/js/payment-deadline.js");
+const { start: batDau } = require("../../../src/main/resources/UI/assets/js/han-thanh-toan.js");
 function clock() {
   let time = Date.parse("2026-11-09T10:00:00+07:00");
   const jobs = new Set();

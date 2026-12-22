@@ -49,13 +49,13 @@ kiemThu(
       fs.readFileSync(
         duongDan.join(
           __dirname,
-          "../../../src/main/resources/UI/assets/js/orders/order-actions.js",
+          "../../../src/main/resources/UI/assets/js/orders/xu-ly-don-hang.js",
         ),
         "utf8",
       ),
       nguCanh,
     );
-    const actions = nguCanh.CineSnackOrderModules.actions({
+    const actions = nguCanh.CineSnackXuLyDon.thaoTac({
       box: khung,
       code: "DH1",
       user: {
@@ -76,7 +76,7 @@ kiemThu(
       },
       getPaymentQr: () => null,
     });
-    const bieuMau = goc.children.find((child) => child.id === "cash-form");
+    const bieuMau = goc.children.find((child) => child.id === "mau-tien-mat");
     bieuMau.children.find((child) => child.id === "tien-khach-dua").value = "100000";
     bieuMau.submit({
       preventDefault() {},

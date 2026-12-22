@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const timeline = require("../../main/resources/UI/assets/js/showtime-timeline.js");
+const timeline = require("../../main/resources/UI/assets/js/lich-chieu-theo-gio.js");
 
 test("Vietnam day clips both overnight edges and excludes exact day boundaries", () => {
   const shows = [

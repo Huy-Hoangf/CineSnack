@@ -23,19 +23,19 @@ import org.springframework.stereotype.Component;
 @Component
 public class BoTaoPdfHoaDon {
 
-    private static final Color BLUE = new Color(7, 73, 124);
-    private static final Color INK = new Color(23, 37, 54);
-    private static final float MARGIN = 52;
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final Color MAU_XANH = new Color(7, 73, 124);
+    private static final Color MAU_MUC = new Color(23, 37, 54);
+    private static final float LE_TRANG = 52;
+    private static final DateTimeFormatter DINH_DANG_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private record Dong(
-        String text,
+        String noiDungDong,
         @com.fasterxml.jackson.annotation.JsonProperty("size") float kichThuoc,
-        Color color,
+        Color mauChu,
         String maVach
     ) {
-        Dong(String text, float kichThuoc, Color color) {
-            this(text, kichThuoc, color, null);
+        Dong(String noiDungDong, float kichThuoc, Color mauChu) {
+            this(noiDungDong, kichThuoc, mauChu, null);
         }
     }
 
@@ -44,56 +44,56 @@ public class BoTaoPdfHoaDon {
         ChiTietThuThanhToan chiTiet
     ) throws IOException {
         try (
-            var document = new PDDocument();
+            var taiLieu = new PDDocument();
             var duLieuByte = new ByteArrayOutputStream();
-            var fontFile = new ClassPathResource("fonts/NotoSans-Regular.ttf").getInputStream()
+            var tepPhongChu = new ClassPathResource("fonts/NotoSans-Regular.ttf").getInputStream()
         ) {
-            var font = PDType0Font.load(document, fontFile);
-            int pageNumber = 0;
-            for (var invoice : chiTiet.cacHoaDon()) {
+            var phongChu = PDType0Font.load(taiLieu, tepPhongChu);
+            int soTrang = 0;
+            for (var hoaDonHienTai : chiTiet.cacHoaDon()) {
                 var cacDong = new ArrayList<Dong>();
-                for (Dong dong : taoCacDong(thanhToan, chiTiet, invoice)) {
+                for (Dong dong : taoCacDong(thanhToan, chiTiet, hoaDonHienTai)) {
                     if (dong.maVach() != null) cacDong.add(dong);
-                    else for (String dongChiTiet : ngatDong(font, dong))
-                        cacDong.add(new Dong(dongChiTiet, dong.kichThuoc(), dong.color()));
+                    else for (String dongChiTiet : ngatDong(phongChu, dong))
+                        cacDong.add(new Dong(dongChiTiet, dong.kichThuoc(), dong.mauChu()));
                 }
                 int viTri = 0;
                 while (viTri < cacDong.size()) {
-                    pageNumber++;
+                    soTrang++;
                     var trang = new PDPage(PDRectangle.A4);
-                    document.addPage(trang);
-                    try (var stream = new PDPageContentStream(document, trang)) {
-                        float y = PDRectangle.A4.getHeight() - MARGIN;
+                    taiLieu.addPage(trang);
+                    try (var luongGhi = new PDPageContentStream(taiLieu, trang)) {
+                        float y = PDRectangle.A4.getHeight() - LE_TRANG;
                         veChu(
-                            stream,
-                            font,
-                            new Dong("CINESNACK  /  XÁC NHẬN THANH TOÁN", 11, BLUE),
+                            luongGhi,
+                            phongChu,
+                            new Dong("CINESNACK  /  XÁC NHẬN THANH TOÁN", 11, MAU_XANH),
                             y
                         );
-                        stream.setStrokingColor(BLUE);
-                        stream.moveTo(MARGIN, y - 12);
-                        stream.lineTo(PDRectangle.A4.getWidth() - MARGIN, y - 12);
-                        stream.stroke();
+                        luongGhi.setStrokingColor(MAU_XANH);
+                        luongGhi.moveTo(LE_TRANG, y - 12);
+                        luongGhi.lineTo(PDRectangle.A4.getWidth() - LE_TRANG, y - 12);
+                        luongGhi.stroke();
                         y -= 28;
                         while (viTri < cacDong.size()) {
                             Dong dong = cacDong.get(viTri);
-                            float leading = dong.maVach() == null ? dong.kichThuoc() + 6 : 98;
-                            if (y - leading < MARGIN) break;
+                            float khoangDong = dong.maVach() == null ? dong.kichThuoc() + 6 : 98;
+                            if (y - khoangDong < LE_TRANG) break;
                             if (dong.maVach() == null) veChu(
-                                stream,
-                                font,
+                                luongGhi,
+                                phongChu,
                                 dong,
                                 y - dong.kichThuoc()
                             );
-                            else maVach(stream, font, dong.maVach(), y);
-                            y -= leading;
+                            else maVach(luongGhi, phongChu, dong.maVach(), y);
+                            y -= khoangDong;
                             viTri++;
                         }
-                        veChu(stream, font, new Dong("Trang " + pageNumber, 9, BLUE), 28);
+                        veChu(luongGhi, phongChu, new Dong("Trang " + soTrang, 9, MAU_XANH), 28);
                     }
                 }
             }
-            document.save(duLieuByte);
+            taiLieu.save(duLieuByte);
             return duLieuByte.toByteArray();
         }
     }
@@ -101,31 +101,31 @@ public class BoTaoPdfHoaDon {
     private List<Dong> taoCacDong(
         ThanhToanDaXacNhan thanhToan,
         ChiTietThuThanhToan chiTiet,
-        HoaDon invoice
+        HoaDon hoaDonHienTai
     ) {
         var cacDong = new ArrayList<Dong>();
         cacDong.add(
             new Dong(
-                "VE".equals(invoice.loai()) ? "Vé xem phim & hóa đơn" : "Phiếu nhận bắp nước",
+                "VE".equals(hoaDonHienTai.loai()) ? "Vé xem phim & hóa đơn" : "Phiếu nhận bắp nước",
                 23,
-                BLUE
+                MAU_XANH
             )
         );
-        cacDong.add(new Dong("Mã đơn " + thanhToan.maDonHang(), 11, INK));
+        cacDong.add(new Dong("Mã đơn " + thanhToan.maDonHang(), 11, MAU_MUC));
         cacDong.add(
-            new Dong("Đã thanh toán • Tổng đơn " + dinhDangTien(thanhToan.tongTien()), 12, BLUE)
+            new Dong("Đã thanh toán • Tổng đơn " + dinhDangTien(thanhToan.tongTien()), 12, MAU_XANH)
         );
-        boolean cacVe = "VE".equals(invoice.loai());
-        cacDong.add(new Dong("", 4, INK));
-        cacDong.add(new Dong(cacVe ? "Hóa đơn vé" : "Hóa đơn bắp nước", 15, BLUE));
+        boolean cacVe = "VE".equals(hoaDonHienTai.loai());
+        cacDong.add(new Dong("", 4, MAU_MUC));
+        cacDong.add(new Dong(cacVe ? "Hóa đơn vé" : "Hóa đơn bắp nước", 15, MAU_XANH));
         cacDong.add(
             new Dong(
-                "Mã hóa đơn " + invoice.ma() + "  •  " + TIME.format(invoice.phatHanhLuc()),
+                "Mã hóa đơn " + hoaDonHienTai.ma() + "  •  " + DINH_DANG_GIO.format(hoaDonHienTai.phatHanhLuc()),
                 10,
-                INK
+                MAU_MUC
             )
         );
-        for (var matHang : invoice.dsDong()) {
+        for (var matHang : hoaDonHienTai.dsDong()) {
             cacDong.add(
                 new Dong(
                     matHang.soLuong() +
@@ -136,62 +136,62 @@ public class BoTaoPdfHoaDon {
                             matHang.donGia().multiply(BigDecimal.valueOf(matHang.soLuong()))
                         ),
                     11,
-                    INK
+                    MAU_MUC
                 )
             );
         }
         cacDong.add(
-            new Dong("Số tiền đã thanh toán " + dinhDangTien(invoice.tongTien()), 12, BLUE)
+            new Dong("Số tiền đã thanh toán " + dinhDangTien(hoaDonHienTai.tongTien()), 12, MAU_XANH)
         );
         if (cacVe) {
             for (var ve : chiTiet.cacVe()) {
-                cacDong.add(new Dong("", 5, INK));
-                cacDong.add(new Dong(ve.tenPhim(), 17, BLUE));
-                cacDong.add(new Dong(ve.tenPhong() + " • " + TIME.format(ve.batDau()), 12, INK));
-                cacDong.add(new Dong("GHẾ " + ve.nhanGhe(), 21, BLUE));
-                cacDong.add(new Dong("Mã in vé ghế " + ve.nhanGhe() + "  •  " + ve.ma(), 11, INK));
-                cacDong.add(new Dong("", 0, INK, ve.ma()));
-                cacDong.add(new Dong("Xuất trình mã tại rạp để in vé hoặc soát vé.", 10, INK));
+                cacDong.add(new Dong("", 5, MAU_MUC));
+                cacDong.add(new Dong(ve.tenPhim(), 17, MAU_XANH));
+                cacDong.add(new Dong(ve.tenPhong() + " • " + DINH_DANG_GIO.format(ve.batDau()), 12, MAU_MUC));
+                cacDong.add(new Dong("GHẾ " + ve.nhanGhe(), 21, MAU_XANH));
+                cacDong.add(new Dong("Mã in vé ghế " + ve.nhanGhe() + "  •  " + ve.ma(), 11, MAU_MUC));
+                cacDong.add(new Dong("", 0, MAU_MUC, ve.ma()));
+                cacDong.add(new Dong("Xuất trình mã tại rạp để in vé hoặc soát vé.", 10, MAU_MUC));
             }
         } else {
-            cacDong.add(new Dong("Mã nhận bắp nước  •  " + invoice.ma(), 11, INK));
-            cacDong.add(new Dong("", 0, INK, invoice.ma()));
+            cacDong.add(new Dong("Mã nhận bắp nước  •  " + hoaDonHienTai.ma(), 11, MAU_MUC));
+            cacDong.add(new Dong("", 0, MAU_MUC, hoaDonHienTai.ma()));
             cacDong.add(
-                new Dong("Xuất trình mã tại quầy bắp nước để nhận các món trong hóa đơn.", 10, INK)
+                new Dong("Xuất trình mã tại quầy bắp nước để nhận các món trong hóa đơn.", 10, MAU_MUC)
             );
         }
         return cacDong;
     }
 
     private static void maVach(
-        PDPageContentStream stream,
-        PDType0Font font,
+        PDPageContentStream luongGhi,
+        PDType0Font phongChu,
         String ma,
         float y
     ) throws IOException {
-        boolean[] modules = new Code128Writer().encode(ma);
-        float pitch = Math.min(
+        boolean[] cacVach = new Code128Writer().encode(ma);
+        float buocVach = Math.min(
             1.2f,
-            (PDRectangle.A4.getWidth() - 2 * MARGIN) / (modules.length + 24)
+            (PDRectangle.A4.getWidth() - 2 * LE_TRANG) / (cacVach.length + 24)
         );
-        float width = (modules.length + 24) * pitch;
-        float x = (PDRectangle.A4.getWidth() - width) / 2;
-        stream.setNonStrokingColor(Color.WHITE);
-        stream.addRect(x, y - 64, width, 66);
-        stream.fill();
-        stream.setNonStrokingColor(Color.BLACK);
-        for (int i = 0; i < modules.length; i++) {
-            if (modules[i]) stream.addRect(x + (12 + i) * pitch, y - 60, pitch, 56);
+        float chieuRong = (cacVach.length + 24) * buocVach;
+        float x = (PDRectangle.A4.getWidth() - chieuRong) / 2;
+        luongGhi.setNonStrokingColor(Color.WHITE);
+        luongGhi.addRect(x, y - 64, chieuRong, 66);
+        luongGhi.fill();
+        luongGhi.setNonStrokingColor(Color.BLACK);
+        for (int i = 0; i < cacVach.length; i++) {
+            if (cacVach[i]) luongGhi.addRect(x + (12 + i) * buocVach, y - 60, buocVach, 56);
         }
-        stream.fill();
-        stream.beginText();
-        stream.setFont(font, 10);
-        stream.newLineAtOffset(
-            (PDRectangle.A4.getWidth() - (font.getStringWidth(ma) * 10) / 1000) / 2,
+        luongGhi.fill();
+        luongGhi.beginText();
+        luongGhi.setFont(phongChu, 10);
+        luongGhi.newLineAtOffset(
+            (PDRectangle.A4.getWidth() - (phongChu.getStringWidth(ma) * 10) / 1000) / 2,
             y - 78
         );
-        stream.showText(ma);
-        stream.endText();
+        luongGhi.showText(ma);
+        luongGhi.endText();
     }
 
     private static String dinhDangTien(BigDecimal soTien) {
@@ -200,50 +200,50 @@ public class BoTaoPdfHoaDon {
         );
     }
 
-    private static List<String> ngatDong(PDType0Font font, Dong dong) throws IOException {
-        float maxWidth = PDRectangle.A4.getWidth() - 2 * MARGIN;
+    private static List<String> ngatDong(PDType0Font phongChu, Dong dong) throws IOException {
+        float rongToiDa = PDRectangle.A4.getWidth() - 2 * LE_TRANG;
         var cacDongChiTiet = new ArrayList<String>();
         var hienTai = new StringBuilder();
-        float width = 0;
-        String text = Normalizer.normalize(dong.text(), Normalizer.Form.NFC).replaceAll(
+        float chieuRong = 0;
+        String noiDungDong = Normalizer.normalize(dong.noiDungDong(), Normalizer.Form.NFC).replaceAll(
             "\\s+",
             " "
         );
-        for (int i = 0; i < text.length(); ) {
-            int codePoint = text.codePointAt(i);
-            i += Character.charCount(codePoint);
-            String glyph = new String(Character.toChars(codePoint));
-            float glyphWidth;
+        for (int i = 0; i < noiDungDong.length(); ) {
+            int maKyTu = noiDungDong.codePointAt(i);
+            i += Character.charCount(maKyTu);
+            String kyTu = new String(Character.toChars(maKyTu));
+            float rongKyTu;
             try {
-                glyphWidth = font.getStringWidth(glyph);
+                rongKyTu = phongChu.getStringWidth(kyTu);
             } catch (IllegalArgumentException e) {
-                glyph = "?";
-                glyphWidth = font.getStringWidth(glyph);
+                kyTu = "?";
+                rongKyTu = phongChu.getStringWidth(kyTu);
             }
-            glyphWidth *= dong.kichThuoc() / 1000;
-            if (width + glyphWidth > maxWidth) {
+            rongKyTu *= dong.kichThuoc() / 1000;
+            if (chieuRong + rongKyTu > rongToiDa) {
                 cacDongChiTiet.add(hienTai.toString().stripTrailing());
                 hienTai.setLength(0);
-                width = 0;
+                chieuRong = 0;
             }
-            hienTai.append(glyph);
-            width += glyphWidth;
+            hienTai.append(kyTu);
+            chieuRong += rongKyTu;
         }
         cacDongChiTiet.add(hienTai.toString().strip());
         return cacDongChiTiet;
     }
 
     private static void veChu(
-        PDPageContentStream stream,
-        PDType0Font font,
+        PDPageContentStream luongGhi,
+        PDType0Font phongChu,
         Dong dong,
         float y
     ) throws IOException {
-        stream.beginText();
-        stream.setFont(font, dong.kichThuoc());
-        stream.setNonStrokingColor(dong.color());
-        stream.newLineAtOffset(MARGIN, y);
-        stream.showText(dong.text());
-        stream.endText();
+        luongGhi.beginText();
+        luongGhi.setFont(phongChu, dong.kichThuoc());
+        luongGhi.setNonStrokingColor(dong.mauChu());
+        luongGhi.newLineAtOffset(LE_TRANG, y);
+        luongGhi.showText(dong.noiDungDong());
+        luongGhi.endText();
     }
 }

@@ -88,9 +88,9 @@ public class KhoQuanLyBapNuoc {
     }
 
     public boolean daDuocDatTrongDon(boolean laSanPham, long maSo) {
-        String column = laSanPham ? "san_pham_id" : "combo_id";
+        String cotGhe = laSanPham ? "san_pham_id" : "combo_id";
         Integer dem = truyVan.queryForObject(
-            "SELECT COUNT(*) FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE " + column + "=?",
+            "SELECT COUNT(*) FROM CHI_TIET_HOA_DON_BONG_NUOC WHERE " + cotGhe + "=?",
             Integer.class,
             maSo
         );
