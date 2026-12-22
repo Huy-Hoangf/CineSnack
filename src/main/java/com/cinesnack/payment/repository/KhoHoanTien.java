@@ -29,7 +29,9 @@ public class KhoHoanTien {
         String chungTu,
         String thamChieu,
         String ghiChu,
-        String chuanBiLuc
+        String chuanBiLuc,
+        String email,
+        String hoTen
     ) {}
 
     public record DichVu(
@@ -80,14 +82,16 @@ public class KhoHoanTien {
             dong.getString("chung_tu_id"),
             dong.getString("ma_tham_chieu_hoan"),
             dong.getString("ghi_chu"),
-            dong.getString("chuan_bi_luc")
+            dong.getString("chuan_bi_luc"),
+            dong.getString("email_nhan_ve"),
+            dong.getString("ten_khach")
         );
     }
 
     public List<YeuCau> danhSach(int trang, int kichThuoc, String tim, String trangThai) {
         return truyVan.query(
             """
-            SELECT y.*,d.ma_don_hang FROM YEU_CAU_HOAN_TIEN y JOIN DON_HANG d ON d.don_hang_id=y.don_hang_id
+            SELECT y.*,d.ma_don_hang,d.email_nhan_ve,(SELECT n.ho_ten FROM NGUOI_DUNG n WHERE n.nguoi_dung_id=d.nguoi_dung_id) ten_khach FROM YEU_CAU_HOAN_TIEN y JOIN DON_HANG d ON d.don_hang_id=y.don_hang_id
             WHERE (?='' OR position(lower(?) in lower(d.ma_don_hang))>0) AND (?='' OR y.trang_thai=?)
             ORDER BY y.yeu_cau_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             """,
@@ -103,7 +107,7 @@ public class KhoHoanTien {
 
     public YeuCau tim(long ma, boolean khoa) {
         var ds = truyVan.query(
-            "SELECT y.*,d.ma_don_hang FROM YEU_CAU_HOAN_TIEN y " +
+            "SELECT y.*,d.ma_don_hang,d.email_nhan_ve,(SELECT n.ho_ten FROM NGUOI_DUNG n WHERE n.nguoi_dung_id=d.nguoi_dung_id) ten_khach FROM YEU_CAU_HOAN_TIEN y " +
                 "JOIN DON_HANG d ON d.don_hang_id=y.don_hang_id WHERE y.yeu_cau_id=?" + (khoa ? " FOR UPDATE OF y" : ""),
             (dong, viTri) -> doc(dong),
             ma

@@ -26,7 +26,9 @@ class DichVuHuySuatKiemThu {
         ZoneId.of("Asia/Ho_Chi_Minh")
     );
     final LocalDateTime hienTai = LocalDateTime.now(clock);
-    final DichVuHuySuat service = new DichVuHuySuat(kho, don, users, clock);
+    final com.cinesnack.payment.service.DichVuHoanTien hoan =
+        mock(com.cinesnack.payment.service.DichVuHoanTien.class);
+    final DichVuHuySuat service = new DichVuHuySuat(kho, don, users, clock, hoan);
 
     KhoHuySuat.XemTruoc preview(long scanned) {
         return new KhoHuySuat.XemTruoc(
@@ -60,7 +62,9 @@ class DichVuHuySuatKiemThu {
     @Test
     void huyPaidChiTaoYeuCauHoanKhongGhiHoanThanhCong() {
         prepare();
+        when(kho.maHoanToanBo(3)).thenReturn(List.of(71L));
         service.huy(3, "Mất điện", true, "admin");
+        verify(hoan).chuanBi(71L, "admin");
         var thuTu = inOrder(don, kho);
         thuTu.verify(don).timVaKhoa("DH1");
         thuTu.verify(kho).khoaSuat(3);
@@ -68,6 +72,15 @@ class DichVuHuySuatKiemThu {
         verify(kho).ghiNhanHuy(eq(3L), eq(9L), eq("Mất điện"), eq(hienTai));
         verify(kho).taoYeuCauHoan(3);
         verify(kho).voHieuHoaVeVaDonChuaTra(3);
+    }
+
+    @Test
+    void chanHuyKhiKhachDaNhanBapNuoc() {
+        prepare();
+        when(kho.coBapNuocDaNhan(3)).thenReturn(true);
+        assertThrows(ResponseStatusException.class, () -> service.huy(3, "Mất điện", true, "admin"));
+        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any());
+        verifyNoInteractions(hoan);
     }
 
     @Test

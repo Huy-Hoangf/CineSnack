@@ -9,6 +9,8 @@ CREATE TABLE BANG_GIA_PHONG (
     gia_thuong_ngay_thuong numeric(12,2) NOT NULL,
     gia_vip_ngay_thuong numeric(12,2) NOT NULL,
     gia_thuong_cuoi_tuan numeric(12,2) NOT NULL,
+    gia_couple_ngay_thuong DECIMAL(12,2) NULL CHECK (gia_couple_ngay_thuong BETWEEN 2 AND 9999999999 AND gia_couple_ngay_thuong = FLOOR(gia_couple_ngay_thuong)),
+    gia_couple_cuoi_tuan DECIMAL(12,2) NULL CHECK (gia_couple_cuoi_tuan BETWEEN 2 AND 9999999999 AND gia_couple_cuoi_tuan = FLOOR(gia_couple_cuoi_tuan)),
     gia_vip_cuoi_tuan numeric(12,2) NOT NULL,
     PRIMARY KEY (phong_id),
     CHECK (gia_thuong_ngay_thuong>=(0) AND gia_vip_ngay_thuong>=gia_thuong_ngay_thuong AND gia_thuong_cuoi_tuan>=(0) AND gia_vip_cuoi_tuan>=gia_thuong_cuoi_tuan AND gia_thuong_ngay_thuong=floor(gia_thuong_ngay_thuong) AND gia_vip_ngay_thuong=floor(gia_vip_ngay_thuong) AND gia_thuong_cuoi_tuan=floor(gia_thuong_cuoi_tuan) AND gia_vip_cuoi_tuan=floor(gia_vip_cuoi_tuan)),

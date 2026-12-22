@@ -8,7 +8,7 @@ window.CineSnackAdmin.sepayReview = (nguCanh) => {
   const nhan = {
     CHO_XU_LY: "Chờ xử lý",
     DA_XU_LY: "Đã xử lý",
-    DA_HOAN_TIEN: "Đã hoàn tiền",
+    DA_HOAN_TIEN: "Đã xử lý",
   };
   const lyDo = {
     KHONG_TIM_THAY_DON: "Không tìm thấy đơn",
@@ -25,6 +25,7 @@ window.CineSnackAdmin.sepayReview = (nguCanh) => {
   function capNhatTruongHoan() {
     const hoan = bieuMau.elements.status.value === "DA_HOAN_TIEN";
     for (const ten of ["amount", "reference", "evidence"]) {
+      bieuMau.elements[ten].closest("label").hidden = !hoan;
       bieuMau.elements[ten].disabled = !hoan;
       bieuMau.elements[ten].required = hoan;
     }
@@ -66,7 +67,7 @@ window.CineSnackAdmin.sepayReview = (nguCanh) => {
         o(
           hang,
           dong.processedAt
-            ? `Người xử lý #${dong.staffId} · ${dong.processedAt} · ${dong.note}${dong.reference ? " · " + dong.reference + " · " + CineSnack.dinhDangTien(dong.refundAmountExact ?? dong.refundAmount) : ""}`
+            ? `Người xử lý #${dong.staffId} · ${dong.processedAt} · ${dong.note}${dong.reference ? " · Đã hoàn · " + dong.reference + " · " + CineSnack.dinhDangTien(dong.refundAmountExact ?? dong.refundAmount) : ""}`
             : "Chưa xử lý",
         );
         o(hang).append(
@@ -146,12 +147,16 @@ window.CineSnackAdmin.sepayReview = (nguCanh) => {
         hang.dataset.maDoiSoat = dong.transactionId;
         if (dong.status === "CHO_XU_LY")
           o(hang).append(
-            nut("Ghi nhận kết quả", () => {
+            nut("Xử lý", () => {
               bieuMau.reset();
               maChungTu = null;
               capNhatTruongHoan();
               bieuMau.elements.id.value = dong.transactionId;
-              bieuMau.elements.amount.max = dong.amountExact ?? dong.amount;
+              bieuMau.elements.amount.value = dong.amountExact ?? dong.amount;
+              const phaiThu = dong.expectedAmount == null ? "Chưa xác định" :
+                CineSnack.dinhDangTien(dong.expectedAmountExact ?? dong.expectedAmount);
+              layPhanTu("doi-soat-tom-tat").textContent =
+                `Đơn ${dong.orderCode} · ${lyDo[dong.reason] || dong.reason} · Phải thu ${phaiThu} · Đã nhận ${CineSnack.dinhDangTien(dong.amountExact ?? dong.amount)}`;
               layPhanTu("doi-soat-xu-ly-loi").textContent = "";
               layPhanTu("doi-soat-hop").showModal();
             }),

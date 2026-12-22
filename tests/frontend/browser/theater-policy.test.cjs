@@ -54,7 +54,7 @@ async function routeSettings(trang) {
   return requests;
 }
 kiemThu(
-  "admin saves room four prices and nullable global late cutoff on desktop and mobile",
+  "admin saves room six prices and nullable global late cutoff on desktop and mobile",
   async (t) => {
     const ungDungTest = await chuanBi(t),
       trang = await ungDungTest.trangMoi(),
@@ -67,6 +67,9 @@ kiemThu(
       })
       .click();
     const bieuMau = trang.locator("#room-pricing-form");
+    kiemTra.equal(await bieuMau.locator("[name=weekdayCouple]").inputValue(), "180000");
+    await bieuMau.locator("[name=weekdayCouple]").fill("150000");
+    await bieuMau.locator("[name=weekendCouple]").fill("220000");
     await bieuMau.locator("[name=weekdayRegular]").fill("75000");
     await bieuMau
       .getByRole("button", {
@@ -83,7 +86,7 @@ kiemThu(
       "prices",
       {
         ...initialPrices,
-        weekdayRegular: 75000,
+        weekdayRegular: 75000, weekdayCouple: 150000, weekendCouple: 220000,
       },
     ]);
     const policy = trang.locator("#theater-policy-form");
@@ -170,7 +173,7 @@ kiemThu("POLICY show sends no manual price and restores persisted mode when edit
   const bieuMau = trang.locator("#suat-form");
   kiemTra.equal(await bieuMau.locator("[name=pricingMode]").inputValue(), "POLICY");
   kiemTra.equal(await bieuMau.locator("[name=price]").isDisabled(), true);
-  await bieuMau.locator("[name=couplePrice]").fill("150000");
+  kiemTra.equal(await bieuMau.locator("[name=couplePrice]").isDisabled(), true);
   await bieuMau
     .getByRole("button", {
       name: "Lưu suất chiếu",
@@ -182,7 +185,7 @@ kiemThu("POLICY show sends no manual price and restores persisted mode when edit
   kiemTra.equal(saved.pricingMode, "POLICY");
   kiemTra.equal(saved.price, undefined);
   kiemTra.equal(saved.vipSurcharge, undefined);
-  kiemTra.equal(saved.couplePrice, 150000);
+  kiemTra.equal(saved.couplePrice, undefined);
   kiemTra.deepEqual(ungDungTest.loi, []);
 });
 kiemThu("staff cannot see or request admin policy forms", async (t) => {

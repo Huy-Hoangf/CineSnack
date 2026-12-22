@@ -135,7 +135,7 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
         nhanXacNhan,
         taoPhanTu(
           "p",
-          "Đơn có nhiều suất hoặc bắp nước đã nhận sẽ cần đối chiếu thủ công; không tự hoàn tiền hay xóa hóa đơn.",
+          "Không thể hủy nếu khách đã nhận bắp nước hoặc đã soát vé. Đơn đủ điều kiện được tính hoàn toàn bộ tiền thực trả. Admin chuyển tiền riêng.",
         ),
         nutHuy,
         nutDong,
@@ -148,7 +148,7 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
           bieuMau.append(
             taoPhanTu(
               "p",
-              `${yeuCau.orderCode} · Chờ xử lý hoàn tiền · Giới hạn tối đa theo tiền đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}. Chưa hoàn tiền.`,
+              `${yeuCau.orderCode} · ${({CHO_XU_LY: "Chờ hoàn", DA_HOAN_TIEN: "Đã hoàn", KHONG_CAN_HOAN: "Không cần hoàn"})[yeuCau.status] || yeuCau.status} · Giá trị đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}.`,
             ),
           );
       }

@@ -354,7 +354,7 @@ public class DichVuQuanLyDanhMuc {
                 prices.giaVip().subtract(prices.giaThuong()),
                 yeuCau.trangThai(),
                 "POLICY",
-                yeuCau.giaCouple()
+                prices.giaCouple()
             );
         }
         BigDecimal gia = yeuCau.gia();

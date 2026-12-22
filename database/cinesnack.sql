@@ -299,6 +299,8 @@ END;
             gia_vip_ngay_thuong DECIMAL(12,2) NOT NULL,
             gia_thuong_cuoi_tuan DECIMAL(12,2) NOT NULL,
             gia_vip_cuoi_tuan DECIMAL(12,2) NOT NULL,
+            gia_couple_ngay_thuong DECIMAL(12,2) NULL CHECK (gia_couple_ngay_thuong BETWEEN 2 AND 9999999999 AND gia_couple_ngay_thuong = FLOOR(gia_couple_ngay_thuong)),
+            gia_couple_cuoi_tuan DECIMAL(12,2) NULL CHECK (gia_couple_cuoi_tuan BETWEEN 2 AND 9999999999 AND gia_couple_cuoi_tuan = FLOOR(gia_couple_cuoi_tuan)),
             CONSTRAINT FK_BANG_GIA_PHONG_PHONG FOREIGN KEY (phong_id) REFERENCES dbo.PHONG_CHIEU(phong_id) ON DELETE CASCADE,
             CONSTRAINT CK_BANG_GIA_PHONG_GIA CHECK (
                 gia_thuong_ngay_thuong >= 0 AND gia_vip_ngay_thuong >= gia_thuong_ngay_thuong
@@ -849,6 +851,10 @@ ADD phat_hanh_luc DATETIME2(0) NULL;
 IF COL_LENGTH(''VE'', ''mo_ta_luc_mua'') IS NULL
 ALTER TABLE VE
 ADD mo_ta_luc_mua NVARCHAR(400) NULL;
+IF COL_LENGTH(''dbo.BANG_GIA_PHONG'', ''gia_couple_ngay_thuong'') IS NULL
+    ALTER TABLE dbo.BANG_GIA_PHONG ADD gia_couple_ngay_thuong DECIMAL(12,2) NULL CHECK (gia_couple_ngay_thuong BETWEEN 2 AND 9999999999 AND gia_couple_ngay_thuong = FLOOR(gia_couple_ngay_thuong));
+IF COL_LENGTH(''dbo.BANG_GIA_PHONG'', ''gia_couple_cuoi_tuan'') IS NULL
+    ALTER TABLE dbo.BANG_GIA_PHONG ADD gia_couple_cuoi_tuan DECIMAL(12,2) NULL CHECK (gia_couple_cuoi_tuan BETWEEN 2 AND 9999999999 AND gia_couple_cuoi_tuan = FLOOR(gia_couple_cuoi_tuan));
 IF COL_LENGTH(''SUAT_CHIEU'', ''gia_couple'') IS NULL
 ALTER TABLE SUAT_CHIEU ADD gia_couple DECIMAL(12,2) NULL CHECK (gia_couple BETWEEN 2 AND 9999999999 AND gia_couple = FLOOR(gia_couple));
 IF COL_LENGTH(''SUAT_CHIEU'', ''phu_thu_vip'') IS NULL

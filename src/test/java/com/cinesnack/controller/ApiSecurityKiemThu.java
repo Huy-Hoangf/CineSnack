@@ -451,7 +451,7 @@ class ApiSecurityKiemThu {
         var policyService = nguCanh.getBean(com.cinesnack.catalog.service.DichVuChinhSachRap.class);
         reset(policyService);
         String valid =
-            "{\"weekdayRegular\":70000,\"weekdayVip\":90000,\"weekendRegular\":100000,\"weekendVip\":130000}";
+            "{\"weekdayRegular\":70000,\"weekdayVip\":90000,\"weekendRegular\":100000,\"weekendVip\":130000,\"weekdayCouple\":150000,\"weekendCouple\":220000}";
         for (String vaiTro : new String[] { "NHAN_VIEN", "KHACH_HANG" }) {
             kiemThuHttp
                 .perform(get("/api/admin/theater-policy").with(user("user").roles(vaiTro)))

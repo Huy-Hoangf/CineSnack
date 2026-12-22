@@ -4,7 +4,7 @@ window.CineSnackAdmin = window.CineSnackAdmin || {};
 window.CineSnackAdmin.hoanTien = (nguCanh) => {
   const { layPhanTu, taoPhanTu, button: nut, cell: o } = nguCanh;
   const nhan = {
-    CHO_XU_LY: "Chờ xử lý",
+    CHO_XU_LY: "Chờ hoàn",
     DA_HOAN_TIEN: "Đã hoàn tiền",
     KHONG_CAN_HOAN: "Không phát sinh tiền hoàn",
   };
@@ -28,24 +28,26 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
       if (lan !== lanTai) return;
       for (const dong of ds) {
         const hang = taoPhanTu("tr");
-        o(hang, dong.ma);
+        const canChuanBi = dong.trangThai === "CHO_XU_LY" && !dong.chuanBiLuc;
         o(hang, dong.maDon);
+        o(hang, dong.hoTen || dong.email || "Khách lẻ");
         o(hang, dong.lyDo || "Hủy suất chiếu");
         o(
           hang,
           dong.doiSoatRieng
             ? "Đối soát riêng phần dịch vụ bị hủy"
-            : "Đối chiếu toàn bộ dịch vụ bị hủy",
+            : "Toàn bộ đơn",
         );
-        o(hang, dong.canHoan == null ? "Chưa phân bổ" : CineSnack.dinhDangTien(dong.canHoan));
+        o(hang, dong.canHoan == null ? "Cần đối chiếu" : CineSnack.dinhDangTien(dong.canHoan));
         o(hang, nhan[dong.trangThai] || dong.trangThai);
         o(hang).append(
           nut(
-            dong.trangThai === "CHO_XU_LY" ? "Đối chiếu phạm vi hoàn" : "Xem chi tiết hoàn",
+            dong.trangThai !== "CHO_XU_LY" ? "Xem chi tiết hoàn" :
+              dong.doiSoatRieng ? "Đối chiếu phạm vi hoàn" : "Xác nhận hoàn",
             async () => {
               const chiTiet = await CineSnackApi.goi(
-                `/api/admin/refunds/${dong.ma}${dong.trangThai === "CHO_XU_LY" ? "/prepare" : ""}`,
-                dong.trangThai === "CHO_XU_LY"
+                `/api/admin/refunds/${dong.ma}${canChuanBi ? "/prepare" : ""}`,
+                canChuanBi
                   ? {
                       method: "POST",
                       body: {},
@@ -74,6 +76,7 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
     hop.append(
       taoPhanTu("h2", `Hoàn tiền đơn ${yeuCau.maDon}`),
       taoPhanTu("p", nhan[yeuCau.trangThai] || yeuCau.trangThai),
+      taoPhanTu("p", [yeuCau.hoTen || "Khách lẻ", yeuCau.email, yeuCau.lyDo].filter(Boolean).join(" · ")),
     );
     if (yeuCau.doiSoatRieng)
       hop.append(
@@ -90,8 +93,11 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
           `${dong.loai === "VE" ? "Vé" : "Bắp nước"} #${dong.maDichVu} · Đơn vị ${dong.thuTu}: giá gốc ${CineSnack.dinhDangTien(dong.giaGoc)}, ưu đãi phân bổ ${CineSnack.dinhDangTien(dong.tienGiam)}, hoàn ${CineSnack.dinhDangTien(dong.soTienHoan)}`,
         ),
       );
+    const chiTietGia = taoPhanTu("details");
+    chiTietGia.open = yeuCau.doiSoatRieng;
+    chiTietGia.append(taoPhanTu("summary", "Chi tiết vé, bắp nước và ưu đãi"), danhSach);
     hop.append(
-      danhSach,
+      chiTietGia,
       taoPhanTu(
         "strong",
         `Số tiền đã đối chiếu cần hoàn: ${CineSnack.dinhDangTien(yeuCau.canHoan || 0)}`,
@@ -123,7 +129,7 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
       const thamChieu = truong("Mã chứng từ hoàn tiền ngân hàng", "reference", "text", {
         minLength: 4,
         maxLength: 100,
-        pattern: "[A-Za-z0-9_-]{4,100}",
+        pattern: "[A-Za-z0-9_\\-]{4,100}",
       });
       const tep = truong(
         "Chứng từ hoàn thực tế (PNG, JPEG, PDF; tối đa 5 MB)",
@@ -133,17 +139,18 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
           accept: "image/png,image/jpeg,application/pdf",
         },
       );
-      const ghiChu = truong("Ghi chú xác minh", "note", "text", {
+      const ghiChu = yeuCau.doiSoatRieng && truong("Ghi chú xác minh", "note", "text", {
         minLength: 10,
         maxLength: 500,
       });
-      const phamVi = truong(
+      const phamVi = yeuCau.doiSoatRieng && truong(
         "Tôi đã đối chiếu đúng phạm vi dịch vụ và phần ưu đãi được phân bổ",
         "reviewedScope",
         "checkbox",
       );
       const xacMinh = truong(
-        "Tôi đã xác minh giao dịch hoàn tiền thực tế với đúng số tiền nêu trên",
+        yeuCau.doiSoatRieng ? "Tôi đã xác minh giao dịch hoàn tiền thực tế với đúng số tiền nêu trên"
+          : "Tôi đã kiểm tra toàn bộ đơn và đã hoàn đúng số tiền trên cho khách",
         "confirmed",
         "checkbox",
       );
@@ -187,9 +194,9 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
               evidenceId: maChungTu,
               reference: thamChieu.value.trim(),
               amount: yeuCau.canHoan,
-              note: ghiChu.value.trim(),
+              note: ghiChu ? ghiChu.value.trim() : "Đã kiểm tra toàn bộ đơn và hoàn đúng số tiền thực thu.",
               confirmed: xacMinh.checked,
-              reviewedScope: phamVi.checked,
+              reviewedScope: phamVi ? phamVi.checked : xacMinh.checked,
             },
           });
           hop.close();

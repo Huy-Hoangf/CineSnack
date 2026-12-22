@@ -156,3 +156,10 @@
 }
 #seat-map .theater-seat { padding: 0; }
 #seat-map .theater-seat.couple { border-width: 2px; }
+
+#room-pricing-form .workspace-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+}
+#room-pricing-form input { width: 100%; min-width: 0; }

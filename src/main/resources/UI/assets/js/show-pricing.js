@@ -3,6 +3,9 @@ window.CineSnackShowPricing = (() => {
   function datCheDo(bieuMau, cheDo) {
     bieuMau.elements.namedItem("pricingMode").value = cheDo || "MANUAL";
     const thuCong = bieuMau.elements.namedItem("pricingMode").value === "MANUAL";
+    const cap = bieuMau.elements.namedItem("couplePrice");
+    cap.disabled = !thuCong;
+    cap.closest("label").hidden = !thuCong;
     for (const ten of ["price", "vipSurcharge"]) {
       const oNhap = bieuMau.elements.namedItem(ten);
       oNhap.required = thuCong;
@@ -14,7 +17,7 @@ window.CineSnackShowPricing = (() => {
     const giaCap = bieuMau.elements.namedItem("couplePrice").value;
     const couplePrice = giaCap === "" ? null : Number(giaCap);
     return cheDoGia === "POLICY"
-      ? { pricingMode: cheDoGia, couplePrice }
+      ? { pricingMode: cheDoGia }
       : {
           pricingMode: cheDoGia,
           couplePrice,
