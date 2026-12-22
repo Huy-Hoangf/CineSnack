@@ -32,6 +32,26 @@ class DichVuAnhDanhMucKiemThu {
     }
 
     @Test
+    void docLaiPosterSauKhiTaoLaiDichVu() throws Exception {
+        var db = new org.springframework.jdbc.core.JdbcTemplate(
+            new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                "jdbc:h2:mem:" + java.util.UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", ""));
+        db.execute("CREATE TABLE poster_phim (ma UUID PRIMARY KEY, noi_dung BYTEA NOT NULL)");
+        var service = new DichVuAnhDanhMuc(directory);
+        service.dungKhoPoster(new com.cinesnack.catalog.repository.KhoPoster(db));
+        var png = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(3, 4, BufferedImage.TYPE_INT_RGB), "png", png);
+        var path = service.luu(new MockMultipartFile("poster", "test.png", "image/png", png.toByteArray()));
+        var id = java.util.UUID.fromString(path.substring("/posters/".length(),path.length()-4));
+        var controller = new com.cinesnack.catalog.controller.DieuKhienPoster(
+            new com.cinesnack.catalog.repository.KhoPoster(db));
+        var anh = ImageIO.read(new java.io.ByteArrayInputStream(controller.doc(id).getBody()));
+        assertEquals(4, anh.getHeight());
+        assertFalse(Files.exists(directory.resolve(id + ".png")));
+        assertEquals(404, controller.doc(java.util.UUID.randomUUID()).getStatusCode().value());
+    }
+
+    @Test
     void tuChoiAnhGiaMao() {
         var dichVu = new DichVuAnhDanhMuc(directory);
         var tep = new MockMultipartFile("poster", "x.png", "image/png", "not an image".getBytes());

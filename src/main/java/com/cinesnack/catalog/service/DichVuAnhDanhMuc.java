@@ -1,5 +1,7 @@
 package com.cinesnack.catalog.service;
 
+import com.cinesnack.catalog.repository.KhoPoster;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.*;
@@ -20,6 +22,13 @@ public class DichVuAnhDanhMuc {
     private static final long MAX_BYTES = 5L * 1024 * 1024;
     private final Path directory;
 
+    private KhoPoster khoPoster;
+
+    @Autowired(required = false)
+    void dungKhoPoster(KhoPoster khoPoster) {
+        this.khoPoster = khoPoster;
+    }
+
     public DichVuAnhDanhMuc() {
         this(Path.of("uploads", "posters"));
     }
@@ -33,6 +42,17 @@ public class DichVuAnhDanhMuc {
             "Ảnh phải có dung lượng tối đa 5 MB."
         );
         BufferedImage anh = doc(tep);
+        if (khoPoster != null) {
+            UUID ma = UUID.randomUUID();
+            try (var output = new ByteArrayOutputStream()) {
+                if (!ImageIO.write(anh, "png", output)) throw new IOException("PNG writer unavailable");
+                if (output.size() > MAX_BYTES) throw loiDuLieu("Ảnh PNG sau chuyển đổi vượt quá 5 MB.");
+                khoPoster.luu(ma, output.toByteArray());
+                return "/posters/" + ma + ".png";
+            } catch (IOException ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể lưu ảnh poster.", ex);
+            }
+        }
         Path destination = directory.resolve(UUID.randomUUID() + ".png");
         try {
             Files.createDirectories(directory);
@@ -62,6 +82,8 @@ public class DichVuAnhDanhMuc {
     }
 
     public void xoaAnhMoi(String duongDan) {
+        // Khi lưu chung giao dịch với phim, PostgreSQL đã hoàn tác ảnh.
+        if (khoPoster != null) return;
         if (!duongDan.matches("/posters/[0-9a-f-]{36}\\.png")) return;
         try {
             Files.deleteIfExists(directory.resolve(duongDan.substring("/posters/".length())));
