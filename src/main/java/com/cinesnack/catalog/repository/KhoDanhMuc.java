@@ -93,7 +93,7 @@ public class KhoDanhMuc {
                     d.getBigDecimal("gia_co_ban"),
                     d.getBigDecimal("phu_thu_vip"),
                     "SAP_CHIEU",
-                    d.getString("che_do_gia")
+                    d.getString("che_do_gia"), null, null, d.getBigDecimal("gia_couple")
                 ),
             luc,
             luc.plusDays(7),
@@ -106,7 +106,7 @@ public class KhoDanhMuc {
         var dsGhe = truyVan.query(
             """
             SELECT g.ghe_id,g.ma_ghe,g.loai_ghe,
-              s.gia_co_ban + CASE WHEN g.loai_ghe IN ('VIP', 'COUPLE') THEN s.phu_thu_vip ELSE 0 END AS gia_ghe,
+              s.gia_co_ban, s.phu_thu_vip, s.gia_couple,
               CASE WHEN g.trang_thai='HOAT_DONG' AND r.trang_thai='HOAT_DONG' AND p.trang_thai='DANG_CHIEU' AND s.trang_thai<>'HUY' AND s.bat_dau>? AND s.bat_dau<=?
                 AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.ghe_id=g.ghe_id
                   AND v.trang_thai IN('CHO_THANH_TOAN','DA_THANH_TOAN','DA_SOAT')) THEN 1 ELSE 0 END con_trong
@@ -119,7 +119,8 @@ public class KhoDanhMuc {
                     d.getString("ma_ghe"),
                     d.getString("loai_ghe"),
                     d.getInt("con_trong") == 1,
-                    d.getBigDecimal("gia_ghe")
+                    com.cinesnack.catalog.dto.QuanLyPhong.giaMotCho(d.getString("ma_ghe"), d.getString("loai_ghe"),
+                        d.getBigDecimal("gia_co_ban"), d.getBigDecimal("phu_thu_vip"), d.getBigDecimal("gia_couple"))
                 ),
             luc,
             luc.plusDays(7),

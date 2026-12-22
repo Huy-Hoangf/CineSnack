@@ -170,6 +170,7 @@ kiemThu("POLICY show sends no manual price and restores persisted mode when edit
   const bieuMau = trang.locator("#suat-form");
   kiemTra.equal(await bieuMau.locator("[name=pricingMode]").inputValue(), "POLICY");
   kiemTra.equal(await bieuMau.locator("[name=price]").isDisabled(), true);
+  await bieuMau.locator("[name=couplePrice]").fill("150000");
   await bieuMau
     .getByRole("button", {
       name: "Lưu suất chiếu",
@@ -181,6 +182,7 @@ kiemThu("POLICY show sends no manual price and restores persisted mode when edit
   kiemTra.equal(saved.pricingMode, "POLICY");
   kiemTra.equal(saved.price, undefined);
   kiemTra.equal(saved.vipSurcharge, undefined);
+  kiemTra.equal(saved.couplePrice, 150000);
   kiemTra.deepEqual(ungDungTest.loi, []);
 });
 kiemThu("staff cannot see or request admin policy forms", async (t) => {
@@ -316,4 +318,34 @@ kiemThu("late room save and load cannot change the newly selected room form", as
   kiemTra.equal(await prices.locator("[name=weekdayRegular]").inputValue(), "80000");
   kiemTra.equal(await trang.locator("#room-pricing-title").textContent(), "Bảng giá · Phòng 02");
   kiemTra.deepEqual(ungDungTest.loi, []);
+});
+
+kiemThu("Admin tạo sơ đồ hỗn hợp có lối đi và ghế đôi", async (t) => {
+  const m = await chuanBi(t);
+  const trang = await m.trangMoi();
+  await routeSettings(trang);
+  let noiDung;
+  await trang.route("**/api/admin/rooms/1/seats/setup", (route) => {
+    noiDung = route.request().postDataJSON();
+    return route.fulfill({ json: [] });
+  });
+  await m.dangNhap(trang, "admin@example.test", "theater.html");
+  await trang.getByRole("button", { name: "Sơ đồ ghế", exact: true }).click();
+  const form = trang.locator("#seat-setup");
+  await form.locator("[name=rows]").fill("2");
+  await form.locator("[name=columns]").fill("4");
+  const loai = form.locator("[name=type]");
+  await loai.selectOption("VIP");
+  await trang.getByLabel("Áp dụng cho hàng B", { exact: true }).click();
+  await loai.selectOption("COUPLE");
+  await trang.getByTitle("B4 · VIP").click();
+  kiemTra.equal(await trang.locator("#seat-map .couple").count(), 2);
+  await trang.setViewportSize({ width: 390, height: 844 });
+  await loai.selectOption("LOI_DI");
+  await trang.getByTitle("A2 · Thường").click();
+  await Promise.all([trang.waitForResponse("**/rooms/1/seats/setup"), form.locator("[type=submit]").click()]);
+  kiemTra.deepEqual(noiDung, { rows: 2, columns: 4, layout: [
+    ["THUONG", "LOI_DI", "THUONG", "THUONG"], ["VIP", "VIP", "COUPLE", "COUPLE"],
+  ] });
+  kiemTra.deepEqual(m.loi, []);
 });

@@ -11,10 +11,13 @@ window.CineSnackShowPricing = (() => {
   }
   function taoYeuCau(bieuMau) {
     const cheDoGia = bieuMau.elements.namedItem("pricingMode").value;
+    const giaCap = bieuMau.elements.namedItem("couplePrice").value;
+    const couplePrice = giaCap === "" ? null : Number(giaCap);
     return cheDoGia === "POLICY"
-      ? { pricingMode: cheDoGia }
+      ? { pricingMode: cheDoGia, couplePrice }
       : {
           pricingMode: cheDoGia,
+          couplePrice,
           price: Number(bieuMau.elements.namedItem("price").value),
           vipSurcharge: Number(bieuMau.elements.namedItem("vipSurcharge").value),
         };

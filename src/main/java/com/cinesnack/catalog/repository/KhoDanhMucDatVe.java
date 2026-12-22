@@ -14,9 +14,15 @@ public class KhoDanhMucDatVe {
         long maPhong,
         BigDecimal gia,
         BigDecimal phuThuVip,
+        BigDecimal giaCouple,
         LocalDateTime batDau,
         String trangThai
     ) {
+        public SuatChieu(long maSo, long maPhong, BigDecimal gia, BigDecimal vip,
+            LocalDateTime batDau, String trangThai) {
+            this(maSo, maPhong, gia, vip, null, batDau, trangThai);
+        }
+
         public SuatChieu(
             long maSo,
             long maPhong,
@@ -86,7 +92,7 @@ public class KhoDanhMucDatVe {
         if (cacPhong.isEmpty()) return null;
         var dsSuatChieu = truyVan.query(
             """
-            SELECT suat_chieu_id, phong_id, gia_co_ban, phu_thu_vip, bat_dau, ket_thuc, trang_thai
+            SELECT suat_chieu_id, phong_id, gia_co_ban, phu_thu_vip, gia_couple, bat_dau, ket_thuc, trang_thai
             FROM SUAT_CHIEU WHERE suat_chieu_id = ? AND phim_id = ? AND phong_id = ? FOR UPDATE
             """,
             (dong, viTri) ->
@@ -95,6 +101,7 @@ public class KhoDanhMucDatVe {
                     dong.getLong("phong_id"),
                     dong.getBigDecimal("gia_co_ban"),
                     dong.getBigDecimal("phu_thu_vip"),
+                    dong.getBigDecimal("gia_couple"),
                     TienIchSql.docThoiGian(dong, "bat_dau"),
                     com.cinesnack.catalog.service.TrangThaiSuatChieu.hieuLuc(
                         dong.getString("trang_thai"),

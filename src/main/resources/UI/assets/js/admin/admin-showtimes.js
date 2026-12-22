@@ -46,7 +46,9 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
         dong,
         CineSnack.dinhDangTien(s.price) +
           " / " +
-          CineSnack.dinhDangTien(Number(s.price) + Number(s.vipSurcharge || 0)),
+          CineSnack.dinhDangTien(Number(s.price) + Number(s.vipSurcharge || 0)) +
+          " / " +
+          CineSnack.dinhDangTien(s.couplePrice ?? 2 * (Number(s.price) + Number(s.vipSurcharge || 0))),
       );
       cell(dong).append(
         badge(nhan[s.status] || s.status, s.status === "HUY" ? "closed" : "neutral"),
@@ -218,6 +220,7 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
     batDau.value = show.startsAt.slice(0, 19);
     field(bieuMau, "price").value = show.price;
     field(bieuMau, "vipSurcharge").value = show.vipSurcharge || 0;
+    field(bieuMau, "couplePrice").value = show.couplePrice ?? "";
     const originalStart = batDau.value;
     function filterRooms(selectedRoom) {
       const maPhim = Number(movieSelect.value),

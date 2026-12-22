@@ -123,13 +123,14 @@ public class KhoQuanLySuatChieu {
     ) {
         return TienIchSql.themVaLayMa(
             truyVan,
-            "INSERT INTO SUAT_CHIEU(phim_id,phong_id,bat_dau,ket_thuc,gia_co_ban,phu_thu_vip,trang_thai,che_do_gia,suc_chua_luc_tao) VALUES(?,?,?,?,?,?,?,?,(SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG')) RETURNING suat_chieu_id",
+            "INSERT INTO SUAT_CHIEU(phim_id,phong_id,bat_dau,ket_thuc,gia_co_ban,phu_thu_vip,gia_couple,trang_thai,che_do_gia,suc_chua_luc_tao) VALUES(?,?,?,?,?,?,?,?,?,(SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG')) RETURNING suat_chieu_id",
             s.maPhim(),
             s.maPhong(),
             batDau,
             ketThuc,
             s.gia(),
             s.phuThuVip(),
+            s.giaCouple(),
             s.trangThai(),
             s.cheDoGia(),
             s.maPhong()
@@ -143,13 +144,14 @@ public class KhoQuanLySuatChieu {
         LocalDateTime ketThuc
     ) {
         int soDong = truyVan.update(
-            "UPDATE SUAT_CHIEU SET phim_id=?,phong_id=?,bat_dau=?,ket_thuc=?,gia_co_ban=?,phu_thu_vip=?,trang_thai=?,che_do_gia=?,suc_chua_luc_tao=CASE WHEN phong_id<>? THEN (SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG') ELSE suc_chua_luc_tao END WHERE suat_chieu_id=? AND NOT EXISTS (SELECT 1 FROM VE WHERE suat_chieu_id=?)",
+            "UPDATE SUAT_CHIEU SET phim_id=?,phong_id=?,bat_dau=?,ket_thuc=?,gia_co_ban=?,phu_thu_vip=?,gia_couple=?,trang_thai=?,che_do_gia=?,suc_chua_luc_tao=CASE WHEN phong_id<>? THEN (SELECT COUNT(*) FROM GHE WHERE phong_id=? AND trang_thai='HOAT_DONG') ELSE suc_chua_luc_tao END WHERE suat_chieu_id=? AND NOT EXISTS (SELECT 1 FROM VE WHERE suat_chieu_id=?)",
             s.maPhim(),
             s.maPhong(),
             batDau,
             ketThuc,
             s.gia(),
             s.phuThuVip(),
+            s.giaCouple(),
             s.trangThai(),
             s.cheDoGia(),
             s.maPhong(),
@@ -197,7 +199,8 @@ public class KhoQuanLySuatChieu {
             ),
             r.getString("che_do_gia"),
             r.getString("dinh_dang"),
-            r.getLong("so_ve_da_ban")
+            r.getLong("so_ve_da_ban"),
+            r.getBigDecimal("gia_couple")
         );
     }
 }

@@ -397,6 +397,7 @@ CREATE TABLE SUAT_CHIEU (
     bat_dau timestamp(0) NOT NULL,
     ket_thuc timestamp(0) NOT NULL,
     gia_co_ban numeric(12,2) NOT NULL,
+    gia_couple DECIMAL(12,2) NULL CHECK (gia_couple BETWEEN 2 AND 9999999999 AND gia_couple = FLOOR(gia_couple)),
     phu_thu_vip numeric(12,2) NOT NULL DEFAULT ((0)),
     che_do_gia varchar(10) NOT NULL DEFAULT ('MANUAL'),
     trang_thai varchar(20) NOT NULL,

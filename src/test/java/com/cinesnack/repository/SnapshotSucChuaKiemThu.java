@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 class SnapshotSucChuaKiemThu {
     @Test void doiPhongCapNhatSnapshotNhungLichSuGiaoDichDuocBaoVeTaiKhoDuLieu() {
         var truyVan=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:snapshot-"+java.util.UUID.randomUUID()+";MODE=MSSQLServer;DB_CLOSE_DELAY=-1","sa",""));
-        truyVan.execute("CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT PRIMARY KEY,phim_id BIGINT,phong_id BIGINT,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,gia_co_ban DECIMAL,phu_thu_vip DECIMAL,trang_thai VARCHAR(30),che_do_gia VARCHAR(20),suc_chua_luc_tao INT)");
+        truyVan.execute("CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT PRIMARY KEY,phim_id BIGINT,phong_id BIGINT,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,gia_co_ban DECIMAL,phu_thu_vip DECIMAL,gia_couple DECIMAL,trang_thai VARCHAR(30),che_do_gia VARCHAR(20),suc_chua_luc_tao INT)");
         truyVan.execute("CREATE TABLE GHE(phong_id BIGINT,trang_thai VARCHAR(20))");
         truyVan.execute("CREATE TABLE VE(suat_chieu_id BIGINT)");
         truyVan.update("INSERT INTO SUAT_CHIEU(suat_chieu_id,phong_id,suc_chua_luc_tao) VALUES(1,1,10),(2,1,NULL)");

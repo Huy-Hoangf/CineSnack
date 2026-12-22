@@ -145,11 +145,8 @@ public class DichVuTinhGiaDonHang {
                     "Ghế đã được giữ hoặc bán"
                 );
                 if ("COUPLE".equals(ghe.loai())) maCacGheDoi.add(ghe.maGhe());
-                boolean tinhGiaVip = "VIP".equals(ghe.loai()) || "COUPLE".equals(ghe.loai());
-                giaTheoGhe.put(
-                    maGhe,
-                    giaVe.add(tinhGiaVip ? suatChieu.phuThuVip() : BigDecimal.ZERO)
-                );
+                giaTheoGhe.put(maGhe, QuanLyPhong.giaMotCho(ghe.maGhe(), ghe.loai(), giaVe,
+                    suatChieu.phuThuVip(), suatChieu.giaCouple()));
             }
             for (String ma : maCacGheDoi) {
                 String partner = QuanLyPhong.maGheGhepCap(ma);

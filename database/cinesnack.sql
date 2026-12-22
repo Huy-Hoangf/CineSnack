@@ -270,6 +270,7 @@ CREATE TABLE SUAT_CHIEU (
     bat_dau DATETIME2(0) NOT NULL,
     ket_thuc DATETIME2(0) NOT NULL,
     gia_co_ban DECIMAL(12, 2) NOT NULL,
+    gia_couple DECIMAL(12,2) NULL CHECK (gia_couple BETWEEN 2 AND 9999999999 AND gia_couple = FLOOR(gia_couple)),
     phu_thu_vip DECIMAL(12, 2) NOT NULL DEFAULT 0 CHECK (phu_thu_vip >= 0),
     che_do_gia VARCHAR(10) NOT NULL CONSTRAINT DF_SUAT_CHIEU_CHE_DO_GIA DEFAULT ''MANUAL'',
     trang_thai VARCHAR(20) NOT NULL,
@@ -848,6 +849,8 @@ ADD phat_hanh_luc DATETIME2(0) NULL;
 IF COL_LENGTH(''VE'', ''mo_ta_luc_mua'') IS NULL
 ALTER TABLE VE
 ADD mo_ta_luc_mua NVARCHAR(400) NULL;
+IF COL_LENGTH(''SUAT_CHIEU'', ''gia_couple'') IS NULL
+ALTER TABLE SUAT_CHIEU ADD gia_couple DECIMAL(12,2) NULL CHECK (gia_couple BETWEEN 2 AND 9999999999 AND gia_couple = FLOOR(gia_couple));
 IF COL_LENGTH(''SUAT_CHIEU'', ''phu_thu_vip'') IS NULL
 ALTER TABLE SUAT_CHIEU ADD phu_thu_vip DECIMAL(12,2) NOT NULL DEFAULT 0;
 IF COL_LENGTH(''VE'', ''in_ve_luc'') IS NULL

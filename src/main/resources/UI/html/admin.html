@@ -27,7 +27,7 @@
     <script src="../assets/js/orders.js?v=13" defer></script>
     <script src="../assets/js/invoice-email.js?v=1" defer></script>
     <script src="../assets/js/showtime-timeline.js?v=2" defer></script>
-    <script src="../assets/js/show-pricing.js" defer></script>
+    <script src="../assets/js/show-pricing.js?v=2" defer></script>
     <script src="../assets/js/report.js?v=7" defer></script>
     <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
     <script src="../assets/js/account-header.js?v=20261217" defer></script>
@@ -37,7 +37,7 @@
     <script src="../assets/js/admin/admin-sepay-review.js" defer></script>
     <script src="../assets/js/admin/admin-movies.js" defer></script>
     <script src="../assets/js/admin/admin-showtime-batch.js?v=3" defer></script>
-    <script src="../assets/js/admin/admin-showtimes.js?v=5" defer></script>
+    <script src="../assets/js/admin/admin-showtimes.js?v=6" defer></script>
     <script src="../assets/js/admin/admin-snacks.js?v=2" defer></script>
     <script src="../assets/js/admin/admin-pickups.js" defer></script>
     <script src="../assets/js/admin/admin-discounts.js" defer></script>
@@ -600,7 +600,7 @@
                       <th scope="col">STT</th>
                       <th>Phim / phòng</th>
                       <th>Bắt đầu / kết thúc</th>
-                      <th>Giá thường / VIP</th>
+                      <th>Giá thường / VIP / cặp</th>
                       <th>Trạng thái</th>
                       <th>Thao tác</th>
                     </tr>
@@ -752,6 +752,10 @@
                   required
               /></label>
             </div>
+            <label>Giá Couple cả cặp (VND)
+              <input name="couplePrice" type="number" min="2" max="9999999999" step="1"
+                placeholder="Để trống dùng 2 × giá VIP" />
+            </label>
             <label>Trạng thái<input value="Sắp chiếu" readonly /></label>
             <input type="hidden" name="status" value="SAP_CHIEU" />
             <p class="workspace-hint">

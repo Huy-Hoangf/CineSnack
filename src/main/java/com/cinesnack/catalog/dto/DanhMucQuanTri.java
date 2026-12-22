@@ -135,8 +135,16 @@ public final class DanhMucQuanTri {
         String trangThai,
         @com.fasterxml.jackson.annotation.JsonProperty("pricingMode")
         @Pattern(regexp = "MANUAL|POLICY")
-        String cheDoGia
+        String cheDoGia,
+        @com.fasterxml.jackson.annotation.JsonProperty("couplePrice")
+        @DecimalMin("2") @DecimalMax("9999999999") @Digits(integer = 10, fraction = 0)
+        BigDecimal giaCouple
     ) {
+        public YeuCauSuatChieu(Long phim, Long phong, OffsetDateTime luc, BigDecimal gia,
+            BigDecimal vip, String trangThai, String cheDo) {
+            this(phim, phong, luc, gia, vip, trangThai, cheDo, null);
+        }
+
         public YeuCauSuatChieu {
             cheDoGia = cheDoGia == null ? "MANUAL" : cheDoGia;
         }

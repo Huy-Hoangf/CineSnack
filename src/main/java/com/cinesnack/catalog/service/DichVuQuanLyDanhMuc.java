@@ -353,7 +353,8 @@ public class DichVuQuanLyDanhMuc {
                 prices.giaThuong(),
                 prices.giaVip().subtract(prices.giaThuong()),
                 yeuCau.trangThai(),
-                "POLICY"
+                "POLICY",
+                yeuCau.giaCouple()
             );
         }
         BigDecimal gia = yeuCau.gia();
@@ -381,6 +382,7 @@ public class DichVuQuanLyDanhMuc {
                 yeuCau.gia() +
                 ", phụ thu VIP " +
                 yeuCau.phuThuVip() +
+                ", giá cặp " + (yeuCau.giaCouple() == null ? "2 × VIP" : yeuCau.giaCouple()) +
                 ", chế độ " +
                 yeuCau.cheDoGia() +
                 "."

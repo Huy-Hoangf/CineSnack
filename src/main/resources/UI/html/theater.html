@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../assets/css/app.css" />
     <link rel="stylesheet" href="../assets/css/authentication.css" />
     <link rel="stylesheet" href="../assets/css/admin.css" />
-    <link rel="stylesheet" href="../assets/css/theater.css?v=3" />
+    <link rel="stylesheet" href="../assets/css/theater.css?v=4" />
     <link rel="stylesheet" href="../assets/css/ticket-print.css?v=1" />
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/cinema.js" defer></script>
@@ -20,7 +20,7 @@
     <script src="../assets/js/account-header.js?v=20261217" defer></script>
     <script src="../assets/js/authentication.js?v=20261217" defer></script>
     <script src="../assets/js/theater/theater-camera.js" defer></script>
-    <script src="../assets/js/theater/theater-seats.js" defer></script>
+    <script src="../assets/js/theater/theater-seats.js?v=2" defer></script>
     <script src="../assets/js/theater/theater-rooms.js?v=2" defer></script>
     <script src="../assets/js/theater/theater-tickets.js" defer></script>
     <script src="../assets/js/theater.js?v=7" defer></script>
@@ -164,7 +164,7 @@
                 >Số hàng (A–Z)<input name="rows" type="number" min="1" max="26" value="8" required
               /></label>
               <label
-                >Ghế mỗi hàng<input
+                >Số cột<input
                   name="columns"
                   type="number"
                   min="1"
@@ -173,13 +173,17 @@
                   required
               /></label>
               <label
-                >Loại ghế<select name="type">
+                >Loại đang chọn<select name="type">
                   <option value="THUONG">Thường</option>
                   <option value="VIP">VIP</option>
                   <option value="COUPLE">Couple · theo cặp</option>
+                  <option value="LOI_DI">Lối đi</option>
                 </select></label
               >
-              <button class="nut" type="submit">Tạo sơ đồ ghế</button>
+              <button class="account-button" id="seat-reset" type="button">Đặt lại</button>
+              <button class="nut" type="submit">Lưu sơ đồ</button>
+              <p class="workspace-hint">Chọn loại rồi bấm vào một ô hoặc chữ cái đầu hàng.
+                Couple đổi cả cặp 1–2, 3–4… Ô lối đi không bán vé. Chỉ lưu khi đã kiểm tra kỹ sơ đồ.</p>
             </form>
             <p id="seat-summary" role="status"></p>
             <p class="theater-screen">MÀN HÌNH</p>
@@ -191,7 +195,7 @@
             >
               <div id="seat-map" class="theater-map"></div>
             </div>
-            <p class="workspace-hint">Thường · VIP (viền đậm) · Ghế khóa (gạch chéo)</p>
+            <p class="workspace-hint">Thường · VIP (vàng) · Couple (hồng) · Lối đi (ô trống) · Ghế khóa (gạch ngang)</p>
           </section>
           <section
             id="theater-policy-panel"
