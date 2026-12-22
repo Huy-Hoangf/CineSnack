@@ -95,9 +95,12 @@ public class DichVuChinhSachRap {
         var p = yeuCauBangGia(maPhong);
         var day = batDau.atZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh")).getDayOfWeek();
         boolean cuoiTuan = day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
+        var vip = cuoiTuan ? p.giaVipCuoiTuan() : p.giaVipTrongTuan();
+        var cap = cuoiTuan ? p.giaCoupleCuoiTuan() : p.giaCoupleTrongTuan();
         return new ChinhSachRap.GiaSuatChieu(
             cuoiTuan ? p.giaThuongCuoiTuan() : p.giaThuongTrongTuan(),
-            cuoiTuan ? p.giaVipCuoiTuan() : p.giaVipTrongTuan()
+            vip,
+            cap == null ? vip.add(vip) : cap
         );
     }
 

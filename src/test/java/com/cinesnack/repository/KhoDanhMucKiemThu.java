@@ -27,7 +27,7 @@ class KhoDanhMucKiemThu {
             "CREATE TABLE PHONG_CHIEU(phong_id BIGINT,ten_phong VARCHAR(50),trang_thai VARCHAR(20))"
         );
         truyVan.execute(
-            "CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,phim_id BIGINT,phong_id BIGINT,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,gia_co_ban DECIMAL(12,2),phu_thu_vip DECIMAL(12,2),trang_thai VARCHAR(20),che_do_gia VARCHAR(10))"
+            "CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,phim_id BIGINT,phong_id BIGINT,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,gia_co_ban DECIMAL(12,2),phu_thu_vip DECIMAL(12,2),gia_couple DECIMAL(12,2),trang_thai VARCHAR(20),che_do_gia VARCHAR(10))"
         );
         truyVan.execute(
             "CREATE TABLE GHE(ghe_id BIGINT,phong_id BIGINT,ma_ghe VARCHAR(10),loai_ghe VARCHAR(20),trang_thai VARCHAR(20))"
@@ -43,7 +43,7 @@ class KhoDanhMucKiemThu {
         truyVan.execute("ALTER TABLE PHIM ADD dinh_dang VARCHAR(2)");
         truyVan.update("INSERT INTO PHONG_CHIEU VALUES(1,'Phong 1','HOAT_DONG')");
         truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(1,1,1,TIMESTAMP '2026-10-14 13:00:00',TIMESTAMP '2026-10-14 14:30:00',80000,20000,'SAP_CHIEU','MANUAL')"
+            "INSERT INTO SUAT_CHIEU VALUES(1,1,1,TIMESTAMP '2026-10-14 13:00:00',TIMESTAMP '2026-10-14 14:30:00',80000,20000,NULL,'SAP_CHIEU','MANUAL')"
         );
         truyVan.update(
             "INSERT INTO GHE VALUES(11,1,'A1','THUONG','HOAT_DONG'),(12,1,'A2','VIP','HOAT_DONG')"
@@ -88,6 +88,10 @@ class KhoDanhMucKiemThu {
         assertEquals(13L, couple.maGheCap());
         assertFalse(couple.conTrong());
         assertEquals(0, couple.gia().compareTo(ghe.get(1).gia()));
+        truyVan.update("UPDATE SUAT_CHIEU SET gia_couple=150001");
+        var cap = kho.layGhe(1, luc);
+        assertEquals(150001, cap.get(2).gia().add(cap.get(3).gia()).intValueExact());
+        assertEquals(100000, cap.get(1).gia().intValueExact());
         assertEquals(
             0,
             ghe

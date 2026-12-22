@@ -23,12 +23,14 @@ class DichVuChinhSachRapKiemThu {
         new BigDecimal("70000"),
         new BigDecimal("90000"),
         new BigDecimal("100000"),
-        new BigDecimal("130000")
+        new BigDecimal("130000"), new BigDecimal("150000"), new BigDecimal("220000")
     );
 
     @Test
     void chonThuSauVaThuBayVietNamQuaRanhNgayUtc() {
         when(khoDuLieu.bangGia(2)).thenReturn(prices);
+        assertEquals(150000, dichVu.giaChoSuatChieu(2, OffsetDateTime.parse("2026-11-12T18:00:00Z")).giaCouple().intValueExact());
+        assertEquals(220000, dichVu.giaChoSuatChieu(2, OffsetDateTime.parse("2026-11-13T18:00:00Z")).giaCouple().intValueExact());
         assertEquals(
             new BigDecimal("70000"),
             dichVu.giaChoSuatChieu(2, OffsetDateTime.parse("2026-11-12T18:00:00Z")).giaThuong()

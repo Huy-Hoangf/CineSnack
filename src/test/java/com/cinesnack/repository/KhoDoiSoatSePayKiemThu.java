@@ -46,6 +46,13 @@ class KhoDoiSoatSePayKiemThu {
     }
 
     @Test
+    void khongHoanMotPhanGiaoDichSai() {
+        assertThrows(ResponseStatusException.class, () -> kho.xuLy(1,
+            new KetQua("DA_HOAN_TIEN", "Hoan", "REF1", new BigDecimal("99999"), true), 2, luc));
+        assertEquals("CHO_XU_LY", truyVan.queryForObject("SELECT trang_thai_xu_ly FROM SEPAY_DOI_SOAT", String.class));
+    }
+
+    @Test
     void khongHoanVuotSoTienNhan() {
         assertThrows(ResponseStatusException.class, () ->
             kho.xuLy(

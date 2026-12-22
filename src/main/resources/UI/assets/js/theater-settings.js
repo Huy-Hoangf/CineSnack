@@ -4,7 +4,7 @@ window.CineSnackTheaterSettings = (() => {
     lanTai = 0;
   const layTheoMa = (ma) => document.getElementById(ma);
   const truong = (bieuMau, ten) => bieuMau.elements.namedItem(ten);
-  const tenMucGia = ["weekdayRegular", "weekdayVip", "weekendRegular", "weekendVip"];
+  const tenMucGia = ["weekdayRegular", "weekdayVip", "weekdayCouple", "weekendRegular", "weekendVip", "weekendCouple"];
   async function luu(bieuMau, trangThai, congViec, conHieuLuc = () => true) {
     const nut = bieuMau.querySelector('[type="submit"]');
     if (nut.disabled || !bieuMau.reportValidity()) return;
@@ -40,6 +40,8 @@ window.CineSnackTheaterSettings = (() => {
     try {
       const duLieu = await CineSnackApi.goi(`/api/admin/rooms/${phong.id}/pricing`);
       if (hienTai !== lanTai) return;
+      duLieu.weekdayCouple ??= 2 * duLieu.weekdayVip;
+      duLieu.weekendCouple ??= 2 * duLieu.weekendVip;
       for (const ten of tenMucGia) truong(bieuMau, ten).value = duLieu[ten];
       trangThai.textContent = "";
       nut.disabled = false;
@@ -48,7 +50,7 @@ window.CineSnackTheaterSettings = (() => {
       const chuaCoBangGia =
         suCo.status === 409 && suCo.message.startsWith("Phòng chưa có bảng giá.");
       trangThai.textContent = chuaCoBangGia
-        ? "Phòng chưa có bảng giá. Nhập đủ bốn giá để dùng cho suất mới."
+        ? "Phòng chưa có bảng giá. Nhập đủ sáu giá để dùng cho suất mới."
         : suCo.message;
       nut.disabled = !chuaCoBangGia;
       nutThuLai.hidden = chuaCoBangGia;
@@ -81,6 +83,8 @@ window.CineSnackTheaterSettings = (() => {
             )
           )
             throw new Error("Giá vé phải là số nguyên từ 1 đến 9.999.999.999 đồng.");
+          if (noiDung.weekdayCouple < 2 || noiDung.weekendCouple < 2)
+            throw new Error("Giá cả cặp Couple phải từ 2 đồng.");
           if (
             noiDung.weekdayVip < noiDung.weekdayRegular ||
             noiDung.weekendVip < noiDung.weekendRegular

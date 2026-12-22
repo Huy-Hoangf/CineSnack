@@ -25,7 +25,7 @@ class KhoChinhSachRapKiemThu {
             "CREATE TABLE PHONG_CHIEU(phong_id BIGINT PRIMARY KEY, trang_thai VARCHAR(20))"
         );
         truyVan.execute(
-            "CREATE TABLE BANG_GIA_PHONG(phong_id BIGINT PRIMARY KEY REFERENCES PHONG_CHIEU(phong_id) ON DELETE CASCADE, gia_thuong_ngay_thuong DECIMAL(12,2),gia_vip_ngay_thuong DECIMAL(12,2),gia_thuong_cuoi_tuan DECIMAL(12,2),gia_vip_cuoi_tuan DECIMAL(12,2))"
+            "CREATE TABLE BANG_GIA_PHONG(phong_id BIGINT PRIMARY KEY REFERENCES PHONG_CHIEU(phong_id) ON DELETE CASCADE, gia_thuong_ngay_thuong DECIMAL(12,2),gia_vip_ngay_thuong DECIMAL(12,2),gia_thuong_cuoi_tuan DECIMAL(12,2),gia_vip_cuoi_tuan DECIMAL(12,2),gia_couple_ngay_thuong DECIMAL(12,2),gia_couple_cuoi_tuan DECIMAL(12,2))"
         );
         truyVan.execute(
             "CREATE TABLE CHINH_SACH_RAP(chinh_sach_id INT PRIMARY KEY,gioi_han_soat_muon_phut INT)"
@@ -44,9 +44,11 @@ class KhoChinhSachRapKiemThu {
             new BigDecimal("70000"),
             new BigDecimal("90000"),
             new BigDecimal("100000"),
-            new BigDecimal("130000")
+            new BigDecimal("130000"), new BigDecimal("150000"), new BigDecimal("220000")
         );
         khoDuLieu.luuBangGia(1, initial);
+        assertEquals(150000, khoDuLieu.bangGia(1).giaCoupleTrongTuan().intValueExact());
+        assertEquals(220000, khoDuLieu.bangGia(1).giaCoupleCuoiTuan().intValueExact());
         assertEquals(
             0,
             initial.giaThuongTrongTuan().compareTo(khoDuLieu.bangGia(1).giaThuongTrongTuan())

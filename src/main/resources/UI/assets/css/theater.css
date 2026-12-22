@@ -141,3 +141,25 @@
     margin-bottom: 4px;
   }
 }
+
+.theater-setup[hidden] { display: none; }
+.theater-setup .workspace-hint { flex-basis: 100%; margin: 0; }
+.ung-dung-trang .theater-seat.row-label {
+  background: #16304a;
+  color: white;
+  font-weight: 700;
+}
+.ung-dung-trang .theater-seat.loi_di {
+  border-style: dashed;
+  background: transparent;
+  color: #52677b;
+}
+#seat-map .theater-seat { padding: 0; }
+#seat-map .theater-seat.couple { border-width: 2px; }
+
+#room-pricing-form .workspace-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+}
+#room-pricing-form input { width: 100%; min-width: 0; }

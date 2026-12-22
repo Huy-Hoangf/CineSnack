@@ -104,14 +104,38 @@ public class DichVuQuanLyPhong {
         if (khoDuLieu.coSuatChieuSapToi(phong, hienTai())) throw loiXungDot(
             "Phòng còn lịch chiếu; chưa thể thiết lập lại ghế."
         );
-        if ("COUPLE".equals(yeuCau.loai()) && yeuCau.soCot() % 2 != 0) {
-            throw loiXungDot("Sơ đồ ghế Couple cần số ghế chẵn trên mỗi hàng.");
+        var soDo = yeuCau.layout();
+        if (soDo == null) {
+            soDo = java.util.Collections.nCopies(yeuCau.cacDong(),
+                java.util.Collections.nCopies(yeuCau.soCot(), yeuCau.loai()));
         }
-        for (int dong = 0; dong < yeuCau.cacDong(); dong++) for (
-            int col = 1;
-            col <= yeuCau.soCot();
-            col++
-        ) khoDuLieu.themGhe(phong, String.valueOf((char) ('A' + dong)) + col, yeuCau.loai());
+        if (soDo.size() != yeuCau.cacDong()) throw loiXungDot("Số hàng không khớp với sơ đồ.");
+        for (var hang : soDo) {
+            if (hang == null || hang.size() != yeuCau.soCot()) throw loiXungDot("Số cột không khớp với sơ đồ.");
+            boolean coGhe = false;
+            for (int cot = 0; cot < hang.size(); cot++) {
+                String loai = hang.get(cot);
+                if ("LOI_DI".equals(loai)) continue;
+                if ("COUPLE".equals(loai)) {
+                    int keBen = cot ^ 1; // A1–A2, A3–A4, … như khi đặt vé
+                    if (keBen >= hang.size() || !"COUPLE".equals(hang.get(keBen))) {
+                        throw loiXungDot("Ghế Couple phải đủ cặp 1–2, 3–4… trong cùng hàng.");
+                    }
+                } else if (!"THUONG".equals(loai) && !"VIP".equals(loai)) {
+                    throw loiXungDot("Loại ghế không hợp lệ.");
+                }
+                coGhe = true;
+            }
+            if (!coGhe) throw loiXungDot("Mỗi hàng cần ít nhất một ghế.");
+        }
+        for (int dong = 0; dong < soDo.size(); dong++) {
+            for (int cot = 0; cot < yeuCau.soCot(); cot++) {
+                String loai = soDo.get(dong).get(cot);
+                if ("LOI_DI".equals(loai)) continue;
+                String ma = String.valueOf((char) ('A' + dong)) + (cot + 1);
+                khoDuLieu.themGhe(phong, ma, loai);
+            }
+        }
         return khoDuLieu.dsGhe(phong);
     }
 

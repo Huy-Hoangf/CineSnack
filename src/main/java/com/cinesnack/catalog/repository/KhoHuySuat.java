@@ -140,6 +140,23 @@ public class KhoHuySuat {
         );
     }
 
+    public boolean coBapNuocDaNhan(long maSuat) {
+        return truyVan.queryForObject("""
+            SELECT COUNT(*) FROM CHI_TIET_HOA_DON_BONG_NUOC c
+            WHERE (c.trang_thai_phuc_vu='DA_NHAN' OR c.nhan_luc IS NOT NULL)
+              AND EXISTS (SELECT 1 FROM VE v WHERE v.don_hang_id=c.don_hang_id
+                AND v.suat_chieu_id=? AND v.trang_thai='DA_THANH_TOAN')
+            """, Long.class, maSuat) > 0;
+    }
+
+    public List<Long> maHoanToanBo(long maSuat) {
+        return truyVan.queryForList("""
+            SELECT yeu_cau_id FROM YEU_CAU_HOAN_TIEN
+            WHERE suat_chieu_id=? AND can_duyet_thu_cong=0 AND trang_thai='CHO_XU_LY'
+              AND chuan_bi_luc IS NULL ORDER BY yeu_cau_id
+            """, Long.class, maSuat);
+    }
+
     public boolean coDonChuaTraHonHop(long maSuat) {
         return (
             truyVan.queryForObject(
@@ -198,7 +215,7 @@ public class KhoHuySuat {
             """
             INSERT INTO YEU_CAU_HOAN_TIEN(suat_chieu_id,don_hang_id,gioi_han_so_tien,can_duyet_thu_cong,trang_thai,nguoi_tao_id,tao_luc,ly_do)
             SELECT ?,d.don_hang_id,d.tong_tien,
-              CASE WHEN EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id<>? AND v.trang_thai<>'HUY')
+              CASE WHEN EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id<>?)
                 OR EXISTS(SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC c WHERE c.don_hang_id=d.don_hang_id AND c.trang_thai_phuc_vu='DA_NHAN')
               THEN 1 ELSE 0 END,'CHO_XU_LY',h.quan_tri_id,h.huy_luc,h.ly_do
             FROM DON_HANG d CROSS JOIN HUY_SUAT_CHIEU h WHERE d.trang_thai='DA_THANH_TOAN' AND h.suat_chieu_id=?

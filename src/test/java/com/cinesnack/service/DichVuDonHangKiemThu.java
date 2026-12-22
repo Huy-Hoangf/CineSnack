@@ -127,19 +127,19 @@ class DichVuDonHangKiemThu {
     }
 
     @ParameterizedTest
-    @CsvSource({ "70000, 20000, 90000, 180000", "100000, 30000, 130000, 260000" })
-    void gheCouplePhaiDatHaiChoVoiGiaVip(
+    @CsvSource({ "70000, 20000, 90000, 180000,", "100000, 30000, 130000, 260000,", "70000, 20000, 75000, 150000, 150000" })
+    void gheCouplePhaiDatHaiChoDungGiaCap(
         BigDecimal giaThuong,
         BigDecimal phuThuVip,
         BigDecimal giaMoiGhe,
-        BigDecimal giaCap
+        BigDecimal giaCap, BigDecimal giaCauHinh
     ) {
         when(danhMucDatVe.timVaKhoaSuatChieu(1L)).thenReturn(
             new KhoDanhMucDatVe.SuatChieu(
                 1,
                 2,
                 giaThuong,
-                phuThuVip,
+                phuThuVip, giaCauHinh,
                 hienTai.plusHours(1),
                 "SAP_CHIEU"
             )

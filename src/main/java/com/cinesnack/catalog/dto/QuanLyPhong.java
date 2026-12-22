@@ -13,6 +13,16 @@ public final class QuanLyPhong {
         return ma.substring(0, 1) + (column % 2 == 0 ? column - 1 : column + 1);
     }
 
+    // Hai vé phải cộng đúng giá cặp, kể cả khi giá lẻ một đồng.
+    public static java.math.BigDecimal giaMotCho(String ma, String loai, java.math.BigDecimal gia,
+        java.math.BigDecimal phuThu, java.math.BigDecimal giaCap) {
+        if ("COUPLE".equals(loai) && giaCap != null && maGheGhepCap(ma) != null) {
+            var nua = giaCap.divide(java.math.BigDecimal.valueOf(2), 0, java.math.RoundingMode.DOWN);
+            return Integer.parseInt(ma.substring(1)) % 2 == 1 ? nua : giaCap.subtract(nua);
+        }
+        return "VIP".equals(loai) || "COUPLE".equals(loai) ? gia.add(phuThu) : gia;
+    }
+
     public record Phong(
         @com.fasterxml.jackson.annotation.JsonProperty("id") long maSo,
         @com.fasterxml.jackson.annotation.JsonProperty("name") String ten,
@@ -44,10 +54,20 @@ public final class QuanLyPhong {
         @com.fasterxml.jackson.annotation.JsonProperty("rows") @Min(1) @Max(26) int cacDong,
         @com.fasterxml.jackson.annotation.JsonProperty("columns") @Min(1) @Max(30) int soCot,
         @com.fasterxml.jackson.annotation.JsonProperty("type")
-        @NotNull
         @Pattern(regexp = "THUONG|VIP|COUPLE")
-        String loai
-    ) {}
+        String loai,
+        @JsonProperty("layout") java.util.List<java.util.List<String>> layout
+    ) {
+        public YeuCauSoDo(int cacDong, int soCot, String loai) {
+            this(cacDong, soCot, loai, null);
+        }
+
+        @jakarta.validation.constraints.AssertTrue(message = "Chọn loại ghế hoặc gửi sơ đồ ghế.")
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        public boolean isNguonHopLe() {
+            return (loai == null) != (layout == null);
+        }
+    }
 
     public record YeuCauGhe(
         @com.fasterxml.jackson.annotation.JsonProperty("code")

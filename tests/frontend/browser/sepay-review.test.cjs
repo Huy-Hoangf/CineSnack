@@ -43,14 +43,15 @@ kiemThu("admin reviews an abnormal transfer and records a confirmed external ref
   await ungDungTest.dangNhap(trang, "admin@example.test", "admin.html?muc=doisoat");
   await trang
     .getByRole("button", {
-      name: "Ghi nhận kết quả",
+      name: "Xử lý",
       exact: true,
     })
     .click();
   const hop = trang.locator("#doi-soat-hop");
   await hop.locator('[name="status"]').selectOption("DA_HOAN_TIEN");
   await hop.locator('[name="note"]').fill("Đã đối chiếu hoàn giao dịch sai tiền");
-  await hop.locator('[name="amount"]').fill("100000");
+  kiemTra.equal(await hop.locator('[name="amount"]').inputValue(), "100000");
+  kiemTra.equal(await hop.locator('[name="amount"]').isEditable(), false);
   await hop.locator('[name="reference"]').fill("REF-TEST");
   await hop.locator('input[type="file"]').setInputFiles({
     name: "hoan.pdf",
@@ -66,7 +67,7 @@ kiemThu("admin reviews an abnormal transfer and records a confirmed external ref
     .click();
   await trang
     .locator("#doi-soat-danh-sach")
-    .getByText("Đã hoàn tiền", {
+    .getByText("Đã xử lý", {
       exact: true,
     })
     .waitFor();

@@ -1,8 +1,9 @@
 const thu = require("node:test");
 const kt = require("node:assert/strict");
 const { chuanBi } = require("./helpers.cjs");
-thu(
-  "Admin đối chiếu phần dịch vụ, tải chứng từ và ghi nhận hoàn; Staff không thấy chức năng",
+for (const rieng of [true, false]) thu(
+  rieng ? "Admin đối chiếu dịch vụ riêng, Staff không thấy chức năng"
+        : "Hoàn toàn bộ đơn đã tính sẵn với một xác nhận và chứng từ",
   async (t) => {
     const ungDungTest = await chuanBi(t),
       trang = await ungDungTest.trangMoi();
@@ -13,7 +14,8 @@ thu(
       ma: 1,
       maDon: "DHREFUND",
       trangThai: daHoan ? "DA_HOAN_TIEN" : "CHO_XU_LY",
-      doiSoatRieng: true,
+      doiSoatRieng: rieng,
+      chuanBiLuc: rieng ? null : "2026-12-22 12:00:00",
       canHoan: 72000,
       lyDo: "Sự cố máy chiếu",
     });
@@ -22,7 +24,7 @@ thu(
         json: [yeuCau()],
       }),
     );
-    await trang.route("**/api/admin/refunds/1/prepare", (r) =>
+    await trang.route(rieng ? "**/api/admin/refunds/1/prepare" : "**/api/admin/refunds/1", (r) =>
       r.fulfill({
         json: {
           yeuCau: yeuCau(),
@@ -62,20 +64,21 @@ thu(
     await ungDungTest.dangNhap(trang, "admin@example.test", "admin.html?muc=hoantien");
     await trang
       .getByRole("button", {
-        name: "Đối chiếu phạm vi hoàn",
+        name: rieng ? "Đối chiếu phạm vi hoàn" : "Xác nhận hoàn",
         exact: true,
       })
       .click();
     const hop = trang.locator("dialog[open]");
-    await hop.getByText(/Chỉ hoàn các dòng bên dưới/).waitFor();
+    if (rieng) await hop.getByText(/Chỉ hoàn các dòng bên dưới/).waitFor();
     await hop.getByLabel("Mã chứng từ hoàn tiền ngân hàng").fill("REF-BANK-001");
     await hop.locator('input[type="file"]').setInputFiles({
       name: "hoan.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from("%PDF-1.4\nTest"),
     });
-    await hop.getByLabel("Ghi chú xác minh").fill("Đã kiểm tra giao dịch hoàn phần vé bị hủy");
-    await hop.locator('input[name="reviewedScope"]').check();
+    if (rieng) await hop.getByLabel("Ghi chú xác minh").fill("Đã kiểm tra giao dịch hoàn phần vé bị hủy");
+    if (rieng) await hop.locator('input[name="reviewedScope"]').check();
+    else kt.equal(await hop.locator('[type=checkbox]').count(), 1);
     await hop.locator('input[name="confirmed"]').check();
     await hop
       .getByRole("button", {

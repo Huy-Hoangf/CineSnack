@@ -46,7 +46,9 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
         dong,
         CineSnack.dinhDangTien(s.price) +
           " / " +
-          CineSnack.dinhDangTien(Number(s.price) + Number(s.vipSurcharge || 0)),
+          CineSnack.dinhDangTien(Number(s.price) + Number(s.vipSurcharge || 0)) +
+          " / " +
+          CineSnack.dinhDangTien(s.couplePrice ?? 2 * (Number(s.price) + Number(s.vipSurcharge || 0))),
       );
       cell(dong).append(
         badge(nhan[s.status] || s.status, s.status === "HUY" ? "closed" : "neutral"),
@@ -133,7 +135,7 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
         nhanXacNhan,
         taoPhanTu(
           "p",
-          "Đơn có nhiều suất hoặc bắp nước đã nhận sẽ cần đối chiếu thủ công; không tự hoàn tiền hay xóa hóa đơn.",
+          "Không thể hủy nếu khách đã nhận bắp nước hoặc đã soát vé. Đơn đủ điều kiện được tính hoàn toàn bộ tiền thực trả. Admin chuyển tiền riêng.",
         ),
         nutHuy,
         nutDong,
@@ -146,7 +148,7 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
           bieuMau.append(
             taoPhanTu(
               "p",
-              `${yeuCau.orderCode} · Chờ xử lý hoàn tiền · Giới hạn tối đa theo tiền đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}. Chưa hoàn tiền.`,
+              `${yeuCau.orderCode} · ${({CHO_XU_LY: "Chờ hoàn", DA_HOAN_TIEN: "Đã hoàn", KHONG_CAN_HOAN: "Không cần hoàn"})[yeuCau.status] || yeuCau.status} · Giá trị đơn: ${CineSnack.dinhDangTien(yeuCau.maximumAmount)}${yeuCau.manualReview ? " · Cần phân bổ và duyệt thủ công" : ""}.`,
             ),
           );
       }
@@ -218,6 +220,7 @@ window.CineSnackAdmin.showtimes = (nguCanh) => {
     batDau.value = show.startsAt.slice(0, 19);
     field(bieuMau, "price").value = show.price;
     field(bieuMau, "vipSurcharge").value = show.vipSurcharge || 0;
+    field(bieuMau, "couplePrice").value = show.couplePrice ?? "";
     const originalStart = batDau.value;
     function filterRooms(selectedRoom) {
       const maPhim = Number(movieSelect.value),

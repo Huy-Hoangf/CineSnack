@@ -58,6 +58,30 @@ class DichVuQuanLyPhongKiemThu {
     }
 
     @Test
+    void taoSoDoHonHopVaChuaLoiDi() {
+        var soDo = new QuanLyPhong.YeuCauSoDo(1, 5, null,
+            java.util.List.of(java.util.List.of("THUONG", "VIP", "COUPLE", "COUPLE", "LOI_DI")));
+        dichVu.taoSoDoGhe(1, soDo, "admin");
+        verify(khoDuLieu).themGhe(1, "A1", "THUONG");
+        verify(khoDuLieu).themGhe(1, "A2", "VIP");
+        verify(khoDuLieu).themGhe(1, "A3", "COUPLE");
+        verify(khoDuLieu).themGhe(1, "A4", "COUPLE");
+        verify(khoDuLieu, org.mockito.Mockito.times(4)).themGhe(
+            org.mockito.Mockito.eq(1L), org.mockito.Mockito.anyString(), org.mockito.Mockito.anyString());
+    }
+
+    @Test
+    void tuChoiSoDoSaiTruocKhiGhi() {
+        for (var hang : java.util.List.of(java.util.List.of("VIP", "COUPLE"),
+            java.util.List.of("LOI_DI", "LOI_DI"), java.util.List.of("VIP"), java.util.List.of("VIP", "SAI"))) {
+            assertThrows(ResponseStatusException.class, () -> dichVu.taoSoDoGhe(1,
+                new QuanLyPhong.YeuCauSoDo(1, 2, null, java.util.List.of(hang)), "admin"));
+        }
+        verify(khoDuLieu, org.mockito.Mockito.never()).themGhe(
+            org.mockito.Mockito.eq(1L), org.mockito.Mockito.anyString(), org.mockito.Mockito.anyString());
+    }
+
+    @Test
     void coupleRequiresAdjacentPairsAndUpdatesBothSeats() {
         assertEquals(
             409,

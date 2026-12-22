@@ -3,6 +3,7 @@ package com.cinesnack.catalog.service;
 import com.cinesnack.account.service.DichVuNguoiDung;
 import com.cinesnack.booking.repository.KhoDonHang;
 import com.cinesnack.catalog.repository.KhoHuySuat;
+import com.cinesnack.payment.service.DichVuHoanTien;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
@@ -17,17 +18,20 @@ public class DichVuHuySuat {
     private final KhoDonHang don;
     private final DichVuNguoiDung dichVuNguoiDung;
     private final Clock dongHo;
+    private final DichVuHoanTien hoanTien;
 
     public DichVuHuySuat(
         KhoHuySuat kho,
         KhoDonHang don,
         DichVuNguoiDung dichVuNguoiDung,
-        Clock dongHo
+        Clock dongHo,
+        DichVuHoanTien hoanTien
     ) {
         this.kho = kho;
         this.don = don;
         this.dichVuNguoiDung = dichVuNguoiDung;
         this.dongHo = dongHo;
+        this.hoanTien = hoanTien;
     }
 
     private long quanTri(String thuDienTu) {
@@ -91,6 +95,10 @@ public class DichVuHuySuat {
             HttpStatus.CONFLICT,
             "Không thể hủy suất đã có vé được soát."
         );
+        if (kho.coBapNuocDaNhan(maSuat)) throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Không thể hủy toàn suất vì khách đã nhận bắp nước. Cần quản lý kiểm tra riêng."
+        );
         if (kho.coDonChuaTraHonHop(maSuat)) throw new ResponseStatusException(
             HttpStatus.CONFLICT,
             "Có đơn chưa trả tiền thuộc nhiều suất; cần xử lý thủ công để giữ đúng giảm giá và phần không bị ảnh hưởng."
@@ -98,6 +106,8 @@ public class DichVuHuySuat {
         kho.ghiNhanHuy(maSuat, maQuanTri, lyDo.trim(), hienTai);
         kho.taoYeuCauHoan(maSuat);
         kho.voHieuHoaVeVaDonChuaTra(maSuat);
+        // Cùng giao dịch hủy suất. Chỉ tính khoản cần hoàn, chưa ghi nhận chi tiền.
+        for (long maHoan : kho.maHoanToanBo(maSuat)) hoanTien.chuanBi(maHoan, thuDienTu);
         return yeuCauSuat(maSuat);
     }
 }
