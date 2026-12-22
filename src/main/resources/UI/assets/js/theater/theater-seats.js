@@ -12,6 +12,65 @@ window.CineSnackTheater.seats = (nguCanh) => {
   let phongDaChon,
     gheDangSua,
     lanTaiGhe = 0;
+  const thietLap = layPhanTu("seat-setup");
+  const tenLoai = { THUONG: "Thường", VIP: "VIP", COUPLE: "Couple", LOI_DI: "Lối đi" };
+  let soDo = [];
+  function veBanNhap() {
+    const luoi = layPhanTu("seat-map");
+    luoi.replaceChildren();
+    luoi.style.gridTemplateColumns = `repeat(${soDo[0].length + 1}, 44px)`;
+    const dem = { THUONG: 0, VIP: 0, COUPLE: 0, LOI_DI: 0 };
+    soDo.forEach((hang, i) => {
+      const chu = String.fromCharCode(65 + i);
+      const dauHang = hanhDong(chu, () => doiLoai(i), "theater-seat row-label");
+      dauHang.setAttribute("aria-label", "Áp dụng cho hàng " + chu);
+      luoi.append(dauHang);
+      hang.forEach((loai, cot) => {
+        dem[loai]++;
+        const ma = chu + (cot + 1);
+        const nut = hanhDong(loai === "LOI_DI" ? "·" : ma, () => doiLoai(i, cot),
+          "theater-seat " + loai.toLowerCase());
+        nut.title = ma + " · " + tenLoai[loai];
+        nut.setAttribute("aria-label", nut.title);
+        luoi.append(nut);
+      });
+    });
+    layPhanTu("seat-summary").textContent =
+      `${dem.THUONG} thường · ${dem.VIP} VIP · ${dem.COUPLE / 2} cặp Couple · ${dem.LOI_DI} ô lối đi`;
+  }
+  function doiLoai(i, cot) {
+    const hang = soDo[i];
+    const loai = truong(thietLap, "type").value;
+    const caHang = cot === undefined;
+    const keBen = cot ^ 1;
+    if (loai === "COUPLE" && (caHang ? hang.length % 2 : keBen >= hang.length)) {
+      throw new Error("Cần đủ hai ô liền nhau cho mỗi cặp. Hãy chọn cặp 1–2, 3–4…");
+    }
+    if (caHang) {
+      if (loai === "LOI_DI") throw new Error("Mỗi hàng cần ít nhất một ghế.");
+      hang.fill(loai);
+    } else {
+      if (loai === "COUPLE" || hang[cot] === "COUPLE") hang[keBen] = loai;
+      hang[cot] = loai;
+    }
+    veBanNhap();
+    const viTri = i * (hang.length + 1) + (caHang ? 0 : cot + 1);
+    layPhanTu("seat-map").children[viTri].focus({ preventScroll: true });
+  }
+  function taoBanNhap(datLai = false) {
+    if (!thietLap.checkValidity()) return;
+    const dong = Number(truong(thietLap, "rows").value);
+    const cot = Number(truong(thietLap, "columns").value);
+    soDo = Array.from({ length: dong }, (_, i) => Array.from({ length: cot }, (_, k) => {
+      const loai = datLai ? "THUONG" : soDo[i]?.[k] || "THUONG";
+      return loai === "COUPLE" && (k ^ 1) >= cot ? "THUONG" : loai;
+    }));
+    veBanNhap();
+  }
+  for (const ten of ["rows", "columns"]) {
+    truong(thietLap, ten).addEventListener("input", () => taoBanNhap());
+  }
+  layPhanTu("seat-reset").addEventListener("click", () => taoBanNhap(true));
   function suaGhe(ghe) {
     gheDangSua = { ...ghe, roomId: phongDaChon.id };
     const bieuMau = layPhanTu("seat-form");
@@ -64,6 +123,10 @@ window.CineSnackTheater.seats = (nguCanh) => {
       }
       banDo.append(nut);
     }
+    if (!thietLap.hidden) {
+      thietLap.reset();
+      taoBanNhap(true);
+    }
     layPhanTu("seats-title").focus();
   }
   layPhanTu("seat-setup").addEventListener("submit", (suKien) => {
@@ -71,12 +134,16 @@ window.CineSnackTheater.seats = (nguCanh) => {
     const bieuMau = suKien.currentTarget;
     const phong = phongDaChon;
     dangBan(bieuMau.querySelector('[type="submit"]'), async () => {
+      taoBanNhap();
+      if (soDo.some((hang) => hang.every((loai) => loai === "LOI_DI"))) {
+        throw new Error("Mỗi hàng cần ít nhất một ghế.");
+      }
       await api(`/${phong.id}/seats/setup`, {
         method: "POST",
         body: {
           rows: Number(truong(bieuMau, "rows").value),
           columns: Number(truong(bieuMau, "columns").value),
-          type: truong(bieuMau, "type").value,
+          layout: soDo,
         },
       });
       await taiPhong();

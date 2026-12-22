@@ -34,8 +34,16 @@ public final class ChinhSachRap {
         @DecimalMin(value = "1", message = "Giá vé phải lớn hơn 0 đồng.")
         @DecimalMax("9999999999")
         @Digits(integer = 10, fraction = 0)
-        BigDecimal giaVipCuoiTuan
+        BigDecimal giaVipCuoiTuan,
+        @JsonProperty("weekdayCouple") @NotNull @DecimalMin("2") @DecimalMax("9999999999")
+        @Digits(integer = 10, fraction = 0) BigDecimal giaCoupleTrongTuan,
+        @JsonProperty("weekendCouple") @NotNull @DecimalMin("2") @DecimalMax("9999999999")
+        @Digits(integer = 10, fraction = 0) BigDecimal giaCoupleCuoiTuan
     ) {
+        public BangGiaPhong(BigDecimal thuong, BigDecimal vip, BigDecimal thuongCuoiTuan, BigDecimal vipCuoiTuan) {
+            this(thuong, vip, thuongCuoiTuan, vipCuoiTuan, null, null);
+        }
+
         @JsonIgnore
         @AssertTrue(message = "Giá VIP phải lớn hơn hoặc bằng giá thường cùng loại ngày.")
         public boolean isVipPriceValid() {
@@ -65,6 +73,11 @@ public final class ChinhSachRap {
 
     public record GiaSuatChieu(
         @com.fasterxml.jackson.annotation.JsonProperty("regular") BigDecimal giaThuong,
-        @com.fasterxml.jackson.annotation.JsonProperty("vip") BigDecimal giaVip
-    ) {}
+        @JsonProperty("vip") BigDecimal giaVip,
+        @JsonProperty("couple") BigDecimal giaCouple
+    ) {
+        public GiaSuatChieu(BigDecimal giaThuong, BigDecimal giaVip) {
+            this(giaThuong, giaVip, null);
+        }
+    }
 }

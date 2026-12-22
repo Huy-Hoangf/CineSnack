@@ -58,7 +58,7 @@ class KhoLichChieuKiemThu {
         );
         truyVan.execute("CREATE TABLE PHONG_CHIEU(phong_id BIGINT,ten_phong VARCHAR(50))");
         truyVan.execute(
-            "CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,phim_id BIGINT,phong_id BIGINT,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,gia_co_ban DECIMAL(12,2),phu_thu_vip DECIMAL(12,2),trang_thai VARCHAR(20),che_do_gia VARCHAR(10))"
+            "CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT,phim_id BIGINT,phong_id BIGINT,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,gia_co_ban DECIMAL(12,2),phu_thu_vip DECIMAL(12,2),gia_couple DECIMAL(12,2),trang_thai VARCHAR(20),che_do_gia VARCHAR(10))"
         );
         truyVan.execute("CREATE TABLE DON_HANG(don_hang_id BIGINT,trang_thai VARCHAR(20))");
         truyVan.execute("CREATE TABLE VE(ve_id BIGINT,don_hang_id BIGINT,suat_chieu_id BIGINT,trang_thai VARCHAR(20))");
@@ -68,28 +68,28 @@ class KhoLichChieuKiemThu {
         truyVan.update("INSERT INTO PHONG_CHIEU VALUES(1,'Room 1'),(2,'Room 2')");
         var day = LocalDateTime.parse("2026-11-09T00:00:00");
         for (int i = 1; i <= 105; i++) truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(?,1,1,?,?,80000,0,'SAP_CHIEU','MANUAL')",
+            "INSERT INTO SUAT_CHIEU VALUES(?,1,1,?,?,80000,0,NULL,'SAP_CHIEU','MANUAL')",
             i,
             day.plusMinutes(i),
             day.plusMinutes(i + 90)
         );
         truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(106,1,2,?,?,80000,0,'HUY','MANUAL')",
+            "INSERT INTO SUAT_CHIEU VALUES(106,1,2,?,?,80000,0,NULL,'HUY','MANUAL')",
             day.minusHours(1),
             day.plusHours(1)
         );
         truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(107,1,2,?,?,80000,0,'SAP_CHIEU','MANUAL')",
+            "INSERT INTO SUAT_CHIEU VALUES(107,1,2,?,?,80000,0,NULL,'SAP_CHIEU','MANUAL')",
             day.plusHours(23),
             day.plusHours(25)
         );
         truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(108,1,2,?,?,80000,0,'SAP_CHIEU','MANUAL')",
+            "INSERT INTO SUAT_CHIEU VALUES(108,1,2,?,?,80000,0,NULL,'SAP_CHIEU','MANUAL')",
             day.minusHours(2),
             day
         );
         truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(109,1,2,?,?,80000,0,'SAP_CHIEU','MANUAL')",
+            "INSERT INTO SUAT_CHIEU VALUES(109,1,2,?,?,80000,0,NULL,'SAP_CHIEU','MANUAL')",
             day.plusDays(1),
             day.plusDays(1).plusHours(2)
         );

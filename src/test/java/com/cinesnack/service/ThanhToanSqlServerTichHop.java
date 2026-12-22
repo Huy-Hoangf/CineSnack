@@ -831,7 +831,13 @@ class ThanhToanSqlServerTichHop {
             Long.class,
             don.maSo()
         );
-        if (daNhanBap) dichVuDonHang.giaoBapNuoc(don.ma(), bap, nhanVien);
+        if (daNhanBap) {
+            dichVuDonHang.giaoBapNuoc(don.ma(), bap, nhanVien);
+            assertEquals(409, assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> huySuat.huy(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri)).getStatusCode().value());
+            assertEquals(0, truyVan.queryForObject("SELECT COUNT(*) FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?", Integer.class, don.maSo()));
+            return;
+        }
         huySuat.huy(gio.maSuatChieu(), "Sự cố thiết bị chiếu", true, quanTri);
         long maHoan = truyVan.queryForObject(
             "SELECT yeu_cau_id FROM YEU_CAU_HOAN_TIEN WHERE don_hang_id=?",

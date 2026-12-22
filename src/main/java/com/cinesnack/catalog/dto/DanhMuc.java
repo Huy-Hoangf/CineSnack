@@ -65,11 +65,12 @@ public final class DanhMuc {
         @JsonProperty("status") String trangThai,
         @JsonProperty("pricingMode") String cheDoGia,
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("movieFormat") String dinhDangPhim,
-        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("soldTickets") Long soVeDaBan
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("soldTickets") Long soVeDaBan,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("couplePrice") BigDecimal giaCouple
     ) {
         public SuatChieu(long maSo,long maPhim,String tenPhim,long maPhong,String tenPhong,OffsetDateTime batDau,
             OffsetDateTime ketThuc,BigDecimal gia,BigDecimal phuThuVip,String trangThai,String cheDoGia,String dinhDangPhim) {
-            this(maSo,maPhim,tenPhim,maPhong,tenPhong,batDau,ketThuc,gia,phuThuVip,trangThai,cheDoGia,dinhDangPhim,null);
+            this(maSo,maPhim,tenPhim,maPhong,tenPhong,batDau,ketThuc,gia,phuThuVip,trangThai,cheDoGia,dinhDangPhim,null,null);
         }
         public SuatChieu(
             long maSo,

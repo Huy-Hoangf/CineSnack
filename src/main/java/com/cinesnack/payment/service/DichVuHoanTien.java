@@ -161,7 +161,12 @@ public class DichVuHoanTien {
             HttpStatus.CONFLICT,
             "Chưa xác định được dịch vụ bị hủy chưa sử dụng; cần đối soát riêng."
         );
-        BigDecimal soTien = duocHoan
+        boolean toanBo = !yeuCau.doiSoatRieng() && soYeuCau == 1;
+        if (toanBo && (duocHoan.size() != cacDong.size() || !daGiu.isEmpty())) {
+            throw loi(HttpStatus.CONFLICT, "Chưa thể hoàn toàn bộ đơn. Cần kiểm tra dịch vụ và khoản đã hoàn.");
+        }
+        // Lưu chi tiết để kiểm tra lại khi xác nhận. Đơn đủ điều kiện hoàn đúng số đã thu.
+        BigDecimal soTien = toanBo ? tienThu : duocHoan
             .stream()
             .map(PhanBoTienHoan.KetQua::thucThu)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -232,6 +237,10 @@ public class DichVuHoanTien {
             "Cần đối chiếu dịch vụ trước; số tiền phải đúng khoản hoàn đã phân bổ."
         );
         var chiTiet = kho.chiTiet(ma);
+        if (chiTiet.isEmpty() || chiTiet.stream().map(ChiTiet::soTienHoan)
+            .reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(xacNhan.soTien()) != 0) {
+            throw loi(HttpStatus.CONFLICT, "Chi tiết hoàn không khớp số tiền đã đối chiếu.");
+        }
         for (var dong : chiTiet) {
             var goc = dichVu
                 .stream()

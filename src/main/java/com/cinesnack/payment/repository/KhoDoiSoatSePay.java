@@ -144,7 +144,7 @@ public class KhoDoiSoatSePay {
             """
             SELECT * FROM SEPAY_DOI_SOAT
             WHERE (CHARINDEX(?,ma_don_hang)>0 OR CHARINDEX(?,CONVERT(VARCHAR(20),sepay_id))>0 OR ?='')
-              AND (?='' OR trang_thai_xu_ly=?) AND (?='' OR ly_do=?)
+              AND (?='' OR trang_thai_xu_ly=? OR (?='DA_XU_LY' AND trang_thai_xu_ly='DA_HOAN_TIEN')) AND (?='' OR ly_do=?)
             ORDER BY nhan_luc DESC,sepay_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
             """,
             (r, i) ->
@@ -170,6 +170,7 @@ public class KhoDoiSoatSePay {
             q,
             q,
             q,
+            trangThai,
             trangThai,
             trangThai,
             lyDo,
@@ -211,10 +212,10 @@ public class KhoDoiSoatSePay {
         }
         if (
             ketQua.soTien() != null &&
-            ketQua.soTien().compareTo((BigDecimal) dong.get("so_tien_nhan")) > 0
+            ketQua.soTien().compareTo((BigDecimal) dong.get("so_tien_nhan")) != 0
         ) throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
-            "Khoản hoàn không được vượt số tiền đã nhận"
+            "Cần hoàn đúng toàn bộ số tiền của giao dịch bất thường."
         );
         truyVan.update(
             """

@@ -76,7 +76,9 @@ CineSnackBooking.taoGhe = ({
       const cacHang = new Map();
       const theoId = new Map(danhSachGhe.map((gheHienTai) => [gheHienTai.id, gheHienTai]));
       const daVe = new Set();
-      for (const gheHienTai of danhSachGhe) {
+      const cotTiep = new Map();
+      const theoMa = [...danhSachGhe].sort((a, b) => a.code.localeCompare(b.code, "vi", { numeric: true }));
+      for (const gheHienTai of theoMa) {
         if (daVe.has(gheHienTai.id)) continue;
         const gheDoi = gheHienTai.type === "COUPLE" ? theoId.get(gheHienTai.partnerId) : null;
         const capGhe = gheDoi?.partnerId === gheHienTai.id ? [gheHienTai, gheDoi] : [gheHienTai];
@@ -104,7 +106,17 @@ CineSnackBooking.taoGhe = ({
         nutGhe.className = "nut-ghe";
         if (gheHienTai.type === "VIP") nutGhe.classList.add("vip");
         if (capGhe.length === 2) nutGhe.classList.add("couple");
-        if (/^[A-Za-z]+7$/.test(capGhe[0].code)) nutGhe.classList.add("seat-after-aisle");
+        const cot = Number(/^[A-Z]([1-9]|[12][0-9]|30)$/.exec(capGhe[0].code)?.[1]);
+        if (cot) {
+          const trong = cot - (cotTiep.get(ma) || 1);
+          if (trong > 0) {
+            const loiDi = document.createElement("div");
+            loiDi.setAttribute("aria-hidden", "true");
+            loiDi.style.flex = `0 0 ${trong * 49 - 5}px`;
+            cacHang.get(ma).append(loiDi);
+          }
+          cotTiep.set(ma, cot + capGhe.length);
+        }
         nutGhe.dataset.gheId = capGhe[0].id;
         nutGhe.dataset.ghe = capGhe.map((gheDon) => gheDon.code).join("-");
         nutGhe.dataset.seatIds = capGhe.map((gheDon) => gheDon.id).join(" ");
