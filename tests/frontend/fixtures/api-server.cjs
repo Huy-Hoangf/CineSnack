@@ -7,6 +7,22 @@ const duongDan = require("node:path");
 const { randomBytes } = require("node:crypto");
 function taoMayChu() {
   let hienTai = Date.now();
+  // Dữ liệu trình diễn tách riêng, chỉ nằm trong RAM của fixture (không kết nối SQL/SePay).
+  const demoDoiSoat = process.env.CINESNACK_DEMO_SEPAY === "1" ? [
+    ["DEMO01", 100000, 150000, "SAI_SO_TIEN"],
+    ["DEMO02", 200000, 150000, "SAI_SO_TIEN"],
+    ["DEMO03", 150000, 150000, "HET_HAN"],
+    ["DEMO04", 150000, 150000, "DON_DA_THANH_TOAN"],
+    ["DEMO05", 80000, null, "SAI_NOI_DUNG"],
+    ["DEMO06", 120000, 120000, "SAI_TAI_KHOAN"],
+    ["DEMO07", 90000, null, "KHONG_TIM_THAY_DON"],
+  ].map(([orderCode, amount, expectedAmount, reason], i) => ({
+    transactionId: String(9000001 + i), orderCode, amount, expectedAmount, reason,
+    difference: expectedAmount == null ? null : amount - expectedAmount,
+    receivedAt: new Date(hienTai - i * 60000).toISOString(),
+    status: i === 6 ? "DA_XU_LY" : "CHO_XU_LY",
+    ...(i === 6 ? { staffId: 4, processedAt: new Date(hienTai).toISOString(), note: "DEMO: đã kiểm tra, không hoàn" } : {}),
+  })) : [];
   let soDon = 0,
     soThanhToan = 0,
     loiHoaDon = false;
@@ -529,6 +545,35 @@ function taoMayChu() {
         return gui(204);
       }
       const laNhanVien = ["NHAN_VIEN", "QUAN_TRI"].includes(nguoiDung.role);
+      if (url.pathname === "/api/admin/sepay-review" && req.method === "GET") {
+        if (nguoiDung.role !== "QUAN_TRI") loi(403, "Chỉ Admin được đối soát.");
+        const q = (url.searchParams.get("q") || "").toLowerCase();
+        const status = url.searchParams.get("status") || "";
+        const reason = url.searchParams.get("reason") || "";
+        const trang = Number(url.searchParams.get("page") || 0), kichThuoc = Number(url.searchParams.get("size") || 20);
+        return gui(200, demoDoiSoat.filter(d => (!q || (d.orderCode + d.transactionId).toLowerCase().includes(q)) &&
+          (!status || d.status === status) && (!reason || d.reason === reason)).slice(trang * kichThuoc, (trang + 1) * kichThuoc));
+      }
+      const maDoiSoatDemo = /^\/api\/admin\/sepay-review\/(\d+)$/.exec(url.pathname);
+      if (maDoiSoatDemo) {
+        if (nguoiDung.role !== "QUAN_TRI") loi(403, "Chỉ Admin được đối soát.");
+        const d = demoDoiSoat.find(d => d.transactionId === maDoiSoatDemo[1]);
+        if (!d) loi(404, "Không có giao dịch DEMO.");
+        if (req.method === "GET") return gui(200, { giaoDich: d, lienKet: {}, yeuCauHoan: [], nhatKy: [],
+          webhook: { noi_dung: JSON.stringify({ demo: true, transactionId: d.transactionId, amount: d.amount, orderCode: d.orderCode }, null, 2) } });
+        if (req.method === "POST") {
+          if (d.status !== "CHO_XU_LY") loi(409, "Giao dịch DEMO đã xử lý.");
+          if (noiDung.status !== "DA_XU_LY" || !noiDung.confirmed || !noiDung.note?.trim())
+            loi(400, "Fixture DEMO chỉ ghi nhận không hoàn; không thực hiện chuyển tiền.");
+          Object.assign(d, { status: "DA_XU_LY", staffId: nguoiDung.id, processedAt: new Date(hienTai).toISOString(), note: noiDung.note });
+          return gui(204);
+        }
+        loi(405, "Phương thức không được hỗ trợ.");
+      }
+      if (url.pathname === "/api/staff/tickets/reprint-requests" && req.method === "GET") {
+        if (!laNhanVien) loi(403, "Không có quyền.");
+        return gui(200, []);
+      }
       const adminCatalog = /^\/api\/admin\/(movies|showtimes|rooms)(?:\/(\d+))?$/.exec(
         url.pathname,
       );

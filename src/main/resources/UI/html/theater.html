@@ -13,17 +13,15 @@
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/rap-phim.js" defer></script>
     <script src="../assets/vendor/JsBarcode.code128-3.11.6.min.js" defer></script>
-    <script src="../assets/vendor/zxing-browser-0.2.1.min.js" defer></script>
-    <script src="../assets/js/in-ve.js?v=3" defer></script>
+    <script src="../assets/js/in-ve.js?v=4" defer></script>
     <script src="../assets/js/cau-hinh-rap.js?v=4" defer></script>
-    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dieu-huong.js?v=20261222" defer></script>
     <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
     <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
-    <script src="../assets/js/theater/may-quet-ve.js" defer></script>
-    <script src="../assets/js/theater/so-do-ghe-phong-chieu.js?v=2" defer></script>
+    <script src="../assets/js/theater/so-do-ghe-phong-chieu.js?v=3" defer></script>
     <script src="../assets/js/theater/quan-ly-phong.js?v=1797932781083" defer></script>
-    <script src="../assets/js/theater/soat-ve.js" defer></script>
-    <script src="../assets/js/quan-ly-rap.js?v=7" defer></script>
+    <script src="../assets/js/theater/soat-ve.js?v=2" defer></script>
+    <script src="../assets/js/quan-ly-rap.js?v=8" defer></script>
     <link rel="stylesheet" href="../assets/css/van-hanh.css" media="screen" />
     <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
     <link rel="stylesheet" href="../assets/css/bo-cuc-van-hanh.css?v=2" media="screen" />
@@ -189,7 +187,7 @@
               <button class="nut-tai-khoan" id="dat-lai-ghe" type="button">Đặt lại</button>
               <button class="nut" type="submit">Lưu sơ đồ</button>
               <p class="goi-y-thao-tac">Chọn ô, hàng, cột hoặc kéo chuột rồi bấm Áp dụng loại ghế. Bật Tô trực tiếp để đổi ngay khi thả chuột.
-                Couple đổi cả cặp 1–2, 3–4… Ô lối đi không bán vé. Chỉ lưu khi đã kiểm tra kỹ sơ đồ.</p>
+                Couple ghép hai ghế liền kề, bỏ qua lối đi và giữ nguyên ghế lẻ. Chỉ lưu khi đã kiểm tra kỹ sơ đồ.</p>
             </form>
             <p id="thong-ke-ghe" role="status"></p>
             <p class="man-hinh-rap">MÀN HÌNH</p>
@@ -254,9 +252,8 @@
           <div id="issue-panel">
             <h2 id="checkin-title">Nhận và in vé</h2>
             <p>
-              Nhân viên được yêu cầu in vé đã thanh toán, chưa soát và chưa hủy; in lại phải có lý
-              do. Hệ thống ghi nhận yêu cầu in. Nếu hủy hộp thoại hoặc máy in lỗi, nhập lý do để in
-              lại cùng mã vé. Mỗi mã vé chỉ được soát một lần.
+              Nhập mã vé đã thanh toán, chưa soát và chưa hủy để in. In lại phải gửi lý do và được
+              Admin duyệt. Mã vé giữ nguyên, mỗi mã chỉ được soát một lần.
             </p>
             <form id="issue-form" class="soat-ve-tai-rap">
               <label for="issue-code">Mã vé</label>
@@ -268,14 +265,12 @@
                 autocomplete="off"
                 spellcheck="false"
                 required
-                placeholder="Quét hoặc nhập mã vé"
+                placeholder="Nhập mã vé"
               />
-              <button id="issue-camera-start" type="button" class="nut-tai-khoan">
-                Mở camera
-              </button>
               <label for="issue-reason">Lý do in lại (bắt buộc nếu vé đã yêu cầu in)</label>
               <input id="issue-reason" name="reason" maxlength="500" autocomplete="off" />
-              <button type="submit" class="nut">In / in lại vé</button>
+              <button type="submit" class="nut">In vé</button>
+              <button id="request-reprint" type="button" class="nut-tai-khoan">Yêu cầu in lại</button>
             </form>
             <p class="loi" id="issue-error" role="alert"></p>
             <div
@@ -291,19 +286,6 @@
               Mỗi vé chỉ được vào rạp một lần, từ 30 phút trước giờ chiếu đến trước khi suất chiếu
               kết thúc.
             </p>
-            <button
-              id="checkin-camera-start"
-              type="button"
-              class="nut-tai-khoan scan-camera-action"
-            >
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path
-                  d="M17 6H8a2 2 0 0 0-2 2v9m25-11h9a2 2 0 0 1 2 2v9M6 31v9a2 2 0 0 0 2 2h9m25-11v9a2 2 0 0 1-2 2h-9M7 24h34"
-                />
-              </svg>
-              Quét mã vé bằng camera
-            </button>
-            <p class="scan-divider">hoặc</p>
             <form id="checkin-form" class="soat-ve-tai-rap">
               <label for="ticket-code">Mã vé</label>
               <input
@@ -314,7 +296,7 @@
                 autocomplete="off"
                 spellcheck="false"
                 required
-                placeholder="Quét hoặc nhập mã vé"
+                placeholder="Nhập mã vé"
               />
               <button type="submit" class="nut">Soát vé vào rạp</button>
             </form>
@@ -326,19 +308,19 @@
               aria-live="polite"
             ></div>
           </div>
-          <div id="may-quet" class="may-quet" hidden>
-            <video
-              id="ticket-camera-video"
-              autoplay
-              muted
-              playsinline
-              aria-label="Hình ảnh camera quét mã vé"
-            ></video>
-            <button id="ticket-camera-stop" type="button" class="nut-tai-khoan">
-              Đóng camera
-            </button>
+        </section>
+        <section id="reprint-panel" class="the-chuc-nang" hidden>
+          <div class="thanh-cong-cu">
+            <h2 id="reprint-title">Yêu cầu in lại vé</h2>
+            <button id="reprint-refresh" type="button" class="nut-tai-khoan">Tải lại</button>
           </div>
-          <p id="trang-thai-may-quet" role="status" aria-live="polite"></p>
+          <p id="reprint-status" role="status" aria-live="polite"></p>
+          <div class="bang-cuon">
+            <table class="bang-du-lieu">
+              <thead><tr><th>Mã vé</th><th>Nhân viên</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="reprint-list"></tbody>
+            </table>
+          </div>
         </section>
       </div>
       <dialog id="hop-phong" class="hop-thao-tac" aria-labelledby="tieu-de-phong">

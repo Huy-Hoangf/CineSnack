@@ -103,19 +103,6 @@
 .ket-qua-soat-ve strong {
   font-size: 22px;
 }
-.may-quet {
-  display: grid;
-  gap: 12px;
-  max-width: 520px;
-  margin-bottom: 12px;
-}
-.may-quet video {
-  display: block;
-  width: 100%;
-  max-height: 360px;
-  background: #122337;
-  border-radius: 8px;
-}
 #khu-quan-ly-rap [hidden] {
   display: none;
 }

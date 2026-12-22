@@ -148,10 +148,13 @@ public class DichVuTinhGiaDonHang {
                 giaTheoGhe.put(maGhe, QuanLyPhong.giaMotCho(ghe.maGhe(), ghe.loai(), giaVe,
                     suatChieu.phuThuVip(), suatChieu.giaCouple()));
             }
-            for (String ma : maCacGheDoi) {
-                String gheCungCap = QuanLyPhong.maGheGhepCap(ma);
-                if (gheCungCap == null || !maCacGheDoi.contains(gheCungCap)) {
-                    throw loiDuLieu("Vui lòng chọn đủ hai chỗ trong cặp ghế Couple.");
+            if (!maCacGheDoi.isEmpty()) {
+                var cacGheCouple = danhMucDatVe.maGheCoupleTrongPhong(suatChieu.maPhong());
+                for (String ma : maCacGheDoi) {
+                    String gheCungCap = QuanLyPhong.maGheGhepCap(ma, cacGheCouple);
+                    if (gheCungCap == null || !maCacGheDoi.contains(gheCungCap)) {
+                        throw loiDuLieu("Vui lòng chọn đủ hai chỗ trong cặp ghế Couple.");
+                    }
                 }
             }
         }

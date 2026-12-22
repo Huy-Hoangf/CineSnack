@@ -134,6 +134,11 @@ public class KhoDanhMucDatVe {
         return dsGiaTri.isEmpty() ? null : dsGiaTri.get(0);
     }
 
+    public java.util.Set<String> maGheCoupleTrongPhong(long maPhong) {
+        return new java.util.HashSet<>(truyVan.queryForList(
+            "SELECT ma_ghe FROM GHE WHERE phong_id=? AND loai_ghe='COUPLE'", String.class, maPhong));
+    }
+
     public MonAn timSanPham(long maSo) {
         return timMatHang(
             "SELECT san_pham_id AS id, ten_san_pham AS ten, gia_ban, trang_thai FROM SAN_PHAM WHERE san_pham_id = ?",

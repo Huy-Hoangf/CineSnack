@@ -23,6 +23,7 @@
   const { taiHoanTien } = CineSnackQuanTri.hoanTien(nguCanh);
   const { taiHangThanhVien } = CineSnackQuanTri.hangThanhVien(nguCanh);
   const { taiNhatKy } = CineSnackQuanTri.nhatKy(nguCanh);
+  const { taiYeuCau, batDauTheoDoi } = CineSnackQuanTri.duyetInLai(nguCanh);
   layPhanTu("khu-quan-tri").addEventListener("click", (suKien) => {
     const chuyenTrangThai = suKien.target.closest("button[data-form-toggle]");
     if (!chuyenTrangThai) return;
@@ -34,6 +35,12 @@
   });
   const taiBaoCao = () => CineSnackBaoCao.taiBaoCao();
   const cacMucQuanTri = {
+    duyetinlai: {
+      title: "Duyệt in lại vé",
+      description: "Kiểm tra yêu cầu in lại của nhân viên và ghi nhận quyết định.",
+      adminOnly: true,
+      load: taiYeuCau,
+    },
     thanhvien: {title:"Hạng thành viên",description:"Cấu hình ngưỡng và ưu đãi cho đơn mới, giữ nguyên snapshot đơn đã mua.",adminOnly:true,load:taiHangThanhVien},
     nhatky: {
       title: "Nhật ký quản trị",
@@ -167,6 +174,7 @@
       .forEach((nutGiaoDien) => (nutGiaoDien.hidden = nguoiDung.role !== "NHAN_VIEN"));
     CineSnackDieuHuong.render(layPhanTu("dieu-huong-van-hanh"), nguoiDung.role, true);
     layPhanTu("khu-quan-tri").hidden = false;
+    if (laQuanTri()) batDauTheoDoi();
     const thamSoTruyVan = new URLSearchParams(location.search);
     const ma = thamSoTruyVan.get("code");
     if (ma && /^[A-Za-z0-9]{1,30}$/.test(ma)) {

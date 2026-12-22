@@ -62,6 +62,25 @@ public class DieuKhienSoatVe {
         String maYeuCau
     ) {}
 
+    @PostMapping("/reprint-request")
+    public com.cinesnack.booking.repository.KhoSoatVe.YeuCauInLai yeuCauInLai(
+        @Valid @RequestBody YeuCauIn yeuCau, Principal nguoiDung) {
+        return dichVu.yeuCauInLai(yeuCau.ma(), yeuCau.lyDo(), nguoiDung.getName());
+    }
+
+    @GetMapping("/reprint-requests")
+    public java.util.List<com.cinesnack.booking.repository.KhoSoatVe.YeuCauInLai> dsYeuCauInLai(Principal nguoiDung) {
+        return dichVu.dsYeuCauInLai(nguoiDung.getName());
+    }
+
+    public record QuyetDinh(@NotNull Boolean approved, @NotBlank @Size(max=500) String note) {}
+
+    @PostMapping("/reprint-requests/{id}/decision")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void quyetDinhInLai(@PathVariable long id, @Valid @RequestBody QuyetDinh yeuCau, Principal nguoiDung) {
+        dichVu.quyetDinhInLai(id, yeuCau.approved(), yeuCau.note(), nguoiDung.getName());
+    }
+
     @PostMapping("/issue")
     public DichVuSoatVe.KetQuaIn phatHanhVe(
         @Valid @RequestBody YeuCauIn yeuCau,

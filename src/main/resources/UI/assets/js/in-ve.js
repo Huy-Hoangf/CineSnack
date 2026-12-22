@@ -138,23 +138,25 @@ window.CineSnackIn = (() => {
   function nutInVe(ve, thucHien) {
     const nut = suKien(
       "button",
-      ve.some((ve) => ve.printed) ? "In lại vé từng ghế" : "In vé từng ghế",
+      ve.some((ve) => ve.status === "DA_THANH_TOAN" && !ve.printed) ? "In vé chưa in" : "Yêu cầu in lại vé",
       "nut phu",
     );
     let yeuCau;
     nut.type = "button";
     nut.addEventListener("click", () =>
       thucHien(nut, async () => {
-        const coTheIn = ve.filter((ve) => ve.status === "DA_THANH_TOAN");
-        if (!coTheIn.length) throw new Error("Không còn vé đủ điều kiện in.");
+        const veHopLe = ve.filter((ve) => ve.status === "DA_THANH_TOAN");
+        if (!veHopLe.length) throw new Error("Không còn vé đủ điều kiện in.");
+        const coTheIn = veHopLe.filter((ve) => !ve.printed);
+        if (!coTheIn.length) {
+          const thamSo = veHopLe.length === 1 ? "?reprint=" + encodeURIComponent(veHopLe[0].code) : "";
+          window.location.href = "theater.html" + thamSo;
+          return;
+        }
         if (!yeuCau) {
-          const lyDo = coTheIn.some((ve) => ve.printed)
-            ? window.prompt("Lý do in lại (mỗi mã vé chỉ được soát một lần):")
-            : null;
-          if (coTheIn.some((ve) => ve.printed) && !lyDo?.trim()) return;
           yeuCau = {
             codes: coTheIn.map((ve) => ve.code),
-            reason: lyDo?.trim() || null,
+            reason: null,
             requestId: taoMaYeuCau(),
           };
         }
@@ -168,7 +170,7 @@ window.CineSnackIn = (() => {
           ve.printed = true;
         });
         yeuCau = null;
-        nut.textContent = "In lại vé từng ghế";
+        nut.textContent = "Yêu cầu in lại vé";
         await inThe(
           ketQua.map((ketQua) => theVe(ketQua.ticket)),
           "CineSnack · Vé từng ghế",

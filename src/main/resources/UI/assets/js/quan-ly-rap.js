@@ -45,14 +45,13 @@
     busy: dangBan,
     action: hanhDong,
   };
-  const { stopCamera: dungCamera } = CineSnackRap.mayQuet(nguCanh);
   const ghe = CineSnackRap.ghe({
     ...nguCanh,
     taiPhong: () => phong.taiPhong(),
   });
   const phong = CineSnackRap.phong({ ...nguCanh, seats: ghe });
   const { taiPhong } = phong;
-  CineSnackRap.ve({ ...nguCanh, stopCamera: dungCamera });
+  const ve = CineSnackRap.ve(nguCanh);
   document
     .querySelectorAll("[data-close]")
     .forEach((nut) => nut.addEventListener("click", () => layPhanTu(nut.dataset.close).close()));
@@ -72,12 +71,16 @@
     layPhanTu("checkin-panel").hidden = !nhanVien;
     layPhanTu("ticket-modes").hidden = !nhanVien;
     layPhanTu("scan-panel").hidden = true;
+    layPhanTu("reprint-panel").hidden = false;
+    await ve.khoiTaoInLai(nhanVien);
     if (!nhanVien && location.hash === "#check-in") {
       history.replaceState(history.state, "", location.pathname + location.search);
     }
     CineSnackDieuHuong.attach(nguoiDung.role, nhanVien ? "ve" : "phong");
     layPhanTu("khu-quan-ly-rap").hidden = false;
     if (nhanVien) {
+      const maInLai = new URLSearchParams(location.search).get("reprint");
+      if (maInLai && /^[A-Za-z0-9]{1,30}$/.test(maInLai)) layPhanTu("issue-code").value = maInLai;
       layPhanTu("issue-code").focus({ preventScroll: true });
     } else {
       await CineSnackCauHinhRap.init();

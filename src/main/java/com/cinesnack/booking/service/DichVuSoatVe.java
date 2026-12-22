@@ -42,6 +42,39 @@ public class DichVuSoatVe {
         @com.fasterxml.jackson.annotation.JsonProperty("staffId") long maNhanVien
     ) {}
 
+    private LocalDateTime lucHienTai() {
+        return LocalDateTime.now(dongHo.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))).withNano(0);
+    }
+
+    @Transactional
+    public KhoSoatVe.YeuCauInLai yeuCauInLai(String ma, String lyDo, String thuDienTu) {
+        var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+        if (!"NHAN_VIEN".equals(nhanVien.vaiTro())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (lyDo == null || lyDo.isBlank() || lyDo.length() > 500)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần nhập lý do in lại (tối đa 500 ký tự).");
+        var yeuCau = khoDuLieu.taoYeuCauInLai(ma.trim(), nhanVien.maSo(), lyDo.trim(), lucHienTai());
+        if (yeuCau == null) throw new ResponseStatusException(HttpStatus.CONFLICT,
+            "Vé không đủ điều kiện in lại hoặc đã có yêu cầu đang chờ xử lý.");
+        return yeuCau;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<KhoSoatVe.YeuCauInLai> dsYeuCauInLai(String thuDienTu) {
+        var nguoi = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+        if (!nguoi.laNhanVien()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return khoDuLieu.dsYeuCauInLai("QUAN_TRI".equals(nguoi.vaiTro()) ? null : nguoi.maSo());
+    }
+
+    @Transactional
+    public void quyetDinhInLai(long id, boolean duyet, String ghiChu, String thuDienTu) {
+        var quanTri = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
+        if (!"QUAN_TRI".equals(quanTri.vaiTro())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (ghiChu == null || ghiChu.isBlank() || ghiChu.length() > 500)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần nhập lý do quyết định.");
+        if (!khoDuLieu.quyetDinhInLai(id, quanTri.maSo(), duyet, ghiChu.trim(), lucHienTai()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Yêu cầu đã xử lý hoặc vé không còn đủ điều kiện.");
+    }
+
     @Transactional
     public KetQuaIn phatHanhVe(String ma, String thuDienTu) {
         var nhanVien = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
@@ -104,7 +137,7 @@ public class DichVuSoatVe {
         ) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "Vé không hợp lệ, đã soát, đã hủy hoặc chưa thanh toán. In lại cần nhập lý do."
+                "Vé không hợp lệ, đã soát, đã hủy hoặc chưa thanh toán. In lại phải được Admin duyệt."
             );
         }
         return new KetQuaIn(

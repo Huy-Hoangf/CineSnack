@@ -7,16 +7,21 @@ public final class QuanLyPhong {
 
     private QuanLyPhong() {}
 
-    public static String maGheGhepCap(String ma) {
-        if (ma == null || !ma.matches("[A-Z](?:[1-9]|[12][0-9]|30)")) return null;
+    public static String maGheGhepCap(String ma, java.util.Set<String> cacGheCouple) {
+        if (ma == null || !ma.matches("[A-Z](?:[1-9]|[12][0-9]|30)") || !cacGheCouple.contains(ma)) return null;
         int cotGhe = Integer.parseInt(ma.substring(1));
-        return ma.substring(0, 1) + (cotGhe % 2 == 0 ? cotGhe - 1 : cotGhe + 1);
+        String hang = ma.substring(0, 1);
+        int dau = cotGhe, cuoi = cotGhe;
+        while (dau > 1 && cacGheCouple.contains(hang + (dau - 1))) dau--;
+        while (cuoi < 30 && cacGheCouple.contains(hang + (cuoi + 1))) cuoi++;
+        if ((cuoi - dau + 1) % 2 != 0) return null;
+        return hang + ((cotGhe - dau) % 2 == 0 ? cotGhe + 1 : cotGhe - 1);
     }
 
     // Hai vé phải cộng đúng giá cặp, kể cả khi giá lẻ một đồng.
     public static java.math.BigDecimal giaMotCho(String ma, String loai, java.math.BigDecimal gia,
         java.math.BigDecimal phuThu, java.math.BigDecimal giaCap) {
-        if ("COUPLE".equals(loai) && giaCap != null && maGheGhepCap(ma) != null) {
+        if ("COUPLE".equals(loai) && giaCap != null && ma != null && ma.matches("[A-Z](?:[1-9]|[12][0-9]|30)")) {
             var nua = giaCap.divide(java.math.BigDecimal.valueOf(2), 0, java.math.RoundingMode.DOWN);
             return Integer.parseInt(ma.substring(1)) % 2 == 1 ? nua : giaCap.subtract(nua);
         }

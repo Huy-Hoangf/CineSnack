@@ -89,6 +89,71 @@ public class KhoSoatVe {
         );
     }
 
+    public record YeuCauInLai(long id, String code, long staffId, LocalDateTime requestedAt,
+        String reason, String status) {}
+
+    // Dùng nhật ký hiện có để lưu yêu cầu, quyết định và lần sử dụng quyền in lại.
+    private java.util.List<YeuCauInLai> docYeuCauInLai(String dieuKien, Object... thamSo) {
+        return truyVan.query("""
+            SELECT TOP (100) r.nhat_ky_id,r.ma_doi_tuong,r.nguoi_thuc_hien_id,r.thuc_hien_luc,r.noi_dung,
+                COALESCE((SELECT TOP (1) d.hanh_dong FROM NHAT_KY_QUAN_TRI d
+                    WHERE d.loai_doi_tuong='QUYET_DINH_IN_LAI' AND d.ma_doi_tuong=CAST(r.nhat_ky_id AS VARCHAR(100))
+                    ORDER BY d.nhat_ky_id DESC),'CHO_DUYET') trang_thai
+            FROM NHAT_KY_QUAN_TRI r WHERE r.hanh_dong='YEU_CAU_IN_LAI' AND r.loai_doi_tuong='VE_IN_LAI'
+            """ + dieuKien + " ORDER BY r.nhat_ky_id DESC", (d,i) -> new YeuCauInLai(
+                d.getLong("nhat_ky_id"), d.getString("ma_doi_tuong"), d.getLong("nguoi_thuc_hien_id"),
+                d.getTimestamp("thuc_hien_luc").toLocalDateTime(), d.getString("noi_dung"), d.getString("trang_thai")), thamSo);
+    }
+
+    public java.util.List<YeuCauInLai> dsYeuCauInLai(Long nhanVien) {
+        return nhanVien == null ? docYeuCauInLai("") : docYeuCauInLai(" AND r.nguoi_thuc_hien_id=?", nhanVien);
+    }
+
+    private YeuCauInLai yeuCauGanNhat(String maVe) {
+        return docYeuCauInLai(" AND r.ma_doi_tuong=?", maVe.toUpperCase(java.util.Locale.ROOT))
+            .stream().findFirst().orElse(null);
+    }
+
+    private boolean khoaVeDaInHopLe(String maVe) {
+        khoaDonCuaVe(maVe);
+        return !truyVan.queryForList("""
+            SELECT ve_id FROM VE WITH (UPDLOCK,HOLDLOCK)
+            WHERE UPPER(ma_ve)=UPPER(?) AND trang_thai='DA_THANH_TOAN' AND in_ve_luc IS NOT NULL
+            AND EXISTS (SELECT 1 FROM HOA_DON_VE h JOIN DON_HANG d ON d.don_hang_id=h.don_hang_id
+                WHERE h.hoa_don_ve_id=VE.hoa_don_ve_id AND d.don_hang_id=VE.don_hang_id
+                AND h.trang_thai='DA_THANH_TOAN' AND d.trang_thai='DA_THANH_TOAN')
+            AND EXISTS (SELECT 1 FROM SUAT_CHIEU s WHERE s.suat_chieu_id=VE.suat_chieu_id
+                AND s.trang_thai IN ('SAP_CHIEU','DANG_CHIEU','DA_CHIEU'))
+            """, maVe).isEmpty();
+    }
+
+    public YeuCauInLai taoYeuCauInLai(String maVe, long nhanVien, String lyDo, LocalDateTime luc) {
+        if (!khoaVeDaInHopLe(maVe)) return null;
+        var cu = yeuCauGanNhat(maVe);
+        if (cu != null && java.util.List.of("CHO_DUYET", "DA_DUYET_IN_LAI").contains(cu.status()))
+            return cu.staffId() == nhanVien && cu.reason().equals(lyDo) ? cu : null;
+        new com.cinesnack.common.repository.KhoNhatKyQuanTri(truyVan).ghi(nhanVien, luc, "YEU_CAU_IN_LAI",
+            "VE_IN_LAI", maVe.toUpperCase(java.util.Locale.ROOT), lyDo);
+        return yeuCauGanNhat(maVe);
+    }
+
+    public boolean quyetDinhInLai(long id, long quanTri, boolean duyet, String ghiChu, LocalDateTime luc) {
+        var banDau = docYeuCauInLai(" AND r.nhat_ky_id=?", id).stream().findFirst().orElse(null);
+        if (banDau == null) return false;
+        // Cùng thứ tự khóa đơn rồi vé với thao tác soát/in.
+        boolean hopLe = khoaVeDaInHopLe(banDau.code());
+        if (duyet && !hopLe) return false;
+        var hienTai = yeuCauGanNhat(banDau.code());
+        if (hienTai == null || hienTai.id() != id || !"CHO_DUYET".equals(hienTai.status())) return false;
+        ghiQuyetDinh(id, quanTri, duyet ? "DA_DUYET_IN_LAI" : "TU_CHOI_IN_LAI", ghiChu, luc);
+        return true;
+    }
+
+    private void ghiQuyetDinh(long id, long nguoi, String hanhDong, String ghiChu, LocalDateTime luc) {
+        new com.cinesnack.common.repository.KhoNhatKyQuanTri(truyVan).ghi(nguoi, luc, hanhDong,
+            "QUYET_DINH_IN_LAI", Long.toString(id), ghiChu);
+    }
+
     // Called inside the service transaction. Serialize requests on the ticket before
     // checking the request key, so retries and two terminals cannot create duplicate history.
     public boolean ghiNhanYeuCauIn(
@@ -121,9 +186,13 @@ public class KhoSoatVe {
             (((Number) lichSu.get(0).get("nhan_vien_id")).longValue() != nhanVien ||
                 !java.util.Objects.equals(lichSu.get(0).get("ly_do"), lyDo))
         ) return false;
-        if (
-            !lapLai && cacVe.get(0).get("in_ve_luc") != null && (lyDo == null || lyDo.isBlank())
-        ) return false;
+        YeuCauInLai quyenInLai = null;
+        if (!lapLai && cacVe.get(0).get("in_ve_luc") != null) {
+            if (lyDo == null || lyDo.isBlank()) return false;
+            quyenInLai = yeuCauGanNhat(maVe);
+            if (quyenInLai == null || !"DA_DUYET_IN_LAI".equals(quyenInLai.status()) ||
+                quyenInLai.staffId() != nhanVien || !quyenInLai.reason().equals(lyDo)) return false;
+        }
         int soDong = truyVan.update(
             """
             UPDATE VE SET nhan_vien_in_id=CASE WHEN in_ve_luc IS NULL THEN ? ELSE nhan_vien_in_id END,
@@ -141,6 +210,7 @@ public class KhoSoatVe {
         );
         if (soDong != 1) return false;
         if (!lapLai) luuLichSuIn(maVe, nhanVien, luc, lyDo, maYeuCau);
+        if (quyenInLai != null) ghiQuyetDinh(quyenInLai.id(), nhanVien, "DA_IN_LAI", maYeuCau, luc);
         return true;
     }
 

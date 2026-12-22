@@ -173,6 +173,36 @@ class DichVuQuanLyPhongKiemThu {
     }
 
     @Test
+    void taoHangCoupleCoLoiDiHaiBen() {
+        var soDo = new QuanLyPhong.YeuCauSoDo(2, 6, null, java.util.List.of(
+            java.util.List.of("LOI_DI", "THUONG", "THUONG", "THUONG", "THUONG", "LOI_DI"),
+            java.util.List.of("LOI_DI", "COUPLE", "COUPLE", "COUPLE", "COUPLE", "LOI_DI")));
+        dichVu.taoSoDoGhe(1, soDo, "admin");
+        for (String ma : java.util.List.of("B2", "B3", "B4", "B5"))
+            verify(khoDuLieu).themGhe(1, ma, "COUPLE");
+        verify(khoDuLieu, never()).themGhe(1, "B1", "LOI_DI");
+        verify(khoDuLieu, never()).themGhe(1, "B6", "LOI_DI");
+    }
+
+    @Test
+    void khongGhepCoupleQuaLoiDi() {
+        var soDo = new QuanLyPhong.YeuCauSoDo(1, 5, null, java.util.List.of(
+            java.util.List.of("LOI_DI", "COUPLE", "LOI_DI", "COUPLE", "LOI_DI")));
+        assertThrows(ResponseStatusException.class, () -> dichVu.taoSoDoGhe(1, soDo, "admin"));
+        verify(khoDuLieu, never()).themGhe(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void suaCoupleLechCotPhaiDoiDungHaiGhe() {
+        var gheTrai = new QuanLyPhong.Ghe(2, "B2", "COUPLE", "HOAT_DONG");
+        var ghePhai = new QuanLyPhong.Ghe(3, "B3", "COUPLE", "HOAT_DONG");
+        when(khoDuLieu.timGhe(1, 2)).thenReturn(gheTrai);
+        when(khoDuLieu.dsGhe(1)).thenReturn(java.util.List.of(gheTrai, ghePhai));
+        dichVu.luuGhe(1, 2, new QuanLyPhong.YeuCauGhe("B2", "THUONG", "HOAT_DONG"), "admin");
+        verify(khoDuLieu).capNhatGhe(1, 3, new QuanLyPhong.YeuCauGhe("B3", "THUONG", "HOAT_DONG"));
+    }
+
+    @Test
     void tuChoiSoDoSaiTruocKhiGhi() {
         for (var hang : java.util.List.of(java.util.List.of("VIP", "COUPLE"),
             java.util.List.of("LOI_DI", "LOI_DI"), java.util.List.of("VIP"), java.util.List.of("VIP", "SAI"))) {
