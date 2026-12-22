@@ -15,12 +15,12 @@ import org.springframework.stereotype.Repository;
 public class KhoThanhToan {
 
     public record DoiSoatSePay(
-        String transactionId,
+        @com.fasterxml.jackson.annotation.JsonProperty("transactionId") String maGiaoDich,
         @com.fasterxml.jackson.annotation.JsonProperty("orderCode") String maDonHang,
         @com.fasterxml.jackson.annotation.JsonProperty("amount") BigDecimal soTien,
-        BigDecimal expectedAmount,
+        @com.fasterxml.jackson.annotation.JsonProperty("expectedAmount") BigDecimal soTienDuKien,
         @com.fasterxml.jackson.annotation.JsonProperty("reason") String lyDo,
-        OffsetDateTime receivedAt
+        @com.fasterxml.jackson.annotation.JsonProperty("receivedAt") OffsetDateTime nhanLuc
     ) {}
 
     public record LanGuiThu(
@@ -139,7 +139,7 @@ public class KhoThanhToan {
         long maSo,
         String ma,
         BigDecimal daNhan,
-        BigDecimal expected,
+        BigDecimal giaTriDuKien,
         String lyDo,
         LocalDateTime hienTai
     ) {
@@ -152,7 +152,7 @@ public class KhoThanhToan {
             maSo,
             ma,
             daNhan,
-            expected,
+            giaTriDuKien,
             lyDo,
             hienTai,
             maSo
@@ -163,7 +163,7 @@ public class KhoThanhToan {
         truyVan.update("DELETE FROM SEPAY_DOI_SOAT WHERE sepay_id=? AND ma_don_hang=?", maSo, ma);
     }
 
-    public List<DoiSoatSePay> layDoiSoatSePay(int trang, int kichThuoc, String search) {
+    public List<DoiSoatSePay> layDoiSoatSePay(int trang, int kichThuoc, String tuKhoaTim) {
         return truyVan.query(
             """
             SELECT sepay_id,ma_don_hang,so_tien_nhan,tong_tien_don,ly_do,nhan_luc
@@ -180,9 +180,9 @@ public class KhoThanhToan {
                     dong.getString("ly_do"),
                     TienIchSql.docThoiGian(dong, "nhan_luc").atOffset(ZoneOffset.ofHours(7))
                 ),
-            search,
-            search,
-            search,
+            tuKhoaTim,
+            tuKhoaTim,
+            tuKhoaTim,
             (long) trang * kichThuoc,
             kichThuoc
         );
@@ -248,7 +248,7 @@ public class KhoThanhToan {
             .orElse(null);
     }
 
-    public void ketThucGuiHoaDon(long attemptId, String trangThai, LocalDateTime hienTai) {
+    public void ketThucGuiHoaDon(long maLanGui, String trangThai, LocalDateTime hienTai) {
         truyVan.update(
             """
             UPDATE LICH_SU_GUI_HOA_DON SET trang_thai=?, cap_nhat_luc=?
@@ -256,13 +256,13 @@ public class KhoThanhToan {
             """,
             trangThai,
             hienTai,
-            attemptId
+            maLanGui
         );
     }
 
     public boolean danhDauQuaHanChoGui(
-        long attemptId,
-        LocalDateTime cutoff,
+        long maLanGui,
+        LocalDateTime mocGio,
         LocalDateTime hienTai
     ) {
         return (
@@ -272,8 +272,8 @@ public class KhoThanhToan {
                 WHERE lan_gui_id=? AND trang_thai='PENDING' AND cap_nhat_luc<=?
                 """,
                 hienTai,
-                attemptId,
-                cutoff
+                maLanGui,
+                mocGio
             ) == 1
         );
     }

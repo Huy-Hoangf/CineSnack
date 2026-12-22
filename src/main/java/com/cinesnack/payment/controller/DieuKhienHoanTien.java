@@ -43,6 +43,19 @@ public class DieuKhienHoanTien {
         return dichVu.chuanBi(maSo, nguoiDung.getName());
     }
 
+    @PostMapping("/{id}/confirm-cash")
+    public ChiTietYeuCau xacNhanTienMat(
+        @PathVariable("id") @Positive long maSo,
+        @Valid @RequestBody DichVuHoanTien.XacNhanTienMat yeuCau,
+        Principal nguoiDung
+    ) {
+        return dichVu.xacNhanTienMat(
+            maSo,
+            yeuCau,
+            nguoiDung.getName()
+        );
+    }
+
     @PostMapping("/{id}/confirm")
     public ChiTietYeuCau xacNhan(
         @PathVariable("id") @Positive long maSo,

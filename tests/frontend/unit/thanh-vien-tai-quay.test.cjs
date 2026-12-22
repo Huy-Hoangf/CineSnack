@@ -27,10 +27,10 @@ kiemThu("Tra cứu thành viên tại quầy loại phản hồi cũ, gửi ID �
     }) },
   });
   nguCanh.window = nguCanh;
-  for (const tep of ["checkout-member.js", "checkout-payment.js"])
+  for (const tep of ["thanh-toan-thanh-vien.js", "xu-ly-thanh-toan.js"])
     vm.runInContext(fs.readFileSync(path.join(__dirname,
       "../../../src/main/resources/UI/assets/js/checkout", tep), "utf8"), nguCanh);
-  const checkout = nguCanh.CineSnackCheckout;
+  const checkout = nguCanh.CineSnackThanhToan;
   loai.value = "vang-lai";
   checkout.ganThanhVienTaiQuay({
     trangThai, gio: {}, nut, oEmail, uuDai: {

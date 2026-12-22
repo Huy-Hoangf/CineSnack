@@ -17,15 +17,17 @@ public class DichVuQuanLyPhong {
     private final KhoQuanLyPhong khoDuLieu;
     private final DichVuNguoiDung dichVuNguoiDung;
     private final Clock dongHo;
+    private final DichVuHuySuat huySuat;
 
     public DichVuQuanLyPhong(
         KhoQuanLyPhong khoDuLieu,
         DichVuNguoiDung dichVuNguoiDung,
-        Clock dongHo
+        DichVuHuySuat huySuat, Clock dongHo
     ) {
         this.khoDuLieu = khoDuLieu;
         this.dichVuNguoiDung = dichVuNguoiDung;
         this.dongHo = dongHo;
+        this.huySuat = huySuat;
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +56,7 @@ public class DichVuQuanLyPhong {
         yeuCauQuanTri(thuDienTu);
         if (maSo == null) return khoDuLieu.themPhong(yeuCau);
         Phong cu = yeuCauPhong(maSo);
+        if (khoDuLieu.dangSuCo(maSo)) throw loiXungDot("Hãy khôi phục phòng sau sự cố trước khi sửa.");
         if (
             !cu.loai().equalsIgnoreCase(yeuCau.loai().trim()) &&
             khoDuLieu.coSuatChieuSapToi(maSo, hienTai())
@@ -75,6 +78,7 @@ public class DichVuQuanLyPhong {
     public void xoaPhong(long maSo, String thuDienTu) {
         yeuCauQuanTri(thuDienTu);
         yeuCauPhong(maSo);
+        if (khoDuLieu.dangSuCo(maSo)) throw loiXungDot("Phòng đang xử lý sự cố.");
         if (khoDuLieu.coSuatChieuSapToi(maSo, hienTai())) throw loiXungDot(
             "Phòng còn lịch chiếu chưa kết thúc; chưa thể xóa."
         );
@@ -101,10 +105,10 @@ public class DichVuQuanLyPhong {
         if (khoDuLieu.demGhe(phong) > 0) throw loiXungDot(
             "Phòng đã có sơ đồ ghế; hãy sửa từng ghế để giữ nguyên dữ liệu."
         );
-        if (khoDuLieu.coSuatChieuSapToi(phong, hienTai())) throw loiXungDot(
-            "Phòng còn lịch chiếu; chưa thể thiết lập lại ghế."
+        if (khoDuLieu.phongCoVe(phong) || khoDuLieu.coSuatChieuSapToi(phong, hienTai())) throw loiXungDot(
+            "Phòng có lịch sử vé hoặc còn lịch chiếu, chưa thể thiết lập lại ghế."
         );
-        var soDo = yeuCau.layout();
+        var soDo = yeuCau.soDo();
         if (soDo == null) {
             soDo = java.util.Collections.nCopies(yeuCau.cacDong(),
                 java.util.Collections.nCopies(yeuCau.soCot(), yeuCau.loai()));
@@ -171,21 +175,21 @@ public class DichVuQuanLyPhong {
         if (!ghe.ma().equals(yeuCau.ma())) {
             throw loiXungDot("Giữ nguyên mã ghế khi thiết lập hoặc thay đổi cặp Couple.");
         }
-        String partnerCode = QuanLyPhong.maGheGhepCap(ghe.ma());
-        Ghe partner = khoDuLieu
+        String maGheCungCap = QuanLyPhong.maGheGhepCap(ghe.ma());
+        Ghe gheCungCap = khoDuLieu
             .dsGhe(phong)
             .stream()
-            .filter(other -> other.ma().equals(partnerCode))
+            .filter(other -> other.ma().equals(maGheCungCap))
             .findFirst()
             .orElse(null);
-        if (partner == null) throw loiXungDot("Cần có ghế liền kề để tạo cặp Couple.");
+        if (gheCungCap == null) throw loiXungDot("Cần có ghế liền kề để tạo cặp Couple.");
         if (
             ghe.loai().equals(yeuCau.loai()) &&
             ghe.trangThai().equals(yeuCau.trangThai()) &&
-            partner.loai().equals(yeuCau.loai()) &&
-            partner.trangThai().equals(yeuCau.trangThai())
+            gheCungCap.loai().equals(yeuCau.loai()) &&
+            gheCungCap.trangThai().equals(yeuCau.trangThai())
         ) return ghe;
-        if (khoDuLieu.gheCoVe(ghe.maSo()) || khoDuLieu.gheCoVe(partner.maSo())) {
+        if (khoDuLieu.gheCoVe(ghe.maSo()) || khoDuLieu.gheCoVe(gheCungCap.maSo())) {
             throw loiXungDot("Cặp ghế có lịch sử vé; không thể thay đổi.");
         }
         if (khoDuLieu.coSuatChieuSapToi(phong, hienTai())) {
@@ -194,19 +198,75 @@ public class DichVuQuanLyPhong {
         khoDuLieu.capNhatGhe(phong, ghe.maSo(), yeuCau);
         khoDuLieu.capNhatGhe(
             phong,
-            partner.maSo(),
-            new YeuCauGhe(partner.ma(), yeuCau.loai(), yeuCau.trangThai())
+            gheCungCap.maSo(),
+            new YeuCauGhe(gheCungCap.ma(), yeuCau.loai(), yeuCau.trangThai())
         );
         return new Ghe(ghe.maSo(), yeuCau.ma(), yeuCau.loai(), yeuCau.trangThai());
     }
 
-    private void yeuCauQuanTri(String thuDienTu) {
+    public record KetQua(long maSuat, boolean thanhCong, String thongBao) {}
+    public record SuCo(boolean tamNgung, List<Long> quaGio, List<com.cinesnack.catalog.repository.KhoHuySuat.XemTruoc> cacSuat) {}
+
+    @Transactional(readOnly = true)
+    public SuCo xemSuCo(long phong, String taiKhoan) {
+        yeuCauQuanTri(taiKhoan);
+        var luc = hienTai();
+        boolean ngung = khoDuLieu.dangSuCo(phong);
+        return new SuCo(ngung, ngung ? khoDuLieu.suatQuaGioCoVe(phong, luc) : List.of(),
+            khoDuLieu.suatAnhHuong(phong, luc).stream()
+            .map(ma -> huySuat.xemTruoc(ma, taiKhoan)).toList());
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void tamNgung(long phong, String lyDo, boolean xacNhan, String taiKhoan) {
+        long nguoi = yeuCauQuanTri(taiKhoan);
+        if (!xacNhan || lyDo == null || lyDo.isBlank() || lyDo.length() > 500)
+            throw loiXungDot("Cần lý do và xác nhận tạm ngừng.");
+        var cu = yeuCauPhong(phong);
+        if (khoDuLieu.dangSuCo(phong)) return;
+        if (!"HOAT_DONG".equals(cu.trangThai())) throw loiXungDot("Phòng không hoạt động.");
+        khoDuLieu.doiTrangThai(phong, nguoi, hienTai(), true, lyDo.strip());
+    }
+
+    @Transactional
+    public void moLai(long phong, boolean xacNhan, List<Long> daDoiChieu, String taiKhoan) {
+        long nguoi = yeuCauQuanTri(taiKhoan);
+        var cu = yeuCauPhong(phong);
+        if (!xacNhan || !"NGUNG_HOAT_DONG".equals(cu.trangThai()) || !khoDuLieu.dangSuCo(phong))
+            throw loiXungDot("Cần xác nhận phòng gặp sự cố đã đủ điều kiện phục vụ.");
+        var luc = hienTai();
+        if (khoDuLieu.coSuatDangChieu(phong, luc))
+            throw loiXungDot("Có suất đang trong giờ chiếu. Cần đối chiếu và xử lý trước khi mở lại phòng.");
+        var quaGio = khoDuLieu.suatQuaGioCoVe(phong, luc);
+        if (!quaGio.equals(daDoiChieu))
+            throw loiXungDot("Cần đối chiếu các suất đã hết giờ trong thời gian tạm ngừng trước khi mở lại.");
+        khoDuLieu.doiTrangThai(phong, nguoi, luc, false, "Đã xác nhận đủ điều kiện phục vụ" +
+            (quaGio.isEmpty() ? "" : ". Đã đối chiếu thủ công " + quaGio.size() + " suất quá giờ có vé."));
+    }
+
+    public List<KetQua> dungCacSuat(long phong, List<Long> cacSuat, String lyDo, String taiKhoan) {
+        yeuCauQuanTri(taiKhoan);
+        return cacSuat.stream().distinct().map(ma -> {
+            try {
+                huySuat.dungTrongPhong(phong, ma, lyDo, taiKhoan);
+                return new KetQua(ma, true, "Đã hủy");
+            } catch (ResponseStatusException loi) {
+                return new KetQua(ma, false, loi.getReason());
+            } catch (RuntimeException loi) {
+                return new KetQua(ma, false, "Chưa hoàn tất. Kiểm tra lại suất trước khi thử lại.");
+            }
+        }).toList();
+    }
+
+    private long yeuCauQuanTri(String thuDienTu) {
+        var nguoi = dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu);
         if (
-            !"QUAN_TRI".equals(dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu).vaiTro())
+            !"QUAN_TRI".equals(nguoi.vaiTro())
         ) throw new ResponseStatusException(
             HttpStatus.FORBIDDEN,
             "Chỉ quản trị được quản lý phòng và ghế."
         );
+        return nguoi.maSo();
     }
 
     private Phong yeuCauPhong(long maSo) {

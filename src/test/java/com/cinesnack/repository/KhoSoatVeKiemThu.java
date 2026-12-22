@@ -13,6 +13,12 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class KhoSoatVeKiemThu {
 
     JdbcTemplate truyVan;
+
+    @Test
+    void camSoatVePhongTamNgung() {
+        truyVan.update("UPDATE PHONG_CHIEU SET trang_thai='NGUNG_HOAT_DONG'");
+        assertEquals(0, khoDuLieu.kiemVe("VEabc123", 7, batDau, null));
+    }
     KhoSoatVe khoDuLieu;
     final LocalDateTime batDau = LocalDateTime.of(2026, 11, 3, 19, 0);
 
@@ -32,7 +38,11 @@ class KhoSoatVeKiemThu {
             "CREATE TABLE HOA_DON_VE(hoa_don_ve_id BIGINT PRIMARY KEY,don_hang_id BIGINT,trang_thai VARCHAR(20))"
         );
         truyVan.execute(
-            "CREATE TABLE SUAT_CHIEU(suat_chieu_id BIGINT PRIMARY KEY,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,trang_thai VARCHAR(20))"
+            "CREATE TABLE PHONG_CHIEU(phong_id BIGINT PRIMARY KEY,trang_thai VARCHAR(20))"
+        );
+        truyVan.update("INSERT INTO PHONG_CHIEU VALUES(1,'HOAT_DONG')");
+        truyVan.execute(
+            "CREATE TABLE SUAT_CHIEU(phong_id BIGINT,suat_chieu_id BIGINT PRIMARY KEY,bat_dau TIMESTAMP,ket_thuc TIMESTAMP,trang_thai VARCHAR(20))"
         );
         truyVan.execute(
             "CREATE TABLE VE(ve_id BIGINT PRIMARY KEY,ma_ve VARCHAR(30),hoa_don_ve_id BIGINT,don_hang_id BIGINT,suat_chieu_id BIGINT,trang_thai VARCHAR(20),soat_ve_luc TIMESTAMP,nhan_vien_soat_id BIGINT,in_ve_luc TIMESTAMP,nhan_vien_in_id BIGINT)"
@@ -40,7 +50,7 @@ class KhoSoatVeKiemThu {
         truyVan.update("INSERT INTO DON_HANG VALUES(1,'DA_THANH_TOAN')");
         truyVan.update("INSERT INTO HOA_DON_VE VALUES(1,1,'DA_THANH_TOAN')");
         truyVan.update(
-            "INSERT INTO SUAT_CHIEU VALUES(1,?,?,'SAP_CHIEU')",
+            "INSERT INTO SUAT_CHIEU VALUES(1,1,?,?,'SAP_CHIEU')",
             batDau,
             batDau.plusHours(2)
         );

@@ -334,15 +334,18 @@ kiemThu("Admin tạo sơ đồ hỗn hợp có lối đi và ghế đôi", async
   });
   await m.dangNhap(trang, "admin@example.test", "theater.html");
   await trang.getByRole("button", { name: "Sơ đồ ghế", exact: true }).click();
-  const form = trang.locator("#seat-setup");
+  const form = trang.locator("#thiet-lap-ghe");
   await form.locator("[name=rows]").fill("2");
   await form.locator("[name=columns]").fill("4");
   const loai = form.locator("[name=type]");
   await loai.selectOption("VIP");
-  await trang.getByLabel("Áp dụng cho hàng B", { exact: true }).click();
+  await trang.getByTitle("Chọn cả hàng B").click();
+  await trang.getByText("Áp dụng loại ghế", {exact:true}).click();
+  await trang.getByLabel("Tô trực tiếp").check();
+  trang.once("dialog", hop => hop.accept());
   await loai.selectOption("COUPLE");
   await trang.getByTitle("B4 · VIP").click();
-  kiemTra.equal(await trang.locator("#seat-map .couple").count(), 2);
+  kiemTra.equal(await trang.locator("#so-do-ghe .couple").count(), 2);
   await trang.setViewportSize({ width: 390, height: 844 });
   await loai.selectOption("LOI_DI");
   await trang.getByTitle("A2 · Thường").click();
@@ -351,4 +354,88 @@ kiemThu("Admin tạo sơ đồ hỗn hợp có lối đi và ghế đôi", async
     ["THUONG", "LOI_DI", "THUONG", "THUONG"], ["VIP", "VIP", "COUPLE", "COUPLE"],
   ] });
   kiemTra.deepEqual(m.loi, []);
+});
+
+kiemThu("Sự cố phòng chỉ gửi một lần, phân biệt lỗi và đơn trùng", async t => {
+  const m = await chuanBi(t), trang = await m.trangMoi();
+  await routeSettings(trang);
+  let soLan = 0;
+  await trang.route("**/rooms/1/incident", r => {
+    if (r.request().method() === "POST") {
+      soLan++;
+      kiemTra.deepEqual(r.request().postDataJSON().cacSuat, [1,2]);
+      return r.fulfill({json:[{maSuat:1,thanhCong:true,thongBao:"Đã hủy"},{maSuat:2,thanhCong:false,thongBao:"Có đơn mới"}]});
+    }
+    return r.fulfill({json:{tamNgung:false,cacSuat:[1,2].map(showtimeId => ({
+      showtimeId, tenPhim:"Phim " + showtimeId, startsAt:"2030-01-01T10:00:00+07:00", checkedTickets:1,
+      paidTickets:0,heldTickets:0,donLienQuan:[{maDonHang:"DH1",daThu:90000,giaGoc:100000,ve:40000,bap:20000,soSuat:2}]
+    }))}});
+  });
+  await m.dangNhap(trang,"admin@example.test","theater.html");
+  await trang.getByText("Tạm ngừng khẩn cấp",{exact:true}).first().click();
+  const hop = trang.getByRole("dialog");
+  await hop.getByLabel("Chọn tất cả suất").check();
+  await hop.getByText(/2 suất · 2 vé · 1 đơn/).waitFor();
+  await hop.getByLabel("Lý do tạm ngừng").fill("Mất điện");
+  await hop.getByLabel(/Xác nhận ngừng/).check();
+  await hop.getByText("Xác nhận xử lý").click();
+  await hop.getByText(/Chưa hủy · Có đơn mới/).waitFor();
+  kiemTra.equal(soLan,1);
+  kiemTra.deepEqual(m.loi,[]);
+});
+
+kiemThu("Kéo quét tự do, tô chữ nhật ngược và hoàn tác", async t => {
+  const m = await chuanBi(t), trang = await m.trangMoi();
+  await routeSettings(trang);
+  await m.dangNhap(trang,"admin@example.test","theater.html");
+  await trang.getByRole("button",{name:"Sơ đồ ghế",exact:true}).first().click();
+  const mau = trang.locator("#thiet-lap-ghe");
+  await mau.locator("[name=rows]").fill("3");
+  await mau.locator("[name=columns]").fill("4");
+  await mau.locator("[name=type]").selectOption("VIP");
+  await trang.locator("#so-do-ghe").scrollIntoViewIfNeeded();
+  const keo = async (...cacO) => {
+    for (const [i,o] of cacO.entries()) {
+      const viTri = await trang.locator('[data-vi-tri="' + o + '"]').boundingBox();
+      await trang.mouse.move(viTri.x + 18,viTri.y + 18,{steps:5});
+      if (!i) await trang.mouse.down();
+    }
+    await trang.mouse.move(1,1);
+    await trang.mouse.up();
+  };
+  await keo("0:0","0:3","0:0");
+  kiemTra.equal(await trang.locator("#so-do-ghe [aria-pressed=true]").count(),4);
+  await trang.getByText("Bỏ chọn",{exact:true}).click();
+  await trang.getByLabel("Tô trực tiếp").check();
+  await trang.getByLabel("Kiểu kéo").selectOption("vung");
+  await keo("2:3","0:1");
+  kiemTra.equal(await trang.locator("#so-do-ghe .vip").count(),9);
+  await trang.getByText("Hoàn tác",{exact:true}).click();
+  kiemTra.equal(await trang.locator("#so-do-ghe .vip").count(),0);
+  kiemTra.deepEqual(m.loi,[]);
+});
+
+kiemThu("Mở lại phòng cần xác nhận riêng suất có vé đã hết giờ", async t => {
+  const m = await chuanBi(t), trang = await m.trangMoi();
+  await routeSettings(trang);
+  await trang.route("**/rooms/management?*", r => r.fulfill({json:[
+    {id:1, name:"Phòng 1", type:"2D", status:"NGUNG_HOAT_DONG", seatCount:4}
+  ]}));
+  await trang.route("**/rooms/1/incident", r => r.fulfill({json:{tamNgung:true,cacSuat:[],quaGio:[7]}}));
+  let duLieu;
+  await trang.route("**/rooms/1/incident/restore", r => {
+    duLieu = r.request().postDataJSON();
+    return r.fulfill({status:204});
+  });
+  await m.dangNhap(trang,"admin@example.test","theater.html");
+  await trang.getByRole("button",{name:"Xử lý sự cố"}).click();
+  const hop = trang.getByRole("dialog");
+  await hop.getByLabel(/Phòng đã đủ/).check();
+  await hop.getByText("Mở lại phòng",{exact:true}).click();
+  kiemTra.equal(duLieu,undefined);
+  await hop.getByLabel(/Tôi đã đối chiếu/).check();
+  await hop.getByText("Mở lại phòng",{exact:true}).click();
+  await hop.getByText("Đã mở lại phòng.").waitFor();
+  kiemTra.deepEqual(duLieu,{xacNhan:true,daDoiChieu:[7]});
+  kiemTra.deepEqual(m.loi,[]);
 });

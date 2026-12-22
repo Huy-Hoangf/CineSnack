@@ -1,0 +1,189 @@
+.ops #baocao-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+.khoang-bao-cao {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+}
+.ops #baocao-result {
+  display: block;
+}
+#doanh-thu-sap-toi h3 {
+  min-height: 44px;
+  padding-block: 10px;
+}
+#trang-thai-thu-sap-toi {
+  margin-block: 8px 0;
+  overflow-wrap: anywhere;
+}
+.bang-doanh-thu-sap-toi {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.bang-doanh-thu-sap-toi th:last-child,
+.bang-doanh-thu-sap-toi td:last-child {
+  text-align: right;
+}
+.tom-tat-bao-cao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.ops #baocao-result .tom-tat-bao-cao article {
+  grid-column: auto;
+  margin: 0;
+}
+.ops #baocao-result .tom-tat-bao-cao article:first-child {
+  grid-column: 1 / -1;
+}
+.chu-giai-bao-cao {
+  display: flex;
+  gap: 20px;
+}
+.chu-giai-bao-cao .tickets {
+  color: var(--mau-thuong-hieu);
+}
+.chu-giai-bao-cao .snacks {
+  color: #805b1d;
+}
+.tom-tat-bao-cao strong {
+  overflow-wrap: anywhere;
+}
+.cuon-bieu-do {
+  overflow-x: auto;
+  padding: 4px;
+}
+.bieu-do-bao-cao {
+  display: flex;
+  gap: 12px;
+  min-width: 100%;
+  width: max-content;
+}
+.ngay-bieu-do {
+  flex: 1 0 48px;
+  text-align: center;
+}
+.cot-bao-cao {
+  height: 220px;
+  width: 44px;
+  display: inline-flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--vien-dieu-khien);
+  background: #f4eee5;
+  cursor: pointer;
+}
+.cot-bao-cao[aria-pressed="true"] {
+  outline: 2px solid var(--mau-chu);
+  outline-offset: 2px;
+}
+.phan-doanh-thu {
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+}
+.phan-doanh-thu.tickets,
+.co-cau-doanh-thu .tickets {
+  background: var(--mau-thuong-hieu);
+}
+.phan-doanh-thu.snacks,
+.co-cau-doanh-thu {
+  background: #ac7d30;
+}
+.ngay-bieu-do small {
+  display: block;
+  margin-top: 8px;
+}
+.co-cau-doanh-thu {
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-block: 16px;
+}
+.co-cau-doanh-thu span {
+  display: block;
+  height: 100%;
+}
+.chi-tiet-ngay {
+  min-height: 3em;
+  margin-top: 16px;
+}
+.bang-bao-cao {
+  font-variant-numeric: tabular-nums;
+}
+.bang-bao-cao td:not(:first-child) {
+  text-align: right;
+}
+@media (max-width: 700px) {
+  .ops #baocao-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops #baocao-form button[type="submit"] {
+    grid-column: 1 / -1;
+  }
+  .tom-tat-bao-cao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tom-tat-bao-cao article:first-child {
+    grid-column: 1 / -1 !important;
+  }
+  .bang-bao-cao td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--mau-chu-phu);
+  }
+  .bang-bao-cao td:not(:first-child) {
+    text-align: left;
+  }
+}
+
+/* BAT DAU BO CUC 7 CHI SO DOANH THU */
+
+html body .tom-tat-bao-cao {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box;
+}
+
+html body .tom-tat-bao-cao > * {
+    grid-area: auto !important;
+    grid-column: auto / span 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 90px;
+    margin: 0 !important;
+    padding: 16px;
+    box-sizing: border-box !important;
+}
+
+html body .tom-tat-bao-cao > :nth-child(n+5) {
+    grid-column: auto / span 4 !important;
+}
+
+@media (max-width: 1000px) {
+    html body .tom-tat-bao-cao > :nth-child(n) {
+        grid-column: auto / span 6 !important;
+    }
+
+    html body .tom-tat-bao-cao > :last-child {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+@media (max-width: 600px) {
+    html body .tom-tat-bao-cao > :nth-child(n) {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* KET THUC BO CUC 7 CHI SO DOANH THU */

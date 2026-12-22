@@ -93,8 +93,8 @@ public class DichVuChinhSachRap {
     // Called only when an administrator explicitly saves a POLICY show; the show snapshots these values.
     public ChinhSachRap.GiaSuatChieu giaChoSuatChieu(long maPhong, OffsetDateTime batDau) {
         var p = yeuCauBangGia(maPhong);
-        var day = batDau.atZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh")).getDayOfWeek();
-        boolean cuoiTuan = day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
+        var thuTrongTuan = batDau.atZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh")).getDayOfWeek();
+        boolean cuoiTuan = thuTrongTuan == DayOfWeek.SATURDAY || thuTrongTuan == DayOfWeek.SUNDAY;
         var vip = cuoiTuan ? p.giaVipCuoiTuan() : p.giaVipTrongTuan();
         var cap = cuoiTuan ? p.giaCoupleCuoiTuan() : p.giaCoupleTrongTuan();
         return new ChinhSachRap.GiaSuatChieu(

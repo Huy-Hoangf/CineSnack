@@ -12,23 +12,45 @@ public class KhoHuySuat {
 
     public record YeuCauHoanTien(
         @com.fasterxml.jackson.annotation.JsonProperty("orderCode") String maDonHang,
-        BigDecimal maximumAmount,
-        boolean manualReview,
+        @com.fasterxml.jackson.annotation.JsonProperty("maximumAmount") BigDecimal mucToiDa,
+        @com.fasterxml.jackson.annotation.JsonProperty("manualReview") boolean duyetThuCong,
         @com.fasterxml.jackson.annotation.JsonProperty("status") String trangThai
     ) {}
 
+    public record DonLienQuan(long maDon, String maDonHang, BigDecimal daThu, BigDecimal giaGoc,
+                            BigDecimal ve, BigDecimal bap, int soSuat) {}
+
+    private List<DonLienQuan> donLienQuan(long maSuat) {
+        return truyVan.query("""
+            SELECT d.don_hang_id,d.ma_don_hang,
+              COALESCE((SELECT SUM(t.so_tien) FROM THANH_TOAN t WHERE t.don_hang_id=d.don_hang_id
+                AND t.trang_thai='THANH_CONG'),0), d.tong_tien+d.tien_giam,
+              SUM(v.don_gia),
+              COALESCE((SELECT SUM(c.don_gia*c.so_luong) FROM CHI_TIET_HOA_DON_BONG_NUOC c
+                WHERE c.don_hang_id=d.don_hang_id AND c.trang_thai_phuc_vu='CHO_NHAN' AND c.nhan_luc IS NULL),0),
+              (SELECT COUNT(DISTINCT z.suat_chieu_id) FROM VE z JOIN SUAT_CHIEU s ON s.suat_chieu_id=z.suat_chieu_id
+                WHERE z.don_hang_id=d.don_hang_id AND z.trang_thai<>'HUY' AND s.trang_thai<>'HUY')
+            FROM DON_HANG d JOIN VE v ON v.don_hang_id=d.don_hang_id
+            WHERE v.suat_chieu_id=? AND v.trang_thai IN ('DA_THANH_TOAN','DA_SOAT','CHO_THANH_TOAN')
+              AND d.trang_thai IN ('DA_THANH_TOAN','CHO_THANH_TOAN')
+            GROUP BY d.don_hang_id,d.ma_don_hang,d.tong_tien,d.tien_giam
+            """, (r,i) -> new DonLienQuan(r.getLong(1),r.getString(2),r.getBigDecimal(3),
+                r.getBigDecimal(4),r.getBigDecimal(5),r.getBigDecimal(6),r.getInt(7)), maSuat);
+    }
+
     public record XemTruoc(
-        long showtimeId,
+        @com.fasterxml.jackson.annotation.JsonProperty("showtimeId") long maSuatChieu, List<DonLienQuan> donLienQuan,
+        LocalDateTime ketThuc, String tenPhim, String tenPhong,
         @com.fasterxml.jackson.annotation.JsonProperty("startsAt") LocalDateTime batDau,
         @com.fasterxml.jackson.annotation.JsonProperty("status") String trangThai,
-        boolean cancellationRecorded,
-        long paidOrders,
-        long heldTickets,
-        long paidTickets,
-        long checkedTickets,
+        @com.fasterxml.jackson.annotation.JsonProperty("cancellationRecorded") boolean daGhiNhanHuy,
+        @com.fasterxml.jackson.annotation.JsonProperty("paidOrders") long donDaTra,
+        @com.fasterxml.jackson.annotation.JsonProperty("heldTickets") long veDangGiu,
+        @com.fasterxml.jackson.annotation.JsonProperty("paidTickets") long veDaTra,
+        @com.fasterxml.jackson.annotation.JsonProperty("checkedTickets") long veDaSoat,
         @com.fasterxml.jackson.annotation.JsonProperty("paidAmount") BigDecimal soTienDaThu,
-        long snackQuantity,
-        List<YeuCauHoanTien> refunds
+        @com.fasterxml.jackson.annotation.JsonProperty("snackQuantity") long soPhanBapNuoc,
+        @com.fasterxml.jackson.annotation.JsonProperty("refunds") List<YeuCauHoanTien> yeuCauHoan
     ) {}
 
     private final JdbcTemplate truyVan;
@@ -47,6 +69,18 @@ public class KhoHuySuat {
             String.class,
             maSuat
         );
+    }
+
+    public boolean khoaPhongDangNgung(long phong) {
+        return !truyVan.queryForList("""
+            SELECT phong_id FROM PHONG_CHIEU WITH (HOLDLOCK)
+            WHERE phong_id=? AND trang_thai='NGUNG_HOAT_DONG'
+            """, Long.class, phong).isEmpty();
+    }
+
+    public boolean thuocPhong(long suat, long phong) {
+        return !truyVan.queryForList("SELECT suat_chieu_id FROM SUAT_CHIEU WHERE suat_chieu_id=? AND phong_id=?",
+            Long.class, suat, phong).isEmpty();
     }
 
     public boolean khoaSuat(long maSuat) {
@@ -81,12 +115,13 @@ public class KhoHuySuat {
     public XemTruoc xemTruoc(long maSuat) {
         var cacSuat = truyVan.query(
             """
-            SELECT s.bat_dau,s.trang_thai,
+            SELECT s.bat_dau,s.trang_thai,s.ket_thuc,p.ten_phim,r.ten_phong,
               (SELECT COUNT(*) FROM HUY_SUAT_CHIEU h WHERE h.suat_chieu_id=s.suat_chieu_id) da_huy,
               (SELECT COUNT(*) FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.trang_thai='CHO_THANH_TOAN') ve_giu,
-              (SELECT COUNT(*) FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.trang_thai='DA_THANH_TOAN') ve_tra,
+              (SELECT COUNT(*) FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.trang_thai IN ('DA_THANH_TOAN','DA_SOAT')) ve_tra,
               (SELECT COUNT(*) FROM VE v WHERE v.suat_chieu_id=s.suat_chieu_id AND v.trang_thai='DA_SOAT') ve_soat
-            FROM SUAT_CHIEU s WHERE suat_chieu_id=?
+            FROM SUAT_CHIEU s JOIN PHIM p ON p.phim_id=s.phim_id
+            JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id WHERE s.suat_chieu_id=?
             """,
             (r, i) -> new Object[] {
                 TienIchSql.docThoiGian(r, "bat_dau"),
@@ -94,7 +129,7 @@ public class KhoHuySuat {
                 r.getLong("da_huy"),
                 r.getLong("ve_giu"),
                 r.getLong("ve_tra"),
-                r.getLong("ve_soat"),
+                r.getLong("ve_soat"), TienIchSql.docThoiGian(r,"ket_thuc"), r.getString("ten_phim"), r.getString("ten_phong"),
             },
             maSuat
         );
@@ -112,8 +147,8 @@ public class KhoHuySuat {
             maSuat
         );
         return new XemTruoc(
-            maSuat,
-            (LocalDateTime) dong[0],
+            maSuat, donLienQuan(maSuat),
+            (LocalDateTime) dong[6], (String) dong[7], (String) dong[8], (LocalDateTime) dong[0],
             (String) dong[1],
             (long) dong[2] > 0,
             ((Number) tong.get("so_don")).longValue(),
@@ -145,8 +180,12 @@ public class KhoHuySuat {
             SELECT COUNT(*) FROM CHI_TIET_HOA_DON_BONG_NUOC c
             WHERE (c.trang_thai_phuc_vu='DA_NHAN' OR c.nhan_luc IS NOT NULL)
               AND EXISTS (SELECT 1 FROM VE v WHERE v.don_hang_id=c.don_hang_id
-                AND v.suat_chieu_id=? AND v.trang_thai='DA_THANH_TOAN')
+                AND v.suat_chieu_id=? AND v.trang_thai IN ('DA_THANH_TOAN','DA_SOAT'))
             """, Long.class, maSuat) > 0;
+    }
+
+    public void canDoiChieu(long ma) {
+        truyVan.update("UPDATE YEU_CAU_HOAN_TIEN SET can_duyet_thu_cong=1 WHERE yeu_cau_id=? AND chuan_bi_luc IS NULL", ma);
     }
 
     public List<Long> maHoanToanBo(long maSuat) {
@@ -172,7 +211,7 @@ public class KhoHuySuat {
         );
     }
 
-    public void ghiNhanHuy(long maSuat, long quanTri, String lyDo, LocalDateTime luc) {
+    public void ghiNhanHuy(long maSuat, long quanTri, String lyDo, LocalDateTime luc, boolean khanCap) {
         truyVan.update(
             "INSERT INTO HUY_SUAT_CHIEU(suat_chieu_id,ly_do,quan_tri_id,huy_luc) VALUES (?,?,?,?)",
             maSuat,
@@ -181,31 +220,36 @@ public class KhoHuySuat {
             luc
         );
         truyVan.update("UPDATE SUAT_CHIEU SET trang_thai='HUY' WHERE suat_chieu_id=?", maSuat);
-        var cacDon = truyVan.queryForList(
-            "SELECT d.don_hang_id FROM DON_HANG d WHERE EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id=?)",
-            Long.class,
-            maSuat
-        );
-        var thongBao = new com.cinesnack.notification.KhoThongBaoDonHang(truyVan);
-        for (long maDon : cacDon)
-            thongBao.tao(
-                maDon,
-                "HUY_SUAT:" + maSuat + ":" + maDon,
-                "HUY_SUAT",
-                "Suất chiếu đã bị hủy",
-                "CineSnack đã hủy suất chiếu do: " +
-                    lyDo +
-                    ". Vé của suất này không còn được sử dụng. Đơn chưa thanh toán được hủy; đơn đã thanh toán được đối chiếu hoàn tiền cho dịch vụ bị ảnh hưởng.",
-                luc
-            );
         new com.cinesnack.common.repository.KhoNhatKyQuanTri(truyVan).ghi(
             quanTri,
             luc,
-            "HUY_SUAT",
+            khanCap ? "DUNG_SUAT_KHAN_CAP" : "HUY_SUAT",
             "SUAT_CHIEU",
             Long.toString(maSuat),
             lyDo
         );
+    }
+
+    public void thongBaoHuy(long maSuat, String lyDo, boolean khanCap, LocalDateTime luc, List<DonLienQuan> cacDon) {
+        var thongBao = new com.cinesnack.notification.KhoThongBaoDonHang(truyVan);
+        var thongTin = thongBao.moTaSuat(maSuat);
+        for (var don : cacDon) {
+            var xuLy = truyVan.query("""
+                SELECT so_tien_can_hoan,can_duyet_thu_cong FROM YEU_CAU_HOAN_TIEN
+                WHERE suat_chieu_id=? AND don_hang_id=?
+                """, (r,i) -> {
+                    var tien = r.getBigDecimal(1);
+                    if (tien == null) return "Đã tạo yêu cầu hoàn tiền mặt tại quầy. Vui lòng liên hệ rạp để đối chiếu số tiền.";
+                    if (tien.signum() == 0) return "Không phát sinh tiền hoàn.";
+                    return "Chờ hoàn " + tien.toPlainString() + " VND. Vui lòng mang mã đơn hàng hoặc vé đến quầy CineSnack để nhận tiền mặt.";
+                }, maSuat, don.maDon());
+            thongBao.tao(don.maDon(), "HUY_SUAT:" + maSuat + ":" + don.maDon(), "HUY_SUAT",
+                khanCap ? "Dừng suất khẩn cấp" : "Suất chiếu đã bị hủy",
+                thongTin + " · Đơn " + don.maDonHang() + ". Lý do: " + lyDo +
+                ". Vé của suất này đã ngừng sử dụng. " + (xuLy.isEmpty()
+                ? "Không thanh toán đơn này. Nếu đã chuyển tiền hoặc có vé suất khác, vui lòng liên hệ rạp để đối chiếu."
+                : xuLy.get(0)), luc);
+        }
     }
 
     public void taoYeuCauHoan(long maSuat) {
@@ -219,7 +263,7 @@ public class KhoHuySuat {
                 OR EXISTS(SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC c WHERE c.don_hang_id=d.don_hang_id AND c.trang_thai_phuc_vu='DA_NHAN')
               THEN 1 ELSE 0 END,'CHO_XU_LY',h.quan_tri_id,h.huy_luc,h.ly_do
             FROM DON_HANG d CROSS JOIN HUY_SUAT_CHIEU h WHERE d.trang_thai='DA_THANH_TOAN' AND h.suat_chieu_id=?
-              AND EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id=? AND v.trang_thai='DA_THANH_TOAN')
+              AND EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id=? AND v.trang_thai IN ('DA_THANH_TOAN','DA_SOAT'))
             """,
             maSuat,
             maSuat,
@@ -235,8 +279,9 @@ public class KhoHuySuat {
             JOIN DON_HANG d ON d.don_hang_id=c.don_hang_id
             WHERE c.trang_thai_phuc_vu IN ('CHO_THANH_TOAN','CHO_NHAN')
               AND EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id=?)
-              AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id<>? AND v.trang_thai<>'HUY')
-              AND NOT EXISTS(SELECT 1 FROM CHI_TIET_HOA_DON_BONG_NUOC c2 WHERE c2.don_hang_id=d.don_hang_id AND c2.trang_thai_phuc_vu='DA_NHAN')
+              AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=d.don_hang_id AND v.suat_chieu_id<>? AND v.trang_thai<>'HUY'
+                AND NOT EXISTS(SELECT 1 FROM HUY_SUAT_CHIEU h WHERE h.suat_chieu_id=v.suat_chieu_id))
+              AND c.nhan_luc IS NULL
             """,
             maSuat,
             maSuat,
@@ -246,7 +291,10 @@ public class KhoHuySuat {
             """
             UPDATE DON_HANG SET trang_thai='HUY' WHERE trang_thai='CHO_THANH_TOAN'
               AND EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=DON_HANG.don_hang_id AND v.suat_chieu_id=?)
+              AND NOT EXISTS(SELECT 1 FROM VE v WHERE v.don_hang_id=DON_HANG.don_hang_id
+                AND v.suat_chieu_id<>? AND v.trang_thai<>'HUY')
             """,
+            maSuat,
             maSuat
         );
         truyVan.update(

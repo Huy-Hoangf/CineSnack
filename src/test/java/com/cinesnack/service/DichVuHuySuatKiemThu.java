@@ -32,7 +32,8 @@ class DichVuHuySuatKiemThu {
 
     KhoHuySuat.XemTruoc preview(long scanned) {
         return new KhoHuySuat.XemTruoc(
-            3,
+            3, List.of(),
+            hienTai.plusHours(2), "Phim", "P1",
             hienTai.plusHours(1),
             "SAP_CHIEU",
             false,
@@ -44,6 +45,30 @@ class DichVuHuySuatKiemThu {
             1,
             List.of()
         );
+    }
+
+    @Test
+    void dungKhanCapKhiDaSoatVaDaNhan() {
+        prepare();
+        var suat = spy(preview(2));
+        when(suat.batDau()).thenReturn(hienTai.minusMinutes(5));
+        when(kho.xemTruoc(3)).thenReturn(suat);
+        when(kho.coBapNuocDaNhan(3)).thenReturn(true);
+        assertThrows(ResponseStatusException.class, () -> service.huy(3, "Mất điện", true, "admin"));
+        service.dungKhanCap(3, "Mất điện", true, "admin");
+        verify(kho).ghiNhanHuy(3, 9, "Mất điện", hienTai, true);
+        verify(kho).taoYeuCauHoan(3);
+    }
+
+    @Test
+    void chanDungKhiHetGioHoacThieuXacNhan() {
+        prepare();
+        var suat = spy(preview(1));
+        when(suat.ketThuc()).thenReturn(hienTai);
+        when(kho.xemTruoc(3)).thenReturn(suat);
+        assertThrows(ResponseStatusException.class, () -> service.dungKhanCap(3, "Lỗi", true, "admin"));
+        assertThrows(ResponseStatusException.class, () -> service.dungKhanCap(3, "Lỗi", false, "admin"));
+        verify(kho, never()).taoYeuCauHoan(3);
     }
 
     void prepare() {
@@ -69,7 +94,7 @@ class DichVuHuySuatKiemThu {
         thuTu.verify(don).timVaKhoa("DH1");
         thuTu.verify(kho).khoaSuat(3);
         thuTu.verify(kho).khoaVe(3);
-        verify(kho).ghiNhanHuy(eq(3L), eq(9L), eq("Mất điện"), eq(hienTai));
+        verify(kho).ghiNhanHuy(eq(3L), eq(9L), eq("Mất điện"), eq(hienTai), eq(false));
         verify(kho).taoYeuCauHoan(3);
         verify(kho).voHieuHoaVeVaDonChuaTra(3);
     }
@@ -79,7 +104,7 @@ class DichVuHuySuatKiemThu {
         prepare();
         when(kho.coBapNuocDaNhan(3)).thenReturn(true);
         assertThrows(ResponseStatusException.class, () -> service.huy(3, "Mất điện", true, "admin"));
-        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any());
+        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any(), anyBoolean());
         verifyNoInteractions(hoan);
     }
 
@@ -95,7 +120,7 @@ class DichVuHuySuatKiemThu {
                 .getStatusCode()
                 .value()
         );
-        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any());
+        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any(), anyBoolean());
     }
 
     @Test
@@ -110,7 +135,7 @@ class DichVuHuySuatKiemThu {
                 .getStatusCode()
                 .value()
         );
-        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any());
+        verify(kho, never()).ghiNhanHuy(anyLong(), anyLong(), anyString(), any(), anyBoolean());
     }
 
     @Test

@@ -291,11 +291,11 @@ public class DichVuDonHang {
             "Mã giảm giá chỉ áp dụng cho đơn online."
         );
         var gioHang = dichVuTinhGia.tinhGiaGioHang(yeuCau);
-        if (laDonOnline && gioHang.subtotal().compareTo(BigDecimal.ONE) < 0) throw loiDuLieu(
+        if (laDonOnline && gioHang.tamTinh().compareTo(BigDecimal.ONE) < 0) throw loiDuLieu(
             "Tổng tiền đơn online phải lớn hơn 0 đồng."
         );
-        var quote = dichVuTinhGia.tinhUuDai(yeuCau, gioHang, true, maNguoiDung);
-        var tongTien = quote.tongTien();
+        var baoGiaDon = dichVuTinhGia.tinhUuDai(yeuCau, gioHang, true, maNguoiDung);
+        var tongTien = baoGiaDon.tongTien();
         if (tongTien.stripTrailingZeros().scale() > 0) {
             throw loiDuLieu("Tổng thanh toán phải là số nguyên đồng.");
         }
@@ -305,7 +305,7 @@ public class DichVuDonHang {
         var giaTheoGhe = gioHang.dsGhe();
         var dsMatHang = gioHang.food();
         var hienTai = gioHang.hienTai();
-        var hetHan = gioHang.expiresAt();
+        var hetHan = gioHang.hetHanLuc();
         String maDonHang = MaNghiepVu.taoMa("DH");
         long maSo = khoDonHang.taoDonHang(
             maNguoiDung,
@@ -316,11 +316,11 @@ public class DichVuDonHang {
             hienTai
         );
         khoDonHang.luuNguonTaoDon(maSo, laDonOnline ? "ONLINE" : "TAI_QUAY", nhanVienTaoId);
-        if (quote.hangThanhVien() != null || quote.tienGiam().signum() > 0) khoDonHang.luuUuDai(
+        if (baoGiaDon.hangThanhVien() != null || baoGiaDon.tienGiam().signum() > 0) khoDonHang.luuUuDai(
             maSo,
-            quote.maGiamGiaApDung(),
-            quote.tienGiam(),
-            quote.hangThanhVien()
+            baoGiaDon.maGiamGiaApDung(),
+            baoGiaDon.tienGiam(),
+            baoGiaDon.hangThanhVien()
         );
         for (long maGhe : yeuCau.dsMaGhe())
             khoDonHang.themVe(maSo, yeuCau.maSuatChieu(), maGhe, giaTheoGhe.get(maGhe));
@@ -342,21 +342,21 @@ public class DichVuDonHang {
             "CHO_THANH_TOAN",
             hetHan,
             hienTai,
-            quote.maGiamGiaApDung(),
-            quote.tienGiam()
+            baoGiaDon.maGiamGiaApDung(),
+            baoGiaDon.tienGiam()
         );
     }
 
     public record BaoGia(
-        BigDecimal subtotal,
+        @com.fasterxml.jackson.annotation.JsonProperty("subtotal") BigDecimal tamTinh,
         @com.fasterxml.jackson.annotation.JsonProperty("discount") BigDecimal tienGiam,
         @com.fasterxml.jackson.annotation.JsonProperty("total") BigDecimal tongTien,
         String maGiamGiaApDung,
         String hangThanhVien,
         String nguonUuDai
     ) {
-        public BaoGia(BigDecimal subtotal, BigDecimal tienGiam, BigDecimal tongTien) {
-            this(subtotal, tienGiam, tongTien, null, null, "KHONG");
+        public BaoGia(BigDecimal tamTinh, BigDecimal tienGiam, BigDecimal tongTien) {
+            this(tamTinh, tienGiam, tongTien, null, null, "KHONG");
         }
     }
 

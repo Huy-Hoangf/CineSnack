@@ -1,0 +1,439 @@
+body.ops {
+  --nen-van-hanh: #f7f3ea;
+  --nen-the-van-hanh: #fff;
+  --chu-van-hanh: #25231f;
+  --chu-phu-van-hanh: #62594e;
+  --vien-van-hanh: #d8cfc2;
+  --mau-van-hanh: #a33128;
+  --chon-van-hanh: #f6e5df;
+  --xanh: var(--mau-van-hanh);
+  --xanh-dam: #78231d;
+  --chu: var(--chu-van-hanh);
+  --chu-phu: var(--chu-phu-van-hanh);
+  --nen: var(--nen-van-hanh);
+  --vien: var(--vien-van-hanh);
+  background: var(--nen-van-hanh);
+  color: var(--chu-van-hanh);
+  font:
+    16px/1.5 "Segoe UI",
+    Arial,
+    sans-serif;
+}
+.ops :is(h1, h2, h3, button, input, select, summary, textarea) {
+  font-family: inherit;
+}
+.ops :is(.tieu-de-khu-vuc h1, main > h1, .trang-mo-dau h1) {
+  font-size: clamp(24px, 2.4vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.ops :is(.workspace h2, .hop-thao-tac h2, .khung h2) {
+  font-size: 20px;
+  line-height: 1.3;
+}
+.ops
+  :is(
+    .mo-ta-bang,
+    .goi-y-thao-tac,
+    .tieu-de-phu,
+    .chi-so span,
+    .bang-du-lieu small,
+    .tai-khoan-van-hanh small,
+    #quan-tri-ngay
+  ) {
+  color: var(--chu-phu-van-hanh);
+}
+.ops :is(.dau-khu-vuc, .web-dau) {
+  background: var(--nen-the-van-hanh);
+  border-top: 4px solid var(--mau-van-hanh);
+  border-bottom: 1px solid var(--vien-van-hanh);
+  padding-block: 10px;
+}
+.ops .thuong-hieu {
+  color: var(--mau-van-hanh);
+}
+.ops .thuong-hieu-nhan {
+  color: var(--chu-van-hanh);
+}
+.ops .thanh-ben {
+  background: #fffcf6;
+  border-color: var(--vien-van-hanh);
+}
+.ops .dieu-huong-chuc-nang {
+  color: var(--chu-phu-van-hanh);
+  margin-block: 2px;
+}
+.ops .dieu-huong-chuc-nang:hover {
+  background: #f1eae0;
+}
+.ops .dieu-huong-chuc-nang[aria-pressed="true"],
+.ops .don-giao[aria-pressed="true"] {
+  color: #73231e;
+  background: var(--chon-van-hanh);
+  box-shadow: inset 3px 0 var(--mau-van-hanh);
+}
+.ops :is(.the-chuc-nang, .chi-so, .khung, .hop-thao-tac, .the-xac-thuc) {
+  background: var(--nen-the-van-hanh);
+  border: 1px solid var(--vien-van-hanh);
+  border-radius: 10px;
+  color: var(--chu-van-hanh);
+}
+.ops .tieu-de-khu-vuc {
+  margin-bottom: 18px;
+}
+.ops .tieu-de-khu-vuc h1 {
+  margin-bottom: 4px;
+}
+.ops .tieu-de-khu-vuc h1,
+.ops .trang-mo-dau h1 {
+  color: var(--chu-van-hanh);
+}
+.ops .tong-tai-quay {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #fffaf3;
+  border-inline-start: 4px solid var(--mau-van-hanh);
+  color: var(--chu-van-hanh);
+  border-radius: 6px;
+}
+.ops .tong-tai-quay strong,
+.ops .so-tien-van-hanh {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ops .tong-tai-quay[hidden] {
+  display: none;
+}
+.ops .suat-trong-don {
+  background: #f6f2eb;
+}
+.ops
+  :is(
+    .workspace input,
+    .workspace select,
+    .workspace textarea,
+    .hop-thao-tac input,
+    .hop-thao-tac select,
+    .hop-thao-tac textarea,
+    .mau-xac-thuc input
+  ) {
+  color: var(--chu-van-hanh);
+  border-color: #8d8072;
+  font-size: 16px;
+}
+.ops :is(.nut:not(.phu), .tac-vu-chinh),
+.ops #them-suat,
+.ops #giao-scan-form .nut,
+.ops #giao-phieu .dong-giao-mon button {
+  background: var(--mau-van-hanh);
+  color: white;
+  border-color: var(--mau-van-hanh);
+}
+.ops :is(.nut-tai-khoan, .nut.phu, .chuyen-muc button) {
+  background: var(--nen-the-van-hanh);
+  color: var(--chu-van-hanh);
+  border: 1px solid #a99c8c;
+  border-radius: 6px;
+}
+.ops :is(.nut-tai-khoan, .nut.phu):not(:disabled):hover {
+  background: #f3eee6;
+  color: var(--chu-van-hanh);
+}
+.ops :is(.nut:not(.phu), #giao-phieu .dong-giao-mon button):not(:disabled):hover {
+  background: #78231d;
+  color: white;
+}
+.ops :is(.chuyen-muc, .muc-quan-ly-rap, .dieu-khien-lich) button[aria-pressed="true"] {
+  background: var(--chu-van-hanh);
+  border-color: var(--chu-van-hanh);
+  color: white;
+}
+.ops .loc-nhanh button[aria-pressed="true"] {
+  color: var(--mau-van-hanh);
+  border-bottom-color: var(--mau-van-hanh);
+}
+.ops .bang-du-lieu th {
+  background: #f6f2eb;
+  color: var(--chu-phu-van-hanh);
+}
+.ops
+  :is(
+    .chi-so,
+    .so-luong-giao,
+    .bang-du-lieu,
+    .agenda-hours,
+    .tom-tat-tong,
+    .tong-tien-don
+  ) {
+  font-variant-numeric: tabular-nums;
+}
+.ops #quan-tri-don td:nth-child(3) {
+  text-align: right;
+  font-weight: 600;
+}
+.ops .nhan-van-hanh {
+  color: #784a09;
+  background: #fff0cf;
+  font-size: 14px;
+}
+.ops .nhan-van-hanh.paid {
+  color: #136044;
+  background: #e2f3eb;
+}
+.ops .nhan-van-hanh.closed {
+  color: #8c2634;
+  background: #fce8eb;
+}
+.ops .nhan-van-hanh.neutral {
+  color: var(--chu-phu-van-hanh);
+  background: #f1ece5;
+}
+.ops :is([data-delete-movie], [data-delete-show], [data-destructive="true"], .thao-tac-nguy-hiem) {
+  color: #8c2634;
+  border-color: #ccb6b9;
+}
+.ops #confirm-delete {
+  color: #fff;
+  background: #8c2634;
+}
+.ops #nut-trinh-don {
+  display: none;
+}
+.ops #baocao-form {
+  display: grid;
+  grid-template-columns: minmax(150px, 245px) max-content;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+}
+.ops #baocao-result {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.ops #baocao-result > h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.ops #baocao-result article {
+  grid-column: span 2;
+  min-width: 0;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.ops #baocao-result article:nth-of-type(-n + 3) {
+  grid-column: span 3;
+}
+.ops #baocao-result article:first-of-type {
+  grid-column: 1 / -1;
+  background: #fffaf3;
+  border-inline-start: 4px solid var(--mau-van-hanh);
+}
+.ops #baocao-result article:first-of-type strong {
+  font-size: clamp(28px, 4vw, 38px);
+}
+.ops .them-moi {
+  margin-bottom: 12px;
+}
+.ops .them-moi > button[aria-expanded="true"] {
+  margin-bottom: 12px;
+}
+.ops .dong-mon {
+  padding-block: 10px;
+}
+.ops .mon-tai-quay + .mon-tai-quay,
+.ops .thong-tin-nguoi-dung + .thong-tin-nguoi-dung {
+  border-top: 1px solid var(--vien-van-hanh);
+}
+.ops .dong-mon,
+.ops .thong-tin-nguoi-dung {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.ops .mon-tai-quay .mau-nhap-lieu {
+  padding: 14px;
+  background: var(--nen-van-hanh);
+}
+.ops .thong-tin-nguoi-dung {
+  padding: 12px 0;
+}
+.ops .thong-tin-nguoi-dung small {
+  display: block;
+  color: var(--chu-phu-van-hanh);
+}
+.ops .truong-nhap-lieu {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  border: 0;
+  border-top: 1px solid var(--vien-van-hanh);
+  padding: 12px 0;
+}
+.ops .truong-nhap-lieu legend {
+  color: var(--chu-phu-van-hanh);
+  font-weight: 600;
+  padding-right: 8px;
+}
+.ops .chuyen-muc {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.ops .chuyen-muc button {
+  min-height: 44px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.ops .ket-qua-soat-ve:not(:empty) {
+  background: #e2f3eb;
+  color: #136044;
+}
+.ops .hop-thao-tac::backdrop {
+  background: rgb(37 35 31 / 55%);
+}
+.ops
+  :is(
+    .thanh-tren,
+    .web-dau .dieu-huong-khung,
+    .web-dau .chinh-dieu-huong,
+    .web-dau .dau-nut,
+    .trang-mo-dau .duong-dan
+  ) {
+  display: none;
+}
+.ops .web-dau .dau-trong {
+  min-height: 0;
+  justify-content: space-between;
+}
+.ops .trang-mo-dau {
+  padding-block: 18px;
+  background: var(--nen-van-hanh);
+  color: var(--chu-van-hanh);
+}
+.ops .tien-trinh-buoc {
+  margin-block: 8px 16px;
+}
+.ops .khung {
+  padding: 18px;
+}
+.ops .tom-tat-tong {
+  border-top: 1px solid var(--vien-van-hanh);
+  font-size: 20px;
+}
+.ops :is(.agenda-entry, .dieu-huong-chuc-nang, a, button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid #185397;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .ops .workspace {
+    padding: 14px 16px;
+  }
+  .ops .luoi-chuc-nang {
+    gap: 14px;
+  }
+  .ops .dau-khu-vuc {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .ops .tai-khoan-van-hanh {
+    width: auto;
+    border: 0;
+    padding: 0;
+    margin-inline-start: auto;
+    gap: 8px;
+  }
+  .ops .tai-khoan-van-hanh > div {
+    max-width: 27vw;
+    overflow-wrap: anywhere;
+  }
+  .ops .tai-khoan-van-hanh small {
+    display: none;
+  }
+  .ops .thanh-ben {
+    padding: 0;
+    overflow: visible;
+  }
+  .ops #nut-trinh-don {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    background: #fffcf6;
+    color: var(--chu-van-hanh);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .ops #nut-trinh-don::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .ops #nut-trinh-don[aria-expanded="true"]::after {
+    transform: rotate(225deg);
+  }
+  .ops #nut-trinh-don[aria-expanded="false"] + nav {
+    display: none;
+  }
+  .ops #dieu-huong-van-hanh {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: 6px;
+    gap: 0;
+  }
+  .ops #dieu-huong-van-hanh .dieu-huong-chuc-nang {
+    width: 100%;
+    text-align: start;
+  }
+  .ops .tieu-de-khu-vuc {
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .ops .bang-du-lieu tbody tr td {
+    background: var(--nen-the-van-hanh);
+  }
+  .ops #baocao-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ops #baocao-form input {
+    min-width: 0;
+    width: 100%;
+  }
+  .ops #baocao-result {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops #baocao-result article:nth-of-type(n + 2) {
+    grid-column: span 1;
+  }
+  .ops #baocao-result article strong {
+    font-size: 22px;
+  }
+  .ops .thong-tin-nguoi-dung,
+  .ops .dong-mon {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ops #phim-form > button[type="submit"] {
+    position: sticky;
+    bottom: 0;
+  }
+  .ops .trang-mo-dau {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .ops #baocao-form,
+  .ops #baocao-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

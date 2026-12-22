@@ -231,10 +231,10 @@ public class DichVuThanhToan {
     public List<KhoThanhToan.DoiSoatSePay> layDoiSoat(
         int trang,
         int kichThuoc,
-        String search,
+        String tuKhoaTim,
         String thuDienTu
     ) {
-        return sepay.layDoiSoat(trang, kichThuoc, search, thuDienTu);
+        return sepay.layDoiSoat(trang, kichThuoc, tuKhoaTim, thuDienTu);
     }
 
     @Transactional(readOnly = true)

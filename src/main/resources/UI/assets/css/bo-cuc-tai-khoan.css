@@ -1,0 +1,101 @@
+body.trang-xac-thuc {
+  min-height: 100dvh;
+  background: #211820;
+}
+.trang-xac-thuc .web-dau {
+  border: 0;
+  background: transparent;
+  color: var(--nen-the);
+}
+.trang-xac-thuc .dau-trong {
+  position: relative;
+  justify-content: center;
+  min-height: 82px;
+  padding: 12px 0;
+}
+.trang-xac-thuc .web-dau .thuong-hieu,
+.trang-xac-thuc .web-dau .thuong-hieu-nhan {
+  color: white;
+}
+.trang-xac-thuc .web-dau .thuong-hieu svg {
+  width: 36px;
+  height: 36px;
+}
+.trang-xac-thuc .web-dau .thuong-hieu rect {
+  fill: var(--mau-thuong-hieu);
+}
+.trang-xac-thuc .web-dau .chu-lien-ket {
+  position: absolute;
+  inset-inline-end: 0;
+  color: white;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.trang-xac-thuc .web-dau a:focus-visible {
+  outline-color: white;
+}
+.trang-xac-thuc .noi-dung-xac-thuc {
+  padding: 10px 16px 30px;
+}
+.trang-xac-thuc .the-xac-thuc {
+  width: min(100%, 440px);
+  padding: 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--nen-the);
+  box-shadow: 0 12px 38px rgb(0 0 0 / 28%);
+}
+.trang-xac-thuc .the-xac-thuc h1 {
+  font-size: 26px;
+  text-align: center;
+}
+.trang-xac-thuc .mo-ta-xac-thuc {
+  text-align: center;
+}
+.trang-xac-thuc .mau-xac-thuc {
+  margin-top: 18px;
+}
+.trang-xac-thuc .truong-xac-thuc {
+  margin-bottom: 12px;
+}
+.trang-xac-thuc .the-chon-xac-thuc {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  color: var(--mau-chu-phu);
+  font-size: 14px;
+}
+.trang-xac-thuc .the-chon-xac-thuc .dang-nhap-tai-khoan {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--mau-thuong-hieu-di-chuot);
+  font-weight: 700;
+}
+.trang-xac-thuc .the-chon-xac-thuc [aria-current="page"] {
+  display: none;
+}
+.trang-xac-thuc .the-xac-thuc > .guest-button {
+  margin-top: 0;
+}
+@media (max-width: 560px) {
+  .trang-xac-thuc .dau-trong {
+    min-height: 70px;
+    width: calc(100% - 26px);
+  }
+  .trang-xac-thuc .web-dau .chu-lien-ket {
+    position: static;
+    font-size: 12px;
+  }
+  .trang-xac-thuc .dau-trong {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .trang-xac-thuc .the-xac-thuc {
+    padding: 21px 17px;
+  }
+}

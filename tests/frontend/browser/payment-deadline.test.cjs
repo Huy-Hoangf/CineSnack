@@ -95,14 +95,14 @@ kiemThu("checkout removes QR and shows paid order after SePay confirmation", asy
     }),
   );
   await trang.locator("#thanh-toan-bieu-mau button[type=submit]").click();
-  await trang.locator("#checkout-qr-image img").waitFor();
+  await trang.locator("#anh-qr img").waitFor();
   await trang.clock.fastForward(3100);
   const thanhCong = trang.getByRole("dialog", {
     name: "Bạn đã thanh toán thành công",
   });
   await thanhCong.getByText("Vui lòng kiểm tra email để nhận thông tin đơn hàng.").waitFor();
-  kiemTra.equal(await trang.locator("#checkout-qr-dialog").isVisible(), false);
-  kiemTra.equal(await trang.locator("#checkout-qr-image img").count(), 0);
+  kiemTra.equal(await trang.locator("#hop-qr").isVisible(), false);
+  kiemTra.equal(await trang.locator("#anh-qr img").count(), 0);
   kiemTra.equal(
     await thanhCong
       .getByRole("link", {
@@ -125,10 +125,10 @@ kiemThu("checkout removes QR and shows paid order after SePay confirmation", asy
 kiemThu("checkout counts down and removes QR, download and copy actions at expiry", async (t) => {
   const { app: ungDungTest, page: trang } = await checkout(t);
   await trang.locator("#thanh-toan-bieu-mau button[type=submit]").click();
-  await trang.locator("#checkout-qr-image img").waitFor();
+  await trang.locator("#anh-qr img").waitFor();
   kiemTra.match(await trang.locator("#checkout-countdown").textContent(), /00:0[1-5]/);
   await trang.clock.fastForward(6000);
-  kiemTra.equal(await trang.locator("#checkout-qr-image img").count(), 0);
+  kiemTra.equal(await trang.locator("#anh-qr img").count(), 0);
   kiemTra.equal(await trang.locator("#checkout-download-qr").isVisible(), false);
   kiemTra.equal(await trang.locator("#checkout-copy-content").isDisabled(), true);
   kiemTra.match(await trang.locator("#checkout-qr-error").textContent(), /hết/);
@@ -141,7 +141,7 @@ kiemThu("a late QR response cannot restore expired payment actions", async (t) =
   await trang.clock.fastForward(6000);
   release();
   await trang.waitForTimeout(100);
-  kiemTra.equal(await trang.locator("#checkout-qr-image img").count(), 0);
+  kiemTra.equal(await trang.locator("#anh-qr img").count(), 0);
   kiemTra.equal(await trang.locator("#checkout-open-qr").isDisabled(), true);
   kiemTra.deepEqual(ungDungTest.loi, []);
 });
@@ -151,9 +151,9 @@ kiemThu("a QR response arriving before expiry cannot extend the checkout deadlin
   await pending;
   await trang.clock.fastForward(2000);
   release();
-  await trang.locator("#checkout-qr-image img").waitFor();
+  await trang.locator("#anh-qr img").waitFor();
   await trang.clock.fastForward(3500);
-  kiemTra.equal(await trang.locator("#checkout-qr-image img").count(), 0);
+  kiemTra.equal(await trang.locator("#anh-qr img").count(), 0);
   kiemTra.deepEqual(ungDungTest.loi, []);
 });
 kiemThu("a delayed order response does not extend the hold when QR is unavailable", async (t) => {
@@ -277,7 +277,7 @@ kiemThu("returning to a cached checkout revalidates through the order page", asy
     }),
   );
   await trang.locator("#thanh-toan-bieu-mau button[type=submit]").click();
-  await trang.locator("#checkout-qr-image img").waitFor();
+  await trang.locator("#anh-qr img").waitFor();
   await trang.evaluate(() =>
     window.dispatchEvent(
       new PageTransitionEvent("pageshow", {

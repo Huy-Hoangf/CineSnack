@@ -81,12 +81,12 @@ public class DichVuThanhToanSePay {
     public List<KhoThanhToan.DoiSoatSePay> layDoiSoat(
         int trang,
         int kichThuoc,
-        String search,
+        String tuKhoaTim,
         String thuDienTu
     ) {
         if (!dichVuNguoiDung.layTaiKhoanHoatDong(thuDienTu).laNhanVien()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return khoThanhToan.layDoiSoatSePay(trang, kichThuoc, search.trim());
+        return khoThanhToan.layDoiSoatSePay(trang, kichThuoc, tuKhoaTim.trim());
     }
 }

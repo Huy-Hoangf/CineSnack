@@ -1,0 +1,135 @@
+.trang-don-hang #noi-dung {
+  width: min(1280px, calc(100% - 44px));
+  padding-block: 24px;
+}
+.trang-don-hang #noi-dung > h1 {
+  margin: 0;
+  font-size: clamp(23px, 2.5vw, 36px);
+}
+.trang-don-hang .luoi-don {
+  gap: 16px;
+  margin-top: 16px;
+}
+.trang-don-hang .luoi-don .khung {
+  padding: 16px;
+  background: var(--nen-the);
+}
+.trang-don-hang .luoi-don h2 {
+  margin-top: 0;
+  font-size: 20px;
+}
+.trang-don-hang .guest-order-note {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.trang-don-hang .khung-chi-tiet-don {
+  margin-top: 12px;
+}
+.dat-don-thanh-cong {
+  padding: 18px 12px;
+  margin-bottom: 12px;
+  border: 1px solid #b7d9c4;
+  border-radius: var(--bo-goc-khung);
+  background: #f3faf6;
+  color: var(--mau-thanh-cong);
+  text-align: center;
+}
+.dau-thanh-cong {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: #15803d;
+  color: white;
+  font-size: 26px;
+  font-weight: 700;
+}
+.dat-don-thanh-cong h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.dat-don-thanh-cong p {
+  overflow-wrap: anywhere;
+}
+.trang-don-hang .suat-trong-don,
+.trang-don-hang .ve-dien-tu {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--mau-vien);
+  border-radius: var(--bo-goc-khung);
+  background: #fbfaf8;
+}
+.trang-don-hang .suat-trong-don > h3,
+.trang-don-hang .ve-dien-tu h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.trang-don-hang .ve-dien-tu .danh-sach-ma-ve {
+  margin: 0;
+  color: var(--mau-chu);
+}
+.trang-don-hang .ve-dien-tu .danh-sach-ma-ve h3 {
+  min-height: 44px;
+}
+.trang-don-hang .ve-dien-tu .danh-sach-ma-ve ul {
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.trang-don-hang .ve-dien-tu .danh-sach-ma-ve li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-top: 1px solid var(--mau-vien);
+}
+.trang-don-hang #tong-tien-don {
+  color: var(--mau-thuong-hieu-di-chuot);
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .trang-don-hang #noi-dung {
+    width: calc(100% - 24px);
+    padding-block: 14px;
+  }
+  .trang-don-hang .luoi-don {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .trang-don-hang .luoi-don .khung {
+    padding: 12px;
+  }
+  .trang-don-hang .khung-chi-tiet-don dl > div {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .trang-don-hang .khung-chi-tiet-don dd {
+    text-align: right;
+  }
+}
+.trang-don-hang .xem-ve {
+  margin-top: 8px;
+  color: var(--mau-thuong-hieu-di-chuot);
+  border-color: var(--mau-thuong-hieu);
+}
+
+@media (max-width: 760px) {
+  .trang-don-hang #noi-dung:has(.dat-don-thanh-cong) {
+    display: flex;
+    flex-direction: column;
+  }
+  .trang-don-hang #noi-dung:has(.dat-don-thanh-cong) #dang-nhap-xem-don {
+    display: none;
+  }
+  .trang-don-hang #noi-dung:has(.dat-don-thanh-cong) #guest-order-note {
+    order: 1;
+  }
+  .trang-don-hang .ve-dien-tu .danh-sach-ma-ve li {
+    align-items: flex-start;
+  }
+}

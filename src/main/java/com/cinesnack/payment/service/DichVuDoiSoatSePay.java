@@ -19,8 +19,8 @@ public class DichVuDoiSoatSePay {
         @com.fasterxml.jackson.annotation.JsonProperty("note") String ghiChu,
         @com.fasterxml.jackson.annotation.JsonProperty("reference") String thamChieu,
         @com.fasterxml.jackson.annotation.JsonProperty("amount") BigDecimal soTien,
-        boolean confirmed,
-        String evidenceId
+        @com.fasterxml.jackson.annotation.JsonProperty("confirmed") boolean daXacNhan,
+        @com.fasterxml.jackson.annotation.JsonProperty("evidenceId") String maChungTu
     ) {
         public KetQua {
             thamChieu=com.cinesnack.payment.repository.KhoGiaoDichNganHang.chuanHoaThamChieu(thamChieu);
@@ -30,9 +30,9 @@ public class DichVuDoiSoatSePay {
             String ghiChu,
             String thamChieu,
             BigDecimal soTien,
-            boolean confirmed
+            boolean daXacNhan
         ) {
-            this(trangThai, ghiChu, thamChieu, soTien, confirmed, null);
+            this(trangThai, ghiChu, thamChieu, soTien, daXacNhan, null);
         }
     }
 
@@ -82,7 +82,7 @@ public class DichVuDoiSoatSePay {
         long maNguoiDung = quanTri(thuDienTu);
         if (
             ketQua == null ||
-            !ketQua.confirmed() ||
+            !ketQua.daXacNhan() ||
             ketQua.ghiChu() == null ||
             ketQua.ghiChu().isBlank() ||
             ketQua.ghiChu().length() > 500 ||
@@ -108,7 +108,7 @@ public class DichVuDoiSoatSePay {
         );
         if (
             !hoanTien &&
-            (ketQua.soTien() != null || ketQua.thamChieu() != null || ketQua.evidenceId() != null)
+            (ketQua.soTien() != null || ketQua.thamChieu() != null || ketQua.maChungTu() != null)
         ) throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
             "Chỉ nhập thông tin hoàn khi đã hoàn tiền"
@@ -116,14 +116,14 @@ public class DichVuDoiSoatSePay {
         var hienTai = LocalDateTime.now(dongHo).withNano(0);
         if (hoanTien) {
             if (
-                ketQua.evidenceId() == null || !ketQua.evidenceId().matches("[a-f0-9-]{36}")
+                ketQua.maChungTu() == null || !ketQua.maChungTu().matches("[a-f0-9-]{36}")
             ) throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "Cần chứng từ hoàn tiền thực tế đã tải lên."
             );
             var dong = kho.layVaKhoa(maSo);
             if ("CHO_XU_LY".equals(dong.get("trang_thai_xu_ly"))) {
-                var tep = chungTu.tim(ketQua.evidenceId(), true);
+                var tep = chungTu.tim(ketQua.maChungTu(), true);
                 if (
                     tep == null || tep.nguoiTaiLen() != maNguoiDung
                 ) throw new ResponseStatusException(

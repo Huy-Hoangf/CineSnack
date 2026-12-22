@@ -75,8 +75,8 @@ public class DichVuTokenDonKhach {
                 hetHan <= Instant.now(dongHo).getEpochSecond() ||
                 hetHan > Instant.now(dongHo).plus(THOI_HAN).getEpochSecond()
             ) return false;
-            byte[] actual = Base64.getUrlDecoder().decode(token.substring(dot + 1));
-            return MessageDigest.isEqual(kyToken(donHang, hetHan), actual);
+            byte[] giaTriThuc = Base64.getUrlDecoder().decode(token.substring(dot + 1));
+            return MessageDigest.isEqual(kyToken(donHang, hetHan), giaTriThuc);
         } catch (IllegalArgumentException e) {
             return false;
         }

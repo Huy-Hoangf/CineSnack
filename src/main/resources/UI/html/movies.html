@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#a33128" />
     <title>Khám phá phim | CineSnack</title>
-    <link rel="stylesheet" href="../assets/css/site.css" />
-    <link rel="stylesheet" href="../assets/css/app.css" />
-    <link rel="stylesheet" href="../assets/css/movies.css?v=20261217" />
+    <link rel="stylesheet" href="../assets/css/trang-web.css" />
+    <link rel="stylesheet" href="../assets/css/ung-dung.css" />
+    <link rel="stylesheet" href="../assets/css/phim.css?v=20261217" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/cinema.js" defer></script>
-    <script src="../assets/js/movies.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
-    <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
-    <script src="../assets/js/account-header.js?v=20261217" defer></script>
-    <script src="../assets/js/authentication.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
+    <script src="../assets/js/rap-phim.js" defer></script>
+    <script src="../assets/js/phim.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="../assets/css/xac-thuc.css" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-rap.css?v=2" />
+    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
+    <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
   </head>
-  <body class="ung-dung-trang account-enabled catalog-page">
+  <body class="ung-dung-trang tai-khoan-hoat-dong catalog-page">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="web-dau">
       <div class="bao dau-trong">
@@ -36,7 +36,7 @@
           <a href="booking.html">Lịch chiếu</a>
         </nav>
         <div class="header-tools">
-          <details class="mobile-navigation">
+          <details class="dieu-huong-di-dong">
             <summary aria-label="Điều hướng">
               <svg
                 viewBox="0 0 24 24"
@@ -48,7 +48,7 @@
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
-            <nav class="mobile-navigation-links" aria-label="Điều hướng chính">
+            <nav class="lien-ket-di-dong" aria-label="Điều hướng chính">
               <a href="index.html">Trang chủ</a>
               <a href="movies.html" class="dieu-huong-dang-chon" aria-current="page">Phim</a>
               <a href="booking.html">Lịch chiếu</a>
@@ -66,8 +66,8 @@
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
-          <div class="account-actions">
-            <a class="account-login" href="authentication.html?mode=login">Đăng nhập</a>
+          <div class="thao-tac-tai-khoan">
+            <a class="dang-nhap-tai-khoan" href="authentication.html?mode=login">Đăng nhập</a>
             <a class="nut" href="orders.html">Đơn của tôi</a>
           </div>
         </div>
@@ -143,16 +143,16 @@
     </footer>
     <dialog
       id="lua-chon-tai-khoan"
-      class="welcome-dialog"
+      class="hop-chao-mung"
       aria-labelledby="tieu-de-chao"
       aria-describedby="mo-ta-chao"
     >
-      <p class="welcome-brand">CineSnack</p>
+      <p class="thuong-hieu-rap">CineSnack</p>
       <h2 id="tieu-de-chao">Hẹn nhau ở rạp!</h2>
       <p id="mo-ta-chao">Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.</p>
-      <div class="welcome-actions">
+      <div class="thao-tac-chao-mung">
         <a class="nut" href="authentication.html?mode=login" autofocus>Đăng nhập</a>
-        <a class="account-login" href="orders.html">Đơn của tôi</a>
+        <a class="dang-nhap-tai-khoan" href="orders.html">Đơn của tôi</a>
         <button id="tiep-tuc-khach" class="guest-button" type="button">
           Tiếp tục với tư cách khách (Guest)
         </button>

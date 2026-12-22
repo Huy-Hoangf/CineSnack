@@ -7,7 +7,7 @@ kiemThu(
     const ungDungTest = await chuanBi(t),
       trang = await ungDungTest.trangMoi();
     let oldScriptRequested = false;
-    await trang.route("**/assets/js/admin.js?v=5", (route) => {
+    await trang.route("**/assets/js/quan-tri.js?v=5", (route) => {
       oldScriptRequested = true;
       return route.fulfill({
         contentType: "text/javascript",
@@ -15,9 +15,9 @@ kiemThu(
       });
     });
     await ungDungTest.dangNhap(trang, "admin@example.test", "admin.html");
-    await trang.locator("#admin-workspace").waitFor();
+    await trang.locator("#khu-quan-tri").waitFor();
     await trang.reload();
-    await trang.locator("#admin-workspace").waitFor();
+    await trang.locator("#khu-quan-tri").waitFor();
     kiemTra.equal(oldScriptRequested, false);
     kiemTra.deepEqual(ungDungTest.loi, []);
   },
@@ -28,13 +28,13 @@ kiemThu(
     const ungDungTest = await chuanBi(t);
     const trang = await ungDungTest.trangMoi();
     await ungDungTest.dangNhap(trang, "admin@example.test", "index.html");
-    await trang.locator("#admin-workspace").waitFor();
+    await trang.locator("#khu-quan-tri").waitFor();
     kiemTra.match(trang.url(), /admin\.html$/);
     kiemTra.equal(
-      await trang.locator('.workspace-sidebar a[href="booking.html"]').isVisible(),
+      await trang.locator('.thanh-ben a[href="booking.html"]').isVisible(),
       false,
     );
-    kiemTra.equal(await trang.locator(".workspace-back").count(), 0);
+    kiemTra.equal(await trang.locator(".quay-lai").count(), 0);
     await ungDungTest.mo(trang, "index.html");
     await trang.waitForURL("**/admin.html");
     kiemTra.deepEqual(ungDungTest.loi, []);
@@ -46,13 +46,13 @@ kiemThu(
     const ungDungTest = await chuanBi(t);
     const trang = await ungDungTest.trangMoi();
     await ungDungTest.dangNhap(trang, "nhanvien@example.test", "admin.html");
-    await trang.locator("#admin-workspace").waitFor();
+    await trang.locator("#khu-quan-tri").waitFor();
     kiemTra.equal(
-      await trang.locator('.workspace-sidebar a[href="booking.html"]').isVisible(),
+      await trang.locator('.thanh-ben a[href="booking.html"]').isVisible(),
       false,
     );
     kiemTra.equal(await trang.locator('a[href="booking.html?mode=counter"]').isVisible(), true);
-    kiemTra.equal(await trang.locator(".workspace-back").count(), 0);
+    kiemTra.equal(await trang.locator(".quay-lai").count(), 0);
     await ungDungTest.mo(trang, "index.html");
     await trang.waitForURL("**/admin.html");
     await trang.locator('a[href="booking.html?mode=counter"]').click();
@@ -108,12 +108,12 @@ kiemThu("mobile workspace opens the authorized menu and fits the daily report", 
     }),
   );
   await ungDungTest.dangNhap(trang, "admin@example.test", "admin.html");
-  const menu = trang.locator("#ops-menu");
+  const menu = trang.locator("#nut-trinh-don");
   await menu.click();
   await trang.locator("[data-muc=baocao]").click();
   await trang.locator("#baocao-result article").first().waitFor();
-  const upcoming = trang.locator("#upcoming-revenue");
-  await upcoming.locator("summary").click();
+  const upcoming = trang.locator("#doanh-thu-sap-toi");
+  await upcoming.locator("h3").waitFor();
   await upcoming.locator("tbody tr").last().waitFor({
     timeout: 3000,
   });
@@ -131,18 +131,18 @@ kiemThu("mobile workspace opens the authorized menu and fits the daily report", 
   kiemTra.match(await trang.locator("#baocao-result").innerText(), /Doanh thu thuần/);
   const report = trang.locator("#baocao-result");
   kiemTra.match(
-    await report.locator(".report-day-detail").innerText(),
+    await report.locator(".chi-tiet-ngay").innerText(),
     /Tiền giảm 500\.000.*Thực thu 4\.000\.000/,
   );
   kiemTra.equal(
     await report
-      .locator(".report-segment.tickets")
+      .locator(".phan-doanh-thu.tickets")
       .evaluate((el) => parseFloat(el.style.height).toFixed(1)),
     "68.9",
   );
   kiemTra.equal(
     await report
-      .locator(".report-composition .tickets")
+      .locator(".co-cau-doanh-thu .tickets")
       .evaluate((el) => parseFloat(el.style.width).toFixed(1)),
     "68.9",
   );
@@ -154,5 +154,5 @@ kiemThu("mobile workspace opens the authorized menu and fits the daily report", 
     width: 1440,
     height: 900,
   });
-  kiemTra.equal(await trang.locator("#ops-navigation").isVisible(), true);
+  kiemTra.equal(await trang.locator("#dieu-huong-van-hanh").isVisible(), true);
 });

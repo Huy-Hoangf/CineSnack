@@ -73,13 +73,13 @@ for (const accepted of [false, true, "HUY", "DA_THANH_TOAN"])
       fs.readFileSync(
         duongDan.join(
           __dirname,
-          "../../../src/main/resources/UI/assets/js/checkout/checkout-payment.js",
+          "../../../src/main/resources/UI/assets/js/checkout/xu-ly-thanh-toan.js",
         ),
         "utf8",
       ),
       nguCanh,
     );
-    nguCanh.CineSnackCheckout.taoThanhToan({
+    nguCanh.CineSnackThanhToan.taoThanhToan({
       state: trangThai,
       g: {},
       loi: loi,

@@ -22,7 +22,7 @@ kiemThu("Refresh cũ cùng đơn không ghi đè biên nhận thu tiền", async
   const donHang = await daTao.json();
   await m.dangNhap(nhanVien, "nhanvien@example.test", "admin.html");
   await nhanVien.locator(`[data-don="${donHang.code}"]`).first().click();
-  await nhanVien.locator("#cash-form").waitFor();
+  await nhanVien.locator("#mau-tien-mat").waitFor();
   let release,
     captured,
     delivered,
@@ -48,7 +48,7 @@ kiemThu("Refresh cũ cùng đơn không ghi đè biên nhận thu tiền", async
   });
   await nhanVien.evaluate((ma) => {
     const box = document.querySelector("#don-chi-tiet");
-    void CineSnackOrders.hienChiTiet(box, ma, {
+    void CineSnackDonHang.hienChiTiet(box, ma, {
       role: "NHAN_VIEN",
     });
   }, donHang.code);

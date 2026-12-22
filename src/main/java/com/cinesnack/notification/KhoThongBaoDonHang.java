@@ -30,6 +30,14 @@ public class KhoThongBaoDonHang {
         this.truyVan = truyVan;
     }
 
+    public String moTaSuat(long maSuat) {
+        return truyVan.queryForObject("""
+            SELECT p.ten_phim,r.ten_phong,s.bat_dau FROM SUAT_CHIEU s JOIN PHIM p ON p.phim_id=s.phim_id
+            JOIN PHONG_CHIEU r ON r.phong_id=s.phong_id WHERE s.suat_chieu_id=?
+            """, (r,i) -> r.getString(1) + " · " + r.getString(2) + " · " +
+                r.getTimestamp(3).toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")), maSuat);
+    }
+
     public void tao(
         long maDon,
         String suKien,

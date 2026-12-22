@@ -121,7 +121,7 @@ public class KhoHoaDon {
             // Tên bảng/cột lấy từ tập cố định nội bộ, không nhận từ request.
             String bang = "VE".equals(loai) ? "HOA_DON_VE" : "HOA_DON_BONG_NUOC";
             String cot = "VE".equals(loai) ? "hoa_don_ve_id" : "hoa_don_bong_nuoc_id";
-            var headers = truyVan.query(
+            var cacTieuDe = truyVan.query(
                 "SELECT * FROM " + bang + " WHERE don_hang_id=? AND trang_thai='DA_THANH_TOAN'",
                 (d, i) ->
                     new HoaDon(
@@ -136,7 +136,7 @@ public class KhoHoaDon {
                     ),
                 maDon
             );
-            for (var h : headers) {
+            for (var h : cacTieuDe) {
                 List<HoaDon.DongDichVu> dong;
                 if ("VE".equals(loai)) dong = truyVan.query(
                     "SELECT mo_ta_luc_mua,don_gia FROM VE WHERE hoa_don_ve_id=? ORDER BY ve_id",
@@ -160,7 +160,7 @@ public class KhoHoaDon {
                         ),
                     h.maSo()
                 );
-                var gross = dong
+                var tongTruocGiam = dong
                     .stream()
                     .map(dongChiTiet ->
                         dongChiTiet
@@ -168,8 +168,8 @@ public class KhoHoaDon {
                             .multiply(java.math.BigDecimal.valueOf(dongChiTiet.soLuong()))
                     )
                     .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
-                if (gross.compareTo(h.tongTien()) > 0) dong.add(
-                    new HoaDon.DongDichVu("GIAM_GIA", "Giảm giá", 1, h.tongTien().subtract(gross))
+                if (tongTruocGiam.compareTo(h.tongTien()) > 0) dong.add(
+                    new HoaDon.DongDichVu("GIAM_GIA", "Giảm giá", 1, h.tongTien().subtract(tongTruocGiam))
                 );
                 ds.add(
                     new HoaDon(

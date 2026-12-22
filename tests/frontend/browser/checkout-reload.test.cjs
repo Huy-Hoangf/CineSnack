@@ -64,7 +64,7 @@ for (const thuDienTu of [null, "khach@example.test", "nhanvien@example.test"]) {
       if (nhanVien) await trang.locator('input[name="paymentMethod"][value="transfer"]').check();
       await trang.locator("#mau-dong-y").check();
       await trang.locator("#thanh-toan-bieu-mau button[type=submit]").click();
-      await trang.locator("#checkout-qr-image img").waitFor();
+      await trang.locator("#anh-qr img").waitFor();
       const chiTiet = [...ungDungTest.orders.values()][0];
       const donHang = chiTiet.order;
       kiemTra.equal(await trang.evaluate(() => sessionStorage.getItem("cinesnack-gio-v2")), null);

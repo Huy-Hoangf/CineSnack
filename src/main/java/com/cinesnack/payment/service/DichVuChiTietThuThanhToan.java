@@ -23,10 +23,10 @@ public class DichVuChiTietThuThanhToan {
         if (donHang == null || !"DA_THANH_TOAN".equals(donHang.trangThai())) {
             throw new IllegalStateException("Không tìm thấy đơn đã thanh toán");
         }
-        var issued = cacHoaDon.timTheoDonHang(donHang.maSo());
-        if (issued.isEmpty()) throw new IllegalStateException("Đơn chưa có hóa đơn");
+        var daPhatHanh = cacHoaDon.timTheoDonHang(donHang.maSo());
+        if (daPhatHanh.isEmpty()) throw new IllegalStateException("Đơn chưa có hóa đơn");
         return new ChiTietThuThanhToan(
-            issued,
+            daPhatHanh,
             khoDonHang.layVe(donHang.maSo()),
             donHang.maNguoiDung() != null
         );

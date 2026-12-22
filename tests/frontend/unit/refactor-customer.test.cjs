@@ -116,7 +116,7 @@ kiemThu(
   async () => {
     const requests = [];
     const { context: nguCanh, o } = chuanBi(
-      ["booking/booking-state.js", "booking/booking-seats.js"],
+      ["booking/trang-thai-dat-ve.js", "booking/chon-ghe.js"],
       {
         CineSnackApi: {
           goi() {
@@ -127,8 +127,8 @@ kiemThu(
         },
       },
     );
-    const trangThai = nguCanh.CineSnackBooking.taoTrangThai();
-    const cacGhe = nguCanh.CineSnackBooking.taoGhe({
+    const trangThai = nguCanh.CineSnackDatVe.taoTrangThai();
+    const cacGhe = nguCanh.CineSnackDatVe.taoGhe({
       state: trangThai,
       o,
       loi() {},
@@ -195,12 +195,12 @@ kiemThu(
   },
 );
 kiemThu("booking summary shows selected seats after local state rename", () => {
-  const { context: nguCanh, o } = chuanBi(["booking/booking-state.js"]);
+  const { context: nguCanh, o } = chuanBi(["booking/trang-thai-dat-ve.js"]);
   nguCanh.CineSnack.hienTomTat = () => {};
   nguCanh.CineSnack.tinhTien = () => ({
     tong: 50000,
   });
-  const trangThai = nguCanh.CineSnackBooking.taoTrangThai();
+  const trangThai = nguCanh.CineSnackDatVe.taoTrangThai();
   trangThai.g.phim = {
     name: "Phim",
   };
@@ -214,7 +214,7 @@ kiemThu("booking summary shows selected seats after local state rename", () => {
   };
   trangThai.dangTai = false;
   o("chon-phim").value = "1";
-  nguCanh.CineSnackBooking.taoTomTat({
+  nguCanh.CineSnackDatVe.taoTomTat({
     state: trangThai,
     o,
     viewOnly: false,
@@ -226,7 +226,7 @@ kiemThu(
   async () => {
     const phanHoi = taoHenPhanHoi();
     let calls = 0;
-    const { context: nguCanh } = chuanBi(["checkout/checkout-payment.js"], {
+    const { context: nguCanh } = chuanBi(["checkout/xu-ly-thanh-toan.js"], {
       CineSnackApi: {
         goi() {
           calls++;
@@ -248,7 +248,7 @@ kiemThu(
       thuDienTu = taoPhanTu(),
       loi = taoPhanTu();
     thuDienTu.value = "guest@example.com";
-    const thanhToan = nguCanh.CineSnackCheckout.taoThanhToan({
+    const thanhToan = nguCanh.CineSnackThanhToan.taoThanhToan({
       state: trangThai,
       g: {},
       loi,
@@ -283,7 +283,7 @@ kiemThu(
 );
 kiemThu("discount ignores a late preview when email invalidates its generation", async () => {
   const phanHoi = taoHenPhanHoi();
-  const { context: nguCanh } = chuanBi(["checkout/checkout-discount.js"], {
+  const { context: nguCanh } = chuanBi(["checkout/uu-dai-thanh-toan.js"], {
     CineSnackApi: {
       goi: () => phanHoi.promise,
     },
@@ -302,7 +302,7 @@ kiemThu("discount ignores a late preview when email invalidates its generation",
     status = taoPhanTu(),
     nut = taoPhanTu();
   codeInput.value = "SAVE";
-  nguCanh.CineSnackCheckout.taoUuDai({
+  nguCanh.CineSnackThanhToan.taoUuDai({
     state: trangThai,
     g: {},
     nut,
@@ -332,7 +332,7 @@ kiemThu(
   "member preview uses server discount while keeping the order request contract",
   async () => {
     const yeuCau = [];
-    const { context: nguCanh, o } = chuanBi(["checkout/checkout-discount.js"], {
+    const { context: nguCanh, o } = chuanBi(["checkout/uu-dai-thanh-toan.js"], {
       CineSnackApi: {
         goi: async (duongDan, tuyChon) => {
           yeuCau.push({
@@ -361,7 +361,7 @@ kiemThu(
       previewing: false,
     };
     const nut = taoPhanTu();
-    const uuDai = nguCanh.CineSnackCheckout.taoUuDai({
+    const uuDai = nguCanh.CineSnackThanhToan.taoUuDai({
       state: trangThai,
       g: {},
       nut,
@@ -391,11 +391,11 @@ kiemThu("member notifications show unread count and mark a message read", async 
   let daDoc = false;
   const taiLieu = {
     querySelector: () => khungTaiKhoan,
-    querySelectorAll: (boChon) => (boChon === ".account-actions" ? [khungTaiKhoan] : []),
+    querySelectorAll: (boChon) => (boChon === ".thao-tac-tai-khoan" ? [khungTaiKhoan] : []),
     createElement: () => taoPhanTu(),
     addEventListener() {},
   };
-  const { context: nguCanh } = chuanBi(["account-header.js"], {
+  const { context: nguCanh } = chuanBi(["dau-trang-tai-khoan.js"], {
     document: taiLieu,
     location: {
       pathname: "/html/index.html",
@@ -445,7 +445,7 @@ kiemThu("member notifications show unread count and mark a message read", async 
       dinhDangSuat: String,
     },
   });
-  await nguCanh.CineSnackAccountHeader.khoiTao();
+  await nguCanh.CineSnackDauTrangTaiKhoan.khoiTao();
   await new Promise(setImmediate);
   const thongBao = khungTaiKhoan.children[1];
   const huyHieu = thongBao.children[0].children[0];
@@ -459,8 +459,8 @@ kiemThu("member notifications show unread count and mark a message read", async 
 kiemThu("QR lifecycle refreshes on visible and stops deadline on pagehide", () => {
   let stopped = 0,
     refreshed = 0;
-  const { context: nguCanh, o } = chuanBi(["checkout/checkout-qr-dialog.js"], {
-    CineSnackDeadline: {
+  const { context: nguCanh, o } = chuanBi(["checkout/hop-thoai-qr.js"], {
+    CineSnackHanThanhToan: {
       start: () => ({
         stop() {
           stopped++;
@@ -471,7 +471,7 @@ kiemThu("QR lifecycle refreshes on visible and stops deadline on pagehide", () =
       }),
     },
   });
-  const qr = nguCanh.CineSnackCheckout.taoHopQr({
+  const qr = nguCanh.CineSnackThanhToan.taoHopQr({
     state: {},
     g: {},
     loi: taoPhanTu(),

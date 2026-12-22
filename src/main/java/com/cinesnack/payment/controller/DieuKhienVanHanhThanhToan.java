@@ -22,11 +22,11 @@ import org.springframework.web.bind.annotation.*;
 public class DieuKhienVanHanhThanhToan {
 
     private final DichVuThanhToan cacThanhToan;
-    private final DichVuGuiHoaDon delivery;
+    private final DichVuGuiHoaDon dichVuGui;
 
-    public DieuKhienVanHanhThanhToan(DichVuThanhToan cacThanhToan, DichVuGuiHoaDon delivery) {
+    public DieuKhienVanHanhThanhToan(DichVuThanhToan cacThanhToan, DichVuGuiHoaDon dichVuGui) {
         this.cacThanhToan = cacThanhToan;
-        this.delivery = delivery;
+        this.dichVuGui = dichVuGui;
     }
 
     @GetMapping("/sepay-review")
@@ -44,10 +44,10 @@ public class DieuKhienVanHanhThanhToan {
         @PathVariable("code") @Pattern(regexp = "[A-Za-z0-9]{1,30}") String ma,
         Principal nguoiDung
     ) {
-        return delivery.lichSu(ma, nguoiDung.getName());
+        return dichVuGui.lichSu(ma, nguoiDung.getName());
     }
 
-    public record YeuCauGuiLai(@Positive long attemptId) {}
+    public record YeuCauGuiLai(@Positive @com.fasterxml.jackson.annotation.JsonProperty("attemptId") long maLanGui) {}
 
     @PostMapping("/{code}/invoice-email/retry")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -56,6 +56,6 @@ public class DieuKhienVanHanhThanhToan {
         @Valid @RequestBody YeuCauGuiLai yeuCau,
         Principal nguoiDung
     ) {
-        delivery.guiLai(ma, yeuCau.attemptId(), nguoiDung.getName());
+        dichVuGui.guiLai(ma, yeuCau.maLanGui(), nguoiDung.getName());
     }
 }

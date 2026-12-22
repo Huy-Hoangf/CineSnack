@@ -114,13 +114,13 @@ kiemThu(
         kiemTra.equal((await p.request.get(new URL("/api/auth/me", m.goc).href)).status(), 401);
       }
       await m.mo(p, "index.html");
-      await p.locator(".account-actions .account-button").first().waitFor({
+      await p.locator(".thao-tac-tai-khoan .nut-tai-khoan").first().waitFor({
         timeout: 5000,
       });
       kiemTra.equal(
         await p
           .locator(
-            ".account-actions > a:not(.account-button), .account-actions > button:not(.account-button)",
+            ".thao-tac-tai-khoan > a:not(.nut-tai-khoan), .thao-tac-tai-khoan > button:not(.nut-tai-khoan)",
           )
           .count(),
         0,
@@ -165,10 +165,10 @@ kiemThu(
     kiemTra.deepEqual(sent.seatIds, [11]);
     kiemTra.equal(sent.userId, undefined);
     kiemTra.equal(m.orders.get(ma).order.userId, null);
-    kiemTra.match(await guest.locator(".order-show").textContent(), /Chuyến phiêu lưu CineSnack/);
-    kiemTra.match(await guest.locator(".order-show").textContent(), /Phòng 01/);
-    kiemTra.match(await guest.locator(".order-show").textContent(), /Ghế A1/);
-    kiemTra.equal(await guest.locator("#cash-form").count(), 0);
+    kiemTra.match(await guest.locator(".suat-trong-don").textContent(), /Chuyến phiêu lưu CineSnack/);
+    kiemTra.match(await guest.locator(".suat-trong-don").textContent(), /Phòng 01/);
+    kiemTra.match(await guest.locator(".suat-trong-don").textContent(), /Ghế A1/);
+    kiemTra.equal(await guest.locator("#mau-tien-mat").count(), 0);
     await csrf(m, other);
     for (const suffix of ["", "/invoices"]) {
       const res = await other.request.get(new URL(`/api/guest/orders/${ma}${suffix}`, m.goc).href);
@@ -248,10 +248,10 @@ kiemThu(
     await bieuMau.locator('[name="format"]').selectOption("2D");
     await bieuMau.locator('[name="status"]').selectOption("DANG_CHIEU");
     await bieuMau.locator('button[type="submit"]').click();
-    await quanTri.locator('[data-edit-movie="2"]').waitFor({
+    await quanTri.locator('[data-sua-phim="2"]').waitFor({
       timeout: 5000,
     });
-    await quanTri.locator('[data-edit-movie="2"]').click();
+    await quanTri.locator('[data-sua-phim="2"]').click();
     await bieuMau.locator('[name="name"]').fill("Phim đã sửa");
     await bieuMau.locator('button[type="submit"]').click();
     await quanTri
@@ -329,7 +329,7 @@ kiemThu(
     await quanTri.locator('[data-muc="phim"]').click();
     await quanTri.locator('[data-delete-movie="2"]').click();
     await quanTri.locator("#confirm-delete").click();
-    await quanTri.locator('[data-edit-movie="2"]').waitFor({
+    await quanTri.locator('[data-sua-phim="2"]').waitFor({
       state: "detached",
       timeout: 5000,
     });

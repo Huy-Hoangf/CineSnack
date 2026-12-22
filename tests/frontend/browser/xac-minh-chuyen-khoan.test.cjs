@@ -76,8 +76,8 @@ thu("Staff không có nút xác nhận chuyển khoản; Admin phải tải ch�
       kt.equal(await nut.isVisible(), false);
       continue;
     }
-    kt.equal(await nut.isVisible(), false);
-    await hop.getByText("Xác minh chuyển khoản thủ công", { exact: true }).click();
+    await hop.getByRole("heading", { name: "Xác minh chuyển khoản thủ công", exact: true }).waitFor();
+    kt.equal(await nut.isVisible(), true);
     const bieuMau = nut.locator("..");
     kt.ok(await bieuMau.locator('input[type="checkbox"]').evaluate(el => el.getBoundingClientRect().width <= 24));
     await bieuMau

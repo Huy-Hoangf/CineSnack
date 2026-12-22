@@ -97,12 +97,12 @@ public class KhoQuanLySuatChieu {
         long maPhong,
         LocalDateTime batDau,
         LocalDateTime ketThuc,
-        long excludedId
+        long maLoaiTru
     ) {
         return dem(
             "SELECT COUNT(*) FROM SUAT_CHIEU WHERE phong_id=? AND suat_chieu_id<>? AND trang_thai<>'HUY' AND bat_dau<? AND ket_thuc>?",
             maPhong,
-            excludedId,
+            maLoaiTru,
             ketThuc,
             batDau
         );

@@ -10,15 +10,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class CauHinhWeb implements WebMvcConfigurer {
 
     @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String location = Path.of("uploads", "posters")
+    public void addResourceHandlers(ResourceHandlerRegistry boDangKy) {
+        String viTriTep = Path.of("uploads", "posters")
             .toAbsolutePath()
             .normalize()
             .toUri()
             .toString();
-        registry
+        boDangKy
             .addResourceHandler("/posters/**")
-            .addResourceLocations(location.endsWith("/") ? location : location + "/");
+            .addResourceLocations(viTriTep.endsWith("/") ? viTriTep : viTriTep + "/");
     }
 
     @Override

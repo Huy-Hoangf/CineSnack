@@ -52,8 +52,8 @@ kiemThu("paid electronic tickets render readable CODE128 barcodes until checked 
     }),
   );
   await ungDungTest.mo(trang, "orders.html?guest=1&code=DHVE");
-  const cacVe = trang.locator(".ticket-codes");
-  await cacVe.locator("summary").click();
+  const cacVe = trang.locator(".danh-sach-ma-ve");
+  await cacVe.locator("h3").waitFor();
   const symbols = cacVe.getByRole("img");
   kiemTra.equal(await symbols.count(), 2);
   const decoded = [];
@@ -77,7 +77,7 @@ kiemThu("paid electronic tickets render readable CODE128 barcodes until checked 
   ]);
   duLieu.tickets[1].status = "DA_SOAT";
   await trang.reload();
-  await cacVe.locator("summary").click();
+  await cacVe.locator("h3").waitFor();
   const daDung = cacVe.locator("li").filter({
     hasText: "Vé đã soát",
   });
@@ -90,7 +90,7 @@ kiemThu("paid electronic tickets render readable CODE128 barcodes until checked 
     }),
   );
   await trang.reload();
-  await cacVe.locator("summary").click();
+  await cacVe.locator("h3").waitFor();
   const dau = cacVe.locator("li").first();
   kiemTra.match(await dau.innerText(), /VEa83a59b6b32cb43ebf091fc12adf/);
   kiemTra.match(await dau.innerText(), /dùng mã văn bản/);

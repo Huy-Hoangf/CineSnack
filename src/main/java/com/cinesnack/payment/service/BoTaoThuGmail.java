@@ -12,23 +12,23 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class BoTaoThuGmail {
 
-    private final String senderEmail;
-    private final String publicBaseUrl;
+    private final String diaChiGui;
+    private final String diaChiCongKhai;
     private final ObjectMapper mapper;
 
     public BoTaoThuGmail(
-        @Value("${mail.gmail.sender-email:}") String senderEmail,
-        @Value("${app.public-base-url:http://localhost:8080}") String publicBaseUrl,
+        @Value("${mail.gmail.sender-email:}") String diaChiGui,
+        @Value("${app.public-base-url:http://localhost:8080}") String diaChiCongKhai,
         ObjectMapper mapper
     ) {
-        this.senderEmail = senderEmail;
-        this.publicBaseUrl = publicBaseUrl.replaceAll("/+$", "");
+        this.diaChiGui = diaChiGui;
+        this.diaChiCongKhai = diaChiCongKhai.replaceAll("/+$", "");
         this.mapper = mapper;
     }
 
     String taoJsonThu(ThanhToanDaXacNhan thanhToan, ChiTietThuThanhToan chiTiet, byte[] pdf) {
         String nguoiNhan = diaChiThuHopLe(thanhToan.nguoiNhan());
-        String nguoiGui = diaChiThuHopLe(senderEmail);
+        String nguoiGui = diaChiThuHopLe(diaChiGui);
         String tieuDe = "Xác nhận thanh toán đơn " + thanhToan.maDonHang();
         var noiDung = new StringBuilder(
             "CineSnack xác nhận đơn " +
@@ -40,16 +40,16 @@ public class BoTaoThuGmail {
         for (var ve : chiTiet.cacVe()) {
             noiDung.append("\nMã in vé ghế ").append(ve.nhanGhe()).append(" — ").append(ve.ma());
         }
-        for (var invoice : chiTiet.cacHoaDon()) {
-            if ("BONG_NUOC".equals(invoice.loai())) {
-                noiDung.append("\nMã nhận bắp nước — ").append(invoice.ma());
+        for (var hoaDonHienTai : chiTiet.cacHoaDon()) {
+            if ("BONG_NUOC".equals(hoaDonHienTai.loai())) {
+                noiDung.append("\nMã nhận bắp nước — ").append(hoaDonHienTai.ma());
             }
         }
-        String orderUrl = publicBaseUrl + "/html/orders.html?code=" + encode(thanhToan.maDonHang());
+        String lienKetDon = diaChiCongKhai + "/html/orders.html?code=" + encode(thanhToan.maDonHang());
         if (thanhToan.tokenTruyCapDonKhach() != null) {
             noiDung.append(
                 "\n\nXem lại vé và hóa đơn: " +
-                    orderUrl +
+                    lienKetDon +
                     "&guest=1#access=" +
                     thanhToan.tokenTruyCapDonKhach() +
                     "\nKhông chia sẻ liên kết này; liên kết có hiệu lực 90 ngày."
@@ -57,11 +57,11 @@ public class BoTaoThuGmail {
         } else if (chiTiet.donCoTaiKhoan()) {
             noiDung
                 .append("\n\nXem lại vé và hóa đơn: ")
-                .append(orderUrl)
+                .append(lienKetDon)
                 .append("\nNếu được yêu cầu, hãy đăng nhập bằng tài khoản đã đặt đơn.");
         }
-        String boundary = "CineSnack-" + UUID.randomUUID();
-        String filename =
+        String ranhGioi = "CineSnack-" + UUID.randomUUID();
+        String tenTepTin =
             "CineSnack-HoaDon-" + thanhToan.maDonHang().replaceAll("[^A-Za-z0-9_-]", "") + ".pdf";
         var base64 = Base64.getMimeEncoder(76, "\r\n".getBytes(StandardCharsets.US_ASCII));
         String mime =
@@ -76,34 +76,34 @@ public class BoTaoThuGmail {
             "?=\r\n" +
             "MIME-Version: 1.0\r\n" +
             "Content-Type: multipart/mixed; boundary=\"" +
-            boundary +
+            ranhGioi +
             "\"\r\n\r\n" +
             "--" +
-            boundary +
+            ranhGioi +
             "\r\n" +
             "Content-Type: text/plain; charset=UTF-8\r\n" +
             "Content-Transfer-Encoding: base64\r\n\r\n" +
             base64.encodeToString(noiDung.toString().getBytes(StandardCharsets.UTF_8)) +
             "\r\n" +
             "--" +
-            boundary +
+            ranhGioi +
             "\r\n" +
             "Content-Type: application/pdf; name=\"" +
-            filename +
+            tenTepTin +
             "\"\r\n" +
             "Content-Disposition: attachment; filename=\"" +
-            filename +
+            tenTepTin +
             "\"\r\n" +
             "Content-Transfer-Encoding: base64\r\n\r\n" +
             base64.encodeToString(pdf) +
             "\r\n" +
             "--" +
-            boundary +
+            ranhGioi +
             "--\r\n";
-        String raw = Base64.getUrlEncoder()
+        String thuGoc = Base64.getUrlEncoder()
             .withoutPadding()
             .encodeToString(mime.getBytes(StandardCharsets.UTF_8));
-        return mapper.writeValueAsString(Map.of("raw", raw));
+        return mapper.writeValueAsString(Map.of("raw", thuGoc));
     }
 
     private static String diaChiThuHopLe(String giaTri) {
@@ -116,7 +116,7 @@ public class BoTaoThuGmail {
     String taoJsonThuDonGian(String nguoiNhan, String tieuDe, String noiDung) {
         String mime =
             "From: CineSnack <" +
-            diaChiThuHopLe(senderEmail) +
+            diaChiThuHopLe(diaChiGui) +
             ">\r\nTo: " +
             diaChiThuHopLe(nguoiNhan) +
             "\r\nSubject: =?UTF-8?B?" +

@@ -25,12 +25,12 @@ import tools.jackson.databind.ObjectMapper;
 public class DichVuOAuthGmail {
 
     private static final Logger boGhiLog = LoggerFactory.getLogger(DichVuOAuthGmail.class);
-    private static final URI TOKEN_API = URI.create("https://oauth2.googleapis.com/token");
+    private static final URI DIA_CHI_CAP_TOKEN = URI.create("https://oauth2.googleapis.com/token");
 
     private final String maUngDung;
     private final String khoaBiMatUngDung;
     private final String tokenLamMoi;
-    private final String senderEmail;
+    private final String diaChiGui;
     private final ObjectMapper mapper;
     private final HttpClient http;
 
@@ -39,14 +39,14 @@ public class DichVuOAuthGmail {
         @Value("${mail.gmail.client-id:}") String maUngDung,
         @Value("${mail.gmail.client-secret:}") String khoaBiMatUngDung,
         @Value("${mail.gmail.refresh-token:}") String tokenLamMoi,
-        @Value("${mail.gmail.sender-email:}") String senderEmail,
+        @Value("${mail.gmail.sender-email:}") String diaChiGui,
         ObjectMapper mapper
     ) {
         this(
             maUngDung,
             khoaBiMatUngDung,
             tokenLamMoi,
-            senderEmail,
+            diaChiGui,
             mapper,
             HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build()
         );
@@ -56,14 +56,14 @@ public class DichVuOAuthGmail {
         String maUngDung,
         String khoaBiMatUngDung,
         String tokenLamMoi,
-        String senderEmail,
+        String diaChiGui,
         ObjectMapper mapper,
         HttpClient http
     ) {
         this.maUngDung = maUngDung;
         this.khoaBiMatUngDung = khoaBiMatUngDung;
         this.tokenLamMoi = tokenLamMoi;
-        this.senderEmail = senderEmail;
+        this.diaChiGui = diaChiGui;
         this.mapper = mapper;
         this.http = http;
     }
@@ -83,12 +83,12 @@ public class DichVuOAuthGmail {
             maUngDung.isBlank() ||
             khoaBiMatUngDung.isBlank() ||
             tokenLamMoi.isBlank() ||
-            senderEmail.isBlank()
+            diaChiGui.isBlank()
         ) {
             boGhiLog.warn("Gmail chưa được cấu hình đầy đủ");
             return null;
         }
-        String form =
+        String bieuMau =
             "client_id=" +
             encode(maUngDung) +
             "&client_secret=" +
@@ -96,10 +96,10 @@ public class DichVuOAuthGmail {
             "&refresh_token=" +
             encode(tokenLamMoi) +
             "&grant_type=refresh_token";
-        HttpRequest yeuCau = HttpRequest.newBuilder(TOKEN_API)
+        HttpRequest yeuCau = HttpRequest.newBuilder(DIA_CHI_CAP_TOKEN)
             .timeout(Duration.ofSeconds(8))
             .header("Content-Type", "application/x-www-form-urlencoded")
-            .POST(HttpRequest.BodyPublishers.ofString(form))
+            .POST(HttpRequest.BodyPublishers.ofString(bieuMau))
             .build();
         try {
             HttpResponse<String> phanHoi = lamMoiThuLaiMotLan(yeuCau);

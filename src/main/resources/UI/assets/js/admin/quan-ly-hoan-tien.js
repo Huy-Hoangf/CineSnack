@@ -1,17 +1,17 @@
 "use strict";
 
-window.CineSnackAdmin = window.CineSnackAdmin || {};
-window.CineSnackAdmin.hoanTien = (nguCanh) => {
+window.CineSnackQuanTri = window.CineSnackQuanTri || {};
+window.CineSnackQuanTri.hoanTien = (nguCanh) => {
   const { layPhanTu, taoPhanTu, button: nut, cell: o } = nguCanh;
   const nhan = {
-    CHO_XU_LY: "Chờ hoàn",
+    CHO_XU_LY: "Chờ hoàn tiền mặt",
     DA_HOAN_TIEN: "Đã hoàn tiền",
     KHONG_CAN_HOAN: "Không phát sinh tiền hoàn",
   };
   let trang = 0,
     lanTai = 0;
   async function tai() {
-    if (!nguCanh.isAdmin()) return;
+    if (!nguCanh.laQuanTri()) return;
     const lan = ++lanTai,
       bang = layPhanTu("hoan-tien-danh-sach"),
       thongBao = layPhanTu("hoan-tien-thong-bao");
@@ -71,10 +71,211 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
   }
   function hienChiTiet(chiTiet) {
     const yeuCau = chiTiet.yeuCau,
-      hop = taoPhanTu("dialog", undefined, "workspace-dialog");
+      hop = taoPhanTu("dialog", undefined, "hop-thao-tac");
     hop.setAttribute("aria-label", "Đối chiếu hoàn tiền đơn " + yeuCau.maDon);
+    hop.classList.add("hop-hoan-tien");
+
+    if (!document.getElementById("giao-dien-hoan-tien")) {
+      const css = document.createElement("style");
+      css.id = "giao-dien-hoan-tien";
+
+      css.textContent = `
+        .hop-hoan-tien {
+          width: min(560px, calc(100vw - 32px));
+          max-height: 88vh;
+          padding: 28px;
+          border: 1px solid #e2e8f0;
+          border-radius: 16px;
+          background: #ffffff;
+          color: #1e293b;
+          box-shadow: 0 20px 60px rgba(15,23,42,.18);
+          box-sizing: border-box;
+          overflow-y: auto;
+        }
+
+        .hop-hoan-tien::backdrop {
+          background: rgba(15,23,42,.48);
+          backdrop-filter: blur(3px);
+        }
+
+        .hop-hoan-tien h2 {
+          margin: 0 0 8px;
+          font-size: 22px;
+          font-weight: 700;
+          letter-spacing: -.4px;
+          color: #0f172a;
+        }
+
+        .hop-hoan-tien p {
+          margin: 8px 0;
+          font-size: 13px;
+          line-height: 1.6;
+          color: #64748b;
+        }
+
+        .hop-hoan-tien section {
+          margin: 18px 0;
+          padding: 16px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+        }
+
+        .hop-hoan-tien h3 {
+          margin: 0 0 10px;
+          font-size: 14px;
+          font-weight: 600;
+        }
+
+        .hop-hoan-tien ul {
+          margin: 0;
+          padding-left: 18px;
+          max-height: 150px;
+          overflow-y: auto;
+        }
+
+        .hop-hoan-tien li {
+          padding: 5px 0;
+          font-size: 13px;
+          line-height: 1.6;
+          color: #475569;
+        }
+
+        .hop-hoan-tien > strong {
+          display: block;
+          padding: 18px;
+          margin: 16px 0;
+          border-radius: 10px;
+          border: 1px solid #d1fae5;
+          background: #f0fdf4;
+          color: #15803d;
+          font-size: 19px;
+          font-weight: 700;
+        }
+
+        .hop-hoan-tien .mau-nhap-lieu {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          margin-top: 20px;
+        }
+
+        .hop-hoan-tien form label {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          color: #334155;
+        }
+
+        .hop-hoan-tien input[type="text"] {
+          width: 100%;
+          height: 44px;
+          padding: 0 13px;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          background: #fff;
+          color: #0f172a;
+          font-size: 14px;
+          box-sizing: border-box;
+          outline: none;
+          transition: border-color .15s, box-shadow .15s;
+        }
+
+        .hop-hoan-tien input[type="text"]:focus {
+          border-color: #334155;
+          box-shadow: 0 0 0 3px rgba(51,65,85,.1);
+        }
+
+        .hop-hoan-tien label:has(input[type="checkbox"]) {
+          display: flex;
+          flex-direction: row-reverse;
+          justify-content: flex-end;
+          align-items: center;
+          gap: 10px;
+          padding: 12px;
+          border: 1px solid #e2e8f0;
+          border-radius: 8px;
+          background: #f8fafc;
+          cursor: pointer;
+          font-weight: 500;
+        }
+
+        .hop-hoan-tien input[type="checkbox"] {
+          appearance: auto;
+          width: 17px !important;
+          height: 17px !important;
+          min-width: 17px;
+          flex: 0 0 17px;
+          margin: 0;
+          accent-color: #172554;
+          cursor: pointer;
+        }
+
+        .hop-hoan-tien button {
+          min-height: 42px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .hop-hoan-tien button[type="submit"] {
+          width: 100%;
+          background: #172554;
+          border: 1px solid #172554;
+          color: #fff;
+          transition: background .15s;
+        }
+
+        .hop-hoan-tien button[type="submit"]:hover:not(:disabled) {
+          background: #1e3a8a;
+        }
+
+        .hop-hoan-tien button[type="submit"]:disabled {
+          background: #e2e8f0;
+          border-color: #e2e8f0;
+          color: #94a3b8;
+          cursor: not-allowed;
+        }
+
+        .hop-hoan-tien > button {
+          width: 100%;
+          margin-top: 10px;
+          background: #fff;
+          color: #475569;
+          border: 1px solid #cbd5e1;
+        }
+
+        .hop-hoan-tien > button:hover {
+          background: #f1f5f9;
+        }
+
+        .hop-hoan-tien .loi {
+          color: #dc2626;
+          font-size: 13px;
+        }
+
+        .hop-hoan-tien .loi:empty {
+          display: none;
+        }
+
+        @media (max-width: 600px) {
+          .hop-hoan-tien {
+            padding: 20px;
+          }
+
+          .hop-hoan-tien h2 {
+            font-size: 19px;
+          }
+        }
+      `;
+
+      document.head.append(css);
+    }
     hop.append(
-      taoPhanTu("h2", `Hoàn tiền đơn ${yeuCau.maDon}`),
+      taoPhanTu("h2", `Hoàn tiền mặt đơn ${yeuCau.maDon}`),
       taoPhanTu("p", nhan[yeuCau.trangThai] || yeuCau.trangThai),
       taoPhanTu("p", [yeuCau.hoTen || "Khách lẻ", yeuCau.email, yeuCau.lyDo].filter(Boolean).join(" · ")),
     );
@@ -93,9 +294,8 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
           `${dong.loai === "VE" ? "Vé" : "Bắp nước"} #${dong.maDichVu} · Đơn vị ${dong.thuTu}: giá gốc ${CineSnack.dinhDangTien(dong.giaGoc)}, ưu đãi phân bổ ${CineSnack.dinhDangTien(dong.tienGiam)}, hoàn ${CineSnack.dinhDangTien(dong.soTienHoan)}`,
         ),
       );
-    const chiTietGia = taoPhanTu("details");
-    chiTietGia.open = yeuCau.doiSoatRieng;
-    chiTietGia.append(taoPhanTu("summary", "Chi tiết vé, bắp nước và ưu đãi"), danhSach);
+    const chiTietGia = taoPhanTu("section");
+    chiTietGia.append(taoPhanTu("h3", "Chi tiết vé, bắp nước và ưu đãi"), danhSach);
     hop.append(
       chiTietGia,
       taoPhanTu(
@@ -108,108 +308,121 @@ window.CineSnackAdmin.hoanTien = (nguCanh) => {
       once: true,
     });
     if (yeuCau.trangThai === "CHO_XU_LY" && Number(yeuCau.canHoan) > 0) {
-      const bieuMau = taoPhanTu("form", undefined, "workspace-form");
-      let maChungTu = null;
-      function truong(nhan, ten, loai, thuocTinh = {}) {
-        const khung = taoPhanTu("label", nhan),
-          nhap = taoPhanTu("input");
-        Object.assign(
-          nhap,
-          {
-            name: ten,
-            type: loai,
-            required: true,
-          },
-          thuocTinh,
-        );
+      const bieuMau = taoPhanTu(
+        "form", undefined, "mau-nhap-lieu"
+      );
+
+      function truong(nhan, ten, loai) {
+        const khung = taoPhanTu("label", nhan);
+        const nhap = taoPhanTu("input");
+
+        nhap.name = ten;
+        nhap.type = loai;
+        nhap.required = true;
+
         khung.append(nhap);
         bieuMau.append(khung);
+
         return nhap;
       }
-      const thamChieu = truong("Mã chứng từ hoàn tiền ngân hàng", "reference", "text", {
-        minLength: 4,
-        maxLength: 100,
-        pattern: "[A-Za-z0-9_\\-]{4,100}",
-      });
-      const tep = truong(
-        "Chứng từ hoàn thực tế (PNG, JPEG, PDF; tối đa 5 MB)",
-        "evidence",
-        "file",
-        {
-          accept: "image/png,image/jpeg,application/pdf",
-        },
+
+      const maDon = truong(
+        "Nhập lại mã đơn hàng để xác nhận",
+        "orderCode",
+        "text"
       );
-      const ghiChu = yeuCau.doiSoatRieng && truong("Ghi chú xác minh", "note", "text", {
-        minLength: 10,
-        maxLength: 500,
-      });
+
+      maDon.maxLength = 30;
+      maDon.autocomplete = "off";
+      maDon.placeholder = "Nhập mã đơn hàng";
+
       const phamVi = yeuCau.doiSoatRieng && truong(
-        "Tôi đã đối chiếu đúng phạm vi dịch vụ và phần ưu đãi được phân bổ",
+        "Tôi đã đối chiếu đúng phạm vi dịch vụ",
         "reviewedScope",
-        "checkbox",
+        "checkbox"
       );
+
       const xacMinh = truong(
-        yeuCau.doiSoatRieng ? "Tôi đã xác minh giao dịch hoàn tiền thực tế với đúng số tiền nêu trên"
-          : "Tôi đã kiểm tra toàn bộ đơn và đã hoàn đúng số tiền trên cho khách",
+        "Tôi xác nhận đã giao đủ tiền mặt cho khách",
         "confirmed",
-        "checkbox",
+        "checkbox"
       );
+
       const loi = taoPhanTu("p", "", "loi");
       loi.setAttribute("role", "alert");
-      const luu = taoPhanTu("button", "Ghi nhận đã hoàn tiền", "nut");
+
+      const luu = taoPhanTu(
+        "button", "Xác nhận hoàn tiền mặt", "nut"
+      );
+
       luu.type = "submit";
-      tep.addEventListener("change", () => {
-        maChungTu = null;
-      });
+      luu.disabled = true;
+
+      function capNhatNut() {
+        luu.disabled =
+          maDon.value.trim().toUpperCase() !==
+            String(yeuCau.maDon).toUpperCase() ||
+          !xacMinh.checked ||
+          (phamVi && !phamVi.checked);
+      }
+
+      maDon.addEventListener("input", capNhatNut);
+      xacMinh.addEventListener("change", capNhatNut);
+
+      if (phamVi) {
+        phamVi.addEventListener("change", capNhatNut);
+      }
+
       bieuMau.append(
         taoPhanTu(
           "p",
-          "Thao tác này chỉ ghi nhận kết quả sau khi Admin đã chuyển tiền thực tế. Hệ thống không chuyển tiền ngân hàng.",
+          "Mọi đơn hàng đều hoàn bằng tiền mặt tại quầy. Không cần tải ảnh chứng từ."
         ),
         loi,
-        luu,
+        luu
       );
+
+      let dangXuLy = false;
+
       bieuMau.addEventListener("submit", async (suKien) => {
         suKien.preventDefault();
-        if (luu.disabled) return;
+
+        if (dangXuLy || luu.disabled) return;
+
+        dangXuLy = true;
         luu.disabled = true;
         loi.textContent = "";
+
         try {
-          if (!maChungTu) {
-            const taiLen = tep.files?.[0];
-            if (!taiLen || taiLen.size > 5 * 1024 * 1024)
-              throw new Error("Chọn chứng từ hợp lệ, tối đa 5 MB.");
-            const duLieu = new FormData();
-            duLieu.append("file", taiLen);
-            maChungTu = (
-              await CineSnackApi.goi("/api/admin/payment-evidence", {
-                method: "POST",
-                body: duLieu,
-              })
-            ).id;
-          }
-          await CineSnackApi.goi(`/api/admin/refunds/${yeuCau.ma}/confirm`, {
-            method: "POST",
-            body: {
-              evidenceId: maChungTu,
-              reference: thamChieu.value.trim(),
-              amount: yeuCau.canHoan,
-              note: ghiChu ? ghiChu.value.trim() : "Đã kiểm tra toàn bộ đơn và hoàn đúng số tiền thực thu.",
-              confirmed: xacMinh.checked,
-              reviewedScope: phamVi ? phamVi.checked : xacMinh.checked,
-            },
-          });
+          await CineSnackApi.goi(
+            `/api/admin/refunds/${yeuCau.ma}/confirm-cash`,
+            {
+              method: "POST",
+              body: {
+                orderCode: maDon.value.trim(),
+                confirmed: xacMinh.checked,
+                reviewedScope: phamVi
+                  ? phamVi.checked
+                  : xacMinh.checked,
+              },
+            }
+          );
+
           hop.close();
           await tai();
+
         } catch (suCo) {
           loi.textContent = suCo.message;
+
         } finally {
-          luu.disabled = false;
+          dangXuLy = false;
+          capNhatNut();
         }
       });
+
       hop.append(bieuMau);
     } else if (yeuCau.chungTu) {
-      const tai = taoPhanTu("a", "Tải chứng từ hoàn", "account-button");
+      const tai = taoPhanTu("a", "Tải phiếu hoàn tiền", "nut-tai-khoan");
       tai.href = "/api/admin/payment-evidence/" + encodeURIComponent(yeuCau.chungTu);
       tai.download = "";
       hop.append(

@@ -172,7 +172,7 @@ window.CineSnackApi = (() => {
       body: noiDung,
     });
   }
-  async function layPhamViCheckout() {
+  async function layPhamViThanhToan() {
     return (csrf || (await layCsrf())).checkoutScope;
   }
   return {
@@ -181,7 +181,7 @@ window.CineSnackApi = (() => {
     dangNhap,
     dangXuat,
     dangKy,
-    layPhamViCheckout,
+    layPhamViThanhToan,
     hienThiLoiTheoTruong,
   };
 })();

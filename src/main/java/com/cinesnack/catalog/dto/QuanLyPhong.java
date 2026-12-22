@@ -9,8 +9,8 @@ public final class QuanLyPhong {
 
     public static String maGheGhepCap(String ma) {
         if (ma == null || !ma.matches("[A-Z](?:[1-9]|[12][0-9]|30)")) return null;
-        int column = Integer.parseInt(ma.substring(1));
-        return ma.substring(0, 1) + (column % 2 == 0 ? column - 1 : column + 1);
+        int cotGhe = Integer.parseInt(ma.substring(1));
+        return ma.substring(0, 1) + (cotGhe % 2 == 0 ? cotGhe - 1 : cotGhe + 1);
     }
 
     // Hai vé phải cộng đúng giá cặp, kể cả khi giá lẻ một đồng.
@@ -56,7 +56,7 @@ public final class QuanLyPhong {
         @com.fasterxml.jackson.annotation.JsonProperty("type")
         @Pattern(regexp = "THUONG|VIP|COUPLE")
         String loai,
-        @JsonProperty("layout") java.util.List<java.util.List<String>> layout
+        @JsonProperty("layout") java.util.List<java.util.List<String>> soDo
     ) {
         public YeuCauSoDo(int cacDong, int soCot, String loai) {
             this(cacDong, soCot, loai, null);
@@ -65,7 +65,7 @@ public final class QuanLyPhong {
         @jakarta.validation.constraints.AssertTrue(message = "Chọn loại ghế hoặc gửi sơ đồ ghế.")
         @com.fasterxml.jackson.annotation.JsonIgnore
         public boolean isNguonHopLe() {
-            return (loai == null) != (layout == null);
+            return (loai == null) != (soDo == null);
         }
     }
 

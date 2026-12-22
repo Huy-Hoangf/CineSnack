@@ -7,8 +7,8 @@
   const loaiToken = thamSo.get("loai");
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   const ketQua = lay("ket-qua-khoi-phuc");
-  const formYeuCau = lay("yeu-cau-khoi-phuc");
-  const formXacMinh = lay("xac-minh-khoi-phuc");
+  const mauYeuCau = lay("yeu-cau-khoi-phuc");
+  const mauXacMinh = lay("xac-minh-khoi-phuc");
   const loai = lay("loai-khoi-phuc");
   if (new URLSearchParams(location.search).get("loai") === "DON_KHACH") loai.value = "DON_KHACH";
   function doiLoai() {
@@ -19,11 +19,11 @@
   loai.addEventListener("change", doiLoai);
   doiLoai();
   if (token) {
-    formYeuCau.hidden = true;
+    mauYeuCau.hidden = true;
     if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !["MAT_KHAU", "DON_KHACH"].includes(loaiToken)) {
       ketQua.textContent = "Liên kết không hợp lệ. Vui lòng yêu cầu liên kết mới.";
     } else {
-      formXacMinh.hidden = false;
+      mauXacMinh.hidden = false;
       const laMatKhau = loaiToken === "MAT_KHAU";
       lay("tieu-de").textContent = laMatKhau ? "Đặt lại mật khẩu" : "Khôi phục đơn khách";
       lay("huong-dan").textContent = laMatKhau
@@ -52,9 +52,9 @@
       ketQua.focus();
     }
   }
-  formYeuCau.addEventListener("submit", (suKien) => {
+  mauYeuCau.addEventListener("submit", (suKien) => {
     suKien.preventDefault();
-    gui(formYeuCau, async () => {
+    gui(mauYeuCau, async () => {
       const phanHoi = await CineSnackApi.goi(
         "/api/recovery/" + (loai.value === "MAT_KHAU" ? "password" : "guest"),
         {
@@ -68,9 +68,9 @@
       ketQua.textContent = phanHoi.message;
     });
   });
-  formXacMinh.addEventListener("submit", (suKien) => {
+  mauXacMinh.addEventListener("submit", (suKien) => {
     suKien.preventDefault();
-    gui(formXacMinh, async () => {
+    gui(mauXacMinh, async () => {
       const matKhau = lay("mat-khau-moi").value;
       if (
         loaiToken === "MAT_KHAU" &&
@@ -88,7 +88,7 @@
           },
         },
       );
-      formXacMinh.hidden = true;
+      mauXacMinh.hidden = true;
       lay("mat-khau-moi").value = lay("nhap-lai-mat-khau").value = "";
       if (loaiToken === "DON_KHACH") {
         try {

@@ -101,13 +101,13 @@ public class DieuKhienQuanLyBapNuoc {
     @PostMapping("/{kind}")
     @ResponseStatus(HttpStatus.CREATED)
     public MatHangQuanTri taoMatHang(
-        @PathVariable @Pattern(regexp = "products|combos") String kind,
+        @PathVariable("kind") @Pattern(regexp = "products|combos") String loaiMatHang,
         @Valid @RequestBody YeuCauTao yeuCau,
         Principal principal
     ) {
         yeuCauQuanTri(principal);
         return cacBapNuoc.taoMatHang(
-            "products".equals(kind),
+            "products".equals(loaiMatHang),
             yeuCau.ten(),
             yeuCau.loaiSanPham(),
             yeuCau.gia(),
@@ -117,14 +117,14 @@ public class DieuKhienQuanLyBapNuoc {
 
     @PutMapping("/{kind}/{id}")
     public MatHangQuanTri capNhatMatHang(
-        @PathVariable @Pattern(regexp = "products|combos") String kind,
+        @PathVariable("kind") @Pattern(regexp = "products|combos") String loaiMatHang,
         @PathVariable("id") @Positive long maSo,
         @Valid @RequestBody YeuCauCapNhat tienThua,
         Principal principal
     ) {
         yeuCauQuanTri(principal);
         return cacBapNuoc.capNhatMatHang(
-            "products".equals(kind),
+            "products".equals(loaiMatHang),
             maSo,
             tienThua.ten(),
             tienThua.loaiSanPham(),
@@ -136,11 +136,11 @@ public class DieuKhienQuanLyBapNuoc {
     @DeleteMapping("/{kind}/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void xoaMatHang(
-        @PathVariable @Pattern(regexp = "products|combos") String kind,
+        @PathVariable("kind") @Pattern(regexp = "products|combos") String loaiMatHang,
         @PathVariable("id") @Positive long maSo,
         Principal principal
     ) {
         yeuCauQuanTri(principal);
-        cacBapNuoc.xoaMatHang("products".equals(kind), maSo);
+        cacBapNuoc.xoaMatHang("products".equals(loaiMatHang), maSo);
     }
 }

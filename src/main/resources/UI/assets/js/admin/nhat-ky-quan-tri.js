@@ -1,6 +1,6 @@
 "use strict";
-window.CineSnackAdmin = window.CineSnackAdmin || {};
-window.CineSnackAdmin.nhatKy = ({ layPhanTu, taoPhanTu }) => {
+window.CineSnackQuanTri = window.CineSnackQuanTri || {};
+window.CineSnackQuanTri.nhatKy = ({ layPhanTu, taoPhanTu }) => {
   const bieuMau = layPhanTu("nhat-ky-loc"), thongBao = layPhanTu("nhat-ky-trang-thai");
   let trang = 0, lanTai = 0;
   async function taiNhatKy() {

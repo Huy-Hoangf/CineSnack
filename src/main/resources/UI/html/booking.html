@@ -5,27 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#a33128" />
     <title>Đặt vé | CineSnack</title>
-    <link rel="stylesheet" href="../assets/css/site.css" />
-    <link rel="stylesheet" href="../assets/css/app.css?v=2" />
+    <link rel="stylesheet" href="../assets/css/trang-web.css" />
+    <link rel="stylesheet" href="../assets/css/ung-dung.css?v=2" />
     <script src="../assets/js/api.js" defer></script>
-    <script src="../assets/js/cinema.js" defer></script>
-    <script src="../assets/js/booking-summary.js" defer></script>
-    <script src="../assets/js/booking/booking-state.js" defer></script>
-    <script src="../assets/js/booking/booking-seats.js?v=2" defer></script>
-    <script src="../assets/js/booking/booking-showtimes.js" defer></script>
-    <script src="../assets/js/booking/booking-snacks.js" defer></script>
-    <script src="../assets/js/booking.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="../assets/css/authentication.css" />
-    <link rel="stylesheet" href="../assets/css/cinema-theme.css?v=2" />
-    <script src="../assets/js/workspace-navigation.js?v=20261217" defer></script>
-    <script src="../assets/js/account-header.js?v=20261217" defer></script>
-    <script src="../assets/js/authentication.js?v=20261217" defer></script>
-    <link rel="stylesheet" href="../assets/css/operations.css" media="screen" />
-    <link rel="stylesheet" href="../assets/css/shared-theme.css?v=20261218140646" media="screen" />
-    <link rel="stylesheet" href="../assets/css/booking-layout.css?v=2" media="screen" />
-    <link rel="stylesheet" href="../assets/css/operations-layout.css?v=2" media="screen" />
+    <script src="../assets/js/rap-phim.js" defer></script>
+    <script src="../assets/js/tom-tat-dat-ve.js" defer></script>
+    <script src="../assets/js/booking/trang-thai-dat-ve.js" defer></script>
+    <script src="../assets/js/booking/chon-ghe.js?v=2" defer></script>
+    <script src="../assets/js/booking/chon-suat-chieu.js" defer></script>
+    <script src="../assets/js/booking/chon-bap-nuoc.js" defer></script>
+    <script src="../assets/js/dat-ve.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="../assets/css/xac-thuc.css" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-rap.css?v=2" />
+    <script src="../assets/js/dieu-huong.js?v=20261217" defer></script>
+    <script src="../assets/js/dau-trang-tai-khoan.js?v=20261217" defer></script>
+    <script src="../assets/js/xac-thuc.js?v=20261217" defer></script>
+    <link rel="stylesheet" href="../assets/css/van-hanh.css" media="screen" />
+    <link rel="stylesheet" href="../assets/css/giao-dien-chung.css?v=20261218140646" media="screen" />
+    <link rel="stylesheet" href="../assets/css/bo-cuc-dat-ve.css?v=2" media="screen" />
+    <link rel="stylesheet" href="../assets/css/bo-cuc-van-hanh.css?v=2" media="screen" />
   </head>
-  <body class="ung-dung-trang account-enabled booking-page">
+  <body class="ung-dung-trang tai-khoan-hoat-dong trang-dat-ve">
     <a class="bo-qua-lien-ket" href="#noi-dung">Bỏ qua điều hướng</a>
     <header class="web-dau">
       <div class="bao dau-trong">
@@ -43,7 +43,7 @@
           <a href="booking.html" class="dieu-huong-dang-chon" aria-current="page">Lịch chiếu</a>
         </nav>
         <div class="header-tools">
-          <details class="mobile-navigation">
+          <details class="dieu-huong-di-dong">
             <summary aria-label="Điều hướng">
               <svg
                 viewBox="0 0 24 24"
@@ -55,7 +55,7 @@
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </summary>
-            <nav class="mobile-navigation-links" aria-label="Điều hướng chính">
+            <nav class="lien-ket-di-dong" aria-label="Điều hướng chính">
               <a href="index.html">Trang chủ</a>
               <a href="movies.html">Phim</a>
               <a href="booking.html" class="dieu-huong-dang-chon" aria-current="page">Lịch chiếu</a>
@@ -73,8 +73,8 @@
               <path d="m15.5 15.5 4.5 4.5" />
             </svg>
           </a>
-          <div class="account-actions">
-            <a class="account-login" href="authentication.html?mode=login">Đăng nhập</a>
+          <div class="thao-tac-tai-khoan">
+            <a class="dang-nhap-tai-khoan" href="authentication.html?mode=login">Đăng nhập</a>
             <a class="nut" href="orders.html">Đơn của tôi</a>
           </div>
         </div>
@@ -105,16 +105,16 @@
         <li class=""><span>2</span>Thanh toán</li>
         <li class=""><span>3</span>Hoàn tất</li>
       </ol>
-      <p class="bao loi booking-error" id="dat-ve-loi" role="alert"></p>
+      <p class="bao loi loi-dat-ve" id="dat-ve-loi" role="alert"></p>
       <div class="bao dat-ve-bo-cuc">
         <div class="dat-ve-noi-dung">
-          <section class="khung booking-options" aria-labelledby="suat-tieu-de">
+          <section class="khung lua-chon-dat-ve" aria-labelledby="suat-tieu-de">
             <div class="khung-tieu-de">
               <div>
                 <h2 id="suat-tieu-de">Phim & suất chiếu</h2>
               </div>
             </div>
-            <div class="tom-tat-phim booking-film">
+            <div class="tom-tat-phim phim-dat-ve">
               <img
                 id="tom-tat-anh"
                 src="../assets/images/poster-placeholder.svg"
@@ -142,7 +142,7 @@
               <legend>Suất chiếu <span class="goi-y">· Phòng theo suất chiếu</span></legend>
               <div class="chon-gio" id="chon-gio"></div>
             </fieldset>
-            <p id="booking-room" class="booking-room" hidden></p>
+            <p id="phong-dat-ve" class="phong-dat-ve" hidden></p>
             <p class="goi-y" id="lua-chon-ghi-chu" role="status">
               Đổi phim hoặc suất chiếu sẽ xóa các ghế đã chọn.
             </p>
@@ -181,7 +181,7 @@
                 <span><i class="chu-thich-ghe da-dat" aria-hidden="true"></i>Không còn trống</span>
               </div>
             </div>
-            <button type="button" class="chu-lien-ket booking-clear" id="ghe-bo-chon" hidden>
+            <button type="button" class="chu-lien-ket xoa-lua-chon" id="ghe-bo-chon" hidden>
               Bỏ chọn tất cả ghế
             </button>
             <p class="loi" id="ghe-loi" role="alert"></p>
@@ -212,7 +212,7 @@
               <dd id="tom-tat-tienBap">0 ₫</dd>
             </div>
           </dl>
-          <section class="booking-combo" id="combo" aria-labelledby="combo-tieu-de">
+          <section class="dat-combo" id="combo" aria-labelledby="combo-tieu-de">
             <div class="khung-tieu-de">
               <div>
                 <h3 id="combo-tieu-de">Chọn combo <span>(tùy chọn)</span></h3>
@@ -250,16 +250,16 @@
     </footer>
     <dialog
       id="lua-chon-tai-khoan"
-      class="welcome-dialog"
+      class="hop-chao-mung"
       aria-labelledby="tieu-de-chao"
       aria-describedby="mo-ta-chao"
     >
-      <p class="welcome-brand">CineSnack</p>
+      <p class="thuong-hieu-rap">CineSnack</p>
       <h2 id="tieu-de-chao">Hẹn nhau ở rạp!</h2>
       <p id="mo-ta-chao">Đăng nhập để đặt vé hoặc tiếp tục xem phim với tư cách khách.</p>
-      <div class="welcome-actions">
+      <div class="thao-tac-chao-mung">
         <a class="nut" href="authentication.html?mode=login" autofocus>Đăng nhập</a>
-        <a class="account-login" href="orders.html">Đơn của tôi</a>
+        <a class="dang-nhap-tai-khoan" href="orders.html">Đơn của tôi</a>
         <button id="tiep-tuc-khach" class="guest-button" type="button">
           Tiếp tục với tư cách khách (Guest)
         </button>

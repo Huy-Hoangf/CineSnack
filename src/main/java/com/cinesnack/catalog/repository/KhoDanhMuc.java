@@ -126,22 +126,22 @@ public class KhoDanhMuc {
             luc.plusDays(7),
             maSuat
         );
-        var couples = new HashMap<String, DanhMuc.Ghe>();
+        var cacGheDoi = new HashMap<String, DanhMuc.Ghe>();
         for (var ghe : dsGhe) {
-            if ("COUPLE".equals(ghe.loai())) couples.put(ghe.ma(), ghe);
+            if ("COUPLE".equals(ghe.loai())) cacGheDoi.put(ghe.ma(), ghe);
         }
         return dsGhe
             .stream()
             .map(ghe -> {
                 if (!"COUPLE".equals(ghe.loai())) return ghe;
-                var partner = couples.get(QuanLyPhong.maGheGhepCap(ghe.ma()));
+                var gheCungCap = cacGheDoi.get(QuanLyPhong.maGheGhepCap(ghe.ma()));
                 return new DanhMuc.Ghe(
                     ghe.maSo(),
                     ghe.ma(),
                     ghe.loai(),
-                    partner != null && partner.conTrong() && ghe.conTrong(),
+                    gheCungCap != null && gheCungCap.conTrong() && ghe.conTrong(),
                     ghe.gia(),
-                    partner == null ? null : partner.maSo()
+                    gheCungCap == null ? null : gheCungCap.maSo()
                 );
             })
             .toList();

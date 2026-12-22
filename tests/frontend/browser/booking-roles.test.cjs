@@ -30,7 +30,7 @@ kiemThu("admin can view seats; staff can only use counter booking", async (t) =>
   await staff.waitForURL("**/checkout.html?mode=counter");
   await staff.locator("#checkout-payment-title").filter({ hasText: "Tạo đơn tại quầy" }).waitFor();
   kiemTra.equal(await staff.locator("#khach-email").getAttribute("required"), null);
-  kiemTra.equal(await staff.locator("#checkout-discount").isVisible(), false);
+  kiemTra.equal(await staff.locator("#giam-gia-thanh-toan").isVisible(), false);
   kiemTra.deepEqual(ungDungTest.loi, []);
 });
 kiemThu("customers and guests can select seats in the online booking flow", async (t) => {
@@ -45,7 +45,7 @@ kiemThu("customers and guests can select seats in the online booking flow", asyn
     await trang.locator("#tiep-dat-ve").click();
     await trang.waitForURL("**/checkout.html");
     await trang.locator("#thanh-toan-bieu-mau button[type=submit]:enabled").waitFor();
-    kiemTra.equal(await trang.locator("#checkout-discount").isVisible(), true);
+    kiemTra.equal(await trang.locator("#giam-gia-thanh-toan").isVisible(), true);
   }
   kiemTra.deepEqual(ungDungTest.loi, []);
 });
